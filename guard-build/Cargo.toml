@@ -9,3 +9,5 @@ ra_ap_ide_db = "=0.0.372"
 ra_ap_syntax = "=0.0.372"
 ra_ap_base_db = "=0.0.372"
 syn = { version = "2", features = ["full"] }
+ra_ap_cfg = "=0.0.372"
+ra_ap_intern = "=0.0.372"

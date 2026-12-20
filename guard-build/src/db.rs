@@ -20,7 +20,7 @@ fn collect(dir: &Path, paths: &mut Vec<PathBuf>) {
 }
 
 // A single local crate avoids recursively invoking Cargo from build.rs.
-pub fn load(root: &Path) -> (RootDatabase, Vec<PathBuf>) {
+pub fn load(root: &Path, cfg: &ra_ap_cfg::CfgOptions) -> (RootDatabase, Vec<PathBuf>) {
     let root = root.canonicalize().expect("cannot find crate root");
     let dir = root.parent().unwrap();
     let mut paths = vec![];
@@ -39,7 +39,7 @@ pub fn load(root: &Path) -> (RootDatabase, Vec<PathBuf>) {
                 Edition::Edition2024,
                 None,
                 None,
-                Default::default(),
+                cfg.clone(),
                 None,
                 Default::default(),
                 CrateOrigin::Local {

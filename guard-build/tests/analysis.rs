@@ -1,6 +1,9 @@
 #[test]
 fn directions() {
-    let issues = import_guard_build::analyze(std::path::Path::new("tests/sample/lib.rs"));
+    let issues = import_guard_build::analyze(
+        std::path::Path::new("tests/sample/lib.rs"),
+        &Default::default(),
+    );
     for s in &issues {
         println!("{s}");
     }
@@ -8,4 +11,54 @@ fn directions() {
     for (kind, n) in [("incoming", 2), ("outgoing", 2), ("reexport", 1)] {
         assert_eq!(issues.iter().filter(|s| s.contains(kind)).count(), n);
     }
+}
+
+fn extended(native: bool) -> Vec<String> {
+    let mut env = vec![("CARGO_CFG_TEST".to_owned(), String::new())];
+    if native {
+        env.push(("CARGO_CFG_FEATURE".into(), "a,native".into()));
+        env.push(("CARGO_CFG_TARGET_OS".into(), "linux".into()));
+    }
+    import_guard_build::analyze(
+        std::path::Path::new("tests/extended/lib.rs"),
+        &import_guard_build::cargo_cfg(env),
+    )
+}
+
+#[test]
+fn inheritance_items_and_imports() {
+    let issues = extended(false);
+    let report = issues.join("\n");
+    for expected in [
+        "::std::io::stdout",
+        "::println",
+        "::tokio::task",
+        "::tokio::time",
+        "::tokio::time::sleep",
+        "crate::model::Widget::new",
+        "violates incoming",
+        "violates reexport",
+        "crate::limited -> crate::layer::child::internal",
+        "crate::foreign -> ::tokio::task",
+    ] {
+        assert!(report.contains(expected), "{expected} missing:\n{report}");
+    }
+    assert!(report.contains("::image::ImageReader::new") && report.contains("::std::fs::read"));
+    assert_eq!(issues.len(), 12, "{report}");
+}
+#[test]
+fn cargo_conditions() {
+    let off = extended(false);
+    let enabled = extended(true);
+    let diff = enabled
+        .iter()
+        .filter(|s| !off.contains(s))
+        .cloned()
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(
+        diff.contains("model::run") && diff.contains("model::N"),
+        "{diff}"
+    );
+    assert_eq!(enabled.len(), off.len() + 2);
 }

@@ -261,8 +261,10 @@ name = "import-guard-build"
 version = "0.1.0"
 dependencies = [
  "ra_ap_base_db",
+ "ra_ap_cfg",
  "ra_ap_hir",
  "ra_ap_ide_db",
+ "ra_ap_intern",
  "ra_ap_syntax",
  "syn 2.0.119",
 ]

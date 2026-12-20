@@ -1,3 +1,8 @@
+mod config;
+mod external;
+pub use config::cargo_cfg;
+pub use ra_ap_cfg::CfgOptions;
+use ra_ap_hir::{AsAssocItem, AssocItemContainer};
 mod db;
 mod policy;
 use policy::{Direction, Policy};
@@ -27,16 +32,17 @@ pub fn check(root: impl AsRef<Path>) {
         "cargo:rerun-if-changed={}",
         root.canonicalize().unwrap().parent().unwrap().display()
     );
-    let errors = analyze(root);
+    let errors = analyze(root, &cargo_cfg(std::env::vars()));
     if !errors.is_empty() {
         panic!("architecture violations:\n{}", errors.join("\n"))
     }
 }
 
-pub fn analyze(root: &Path) -> Vec<String> {
-    let (db, paths) = db::load(root);
+/// Analyze one crate with explicit feature and target options, without Cargo output.
+pub fn analyze(root: &Path, cfg: &CfgOptions) -> Vec<String> {
+    let (db, paths) = db::load(root, cfg);
     let sem = Semantics::new(&db);
-    let mut policies = HashMap::new();
+    let mut policies = Policies::default();
     let mut edges = vec![];
     let mut errors = vec![];
     let krate = Crate::all(&db)[0];
@@ -47,15 +53,21 @@ pub fn analyze(root: &Path) -> Vec<String> {
         let path = &paths[file.file_id(&db).index() as usize];
         let source = sem.parse(file);
         let text = source.syntax().text().to_string();
+        let newlines: Vec<_> = text.match_indices('\n').map(|(offset, _)| offset).collect();
         let location = |node: &SyntaxNode| {
             let offset = usize::from(node.text_range().start());
             format!(
                 "{}:{}",
                 path.display(),
-                text[..offset].bytes().filter(|b| *b == b'\n').count() + 1
+                newlines.partition_point(|&pos| pos < offset) + 1
             )
         };
-        for node in source.syntax().descendants() {
+        let nodes = config::active(source.syntax(), cfg);
+        let mut imports = external::Imports::default();
+        for tree in nodes.iter().cloned().filter_map(ast::UseTree::cast) {
+            imports.record(tree)
+        }
+        for node in nodes {
             if let Some(call) = ast::MacroCall::cast(node.clone())
                 && call
                     .path()
@@ -66,10 +78,16 @@ pub fn analyze(root: &Path) -> Vec<String> {
             {
                 let body = tokens.to_string();
                 match syn::parse_str::<Policy>(&body[1..body.len() - 1]) {
-                    Ok(policy) => policies
-                        .entry(scope.module())
-                        .or_insert_with(Vec::new)
-                        .push((policy, location(&node))),
+                    Ok(mut policy) => {
+                        let owner = name(&db, scope.module());
+                        match policy.resolve(&owner) {
+                            Ok(()) => policies
+                                .entry(owner)
+                                .or_default()
+                                .push((policy, location(&node))),
+                            Err(e) => errors.push(format!("{}: {e}", location(&node))),
+                        }
+                    }
                     Err(e) => errors.push(format!("{}: {e}", location(&node))),
                 }
             }
@@ -86,61 +104,116 @@ pub fn analyze(root: &Path) -> Vec<String> {
                     continue;
                 }
             }
-            let Some(PathResolution::Def(def)) = sem.resolve_path(&p) else {
+            if node.parent().and_then(ast::MacroCall::cast).is_some()
+                && p.segment().is_some_and(|s| s.to_string() == "architecture")
+            {
                 continue;
-            };
-            let target = match def {
-                ModuleDef::Module(m) => m,
-                _ => match def.module(&db) {
-                    Some(m) => m,
-                    None => continue,
-                },
-            };
+            }
             let Some(scope) = sem.scope(&node) else {
                 continue;
             };
-            let from = scope.module();
-            if target == from || target.krate(&db) != krate {
-                continue;
-            }
+            let source = name(&db, scope.module());
+            let (target, item) = match sem.resolve_path(&p) {
+                Some(PathResolution::Def(def)) => {
+                    let Some(pair) = definition(&db, def) else {
+                        continue;
+                    };
+                    if pair.0 == source {
+                        continue;
+                    }
+                    pair
+                }
+                None => {
+                    let Some(path) = imports.resolve(&p) else {
+                        continue;
+                    };
+                    (String::new(), path)
+                }
+                _ => continue,
+            };
             let public = node
                 .ancestors()
                 .find_map(ast::Use::cast)
                 .and_then(|u| u.visibility())
                 .is_some();
-            edges.push((from, target, public, location(&node)));
+            edges.push((source, target, item, public, location(&node)));
         }
     }
-    for (from, to, public, loc) in edges {
-        let source = name(&db, from);
-        let target = name(&db, to);
-        for (owner, dir, other, label) in [
-            (from, Direction::Outgoing, &target, "outgoing"),
-            (
-                to,
-                if public {
-                    Direction::Reexport
-                } else {
-                    Direction::Incoming
-                },
-                &source,
-                if public { "reexport" } else { "incoming" },
-            ),
-        ] {
-            for (policy, site) in policies.get(&owner).into_iter().flatten() {
-                if policy
-                    .0
-                    .iter()
-                    .any(|r| r.direction == dir && !r.permits(other))
-                {
-                    errors.push(format!(
-                        "{loc}: {source} -> {target} violates {label} at {site}"
-                    ))
-                }
-            }
+    for (source, target, item, public, loc) in edges {
+        if let Some(site) = violation(&policies, &source, Direction::Outgoing, &target, &item) {
+            errors.push(format!(
+                "{loc}: {source} -> {item} violates outgoing at {site}"
+            ));
+        }
+        let (dir, label) = if public {
+            (Direction::Reexport, "reexport")
+        } else {
+            (Direction::Incoming, "incoming")
+        };
+        if !target.is_empty()
+            && let Some(site) = violation(&policies, &target, dir, &source, &source)
+        {
+            errors.push(format!(
+                "{loc}: {source} -> {item} violates {label} at {site}"
+            ));
         }
     }
     errors.sort();
     errors.dedup();
     errors
+}
+
+type Policies = HashMap<String, Vec<(Policy, String)>>;
+
+fn violation<'a>(
+    policies: &'a Policies,
+    mut owner: &str,
+    dir: Direction,
+    module: &str,
+    item: &str,
+) -> Option<&'a str> {
+    loop {
+        if policy::within(module, owner) {
+            return None;
+        }
+        let mut allowed = false;
+        for (policy, site) in policies.get(owner).into_iter().flatten() {
+            for rule in policy.0.iter().filter(|r| r.direction == dir) {
+                match rule.decide(module, item) {
+                    Some(false) => return Some(site),
+                    Some(true) => allowed = true,
+                    None => {}
+                }
+            }
+        }
+        if allowed {
+            return None;
+        }
+        owner = owner.rsplit_once("::")?.0;
+    }
+}
+
+fn definition(db: &RootDatabase, def: ModuleDef) -> Option<(String, String)> {
+    if let ModuleDef::Module(m) = def {
+        let path = name(db, m);
+        return Some((path.clone(), path));
+    }
+    let mut module = def.module(db)?;
+    let mut suffix = def.name(db)?.as_str().to_owned();
+    let container = if let Some(assoc) = def.as_assoc_item(db) {
+        match assoc.container(db) {
+            AssocItemContainer::Impl(i) => i.self_ty(db).as_adt().map(ModuleDef::Adt),
+            AssocItemContainer::Trait(t) => Some(ModuleDef::Trait(t)),
+        }
+    } else if let ModuleDef::EnumVariant(v) = def {
+        Some(ModuleDef::Adt(v.parent_enum(db).into()))
+    } else {
+        None
+    };
+    if let Some(parent) = container {
+        module = parent.module(db)?;
+        suffix = format!("{}::{suffix}", parent.name(db)?.as_str());
+    }
+    let path = name(db, module);
+    Some((path.clone(), format!("{path}::{suffix}")))
 }
