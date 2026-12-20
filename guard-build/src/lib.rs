@@ -7,6 +7,7 @@ use ra_ap_hir::{AsAssocItem, AssocItemContainer};
 mod db;
 mod graph;
 mod policy;
+mod specificity;
 use policy::{Direction, Policy};
 use ra_ap_hir::{Crate, Module, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
@@ -198,15 +199,28 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
             edges.push((source, target, item, location(&node)));
         }
     }
+    let mut layers = HashMap::new();
+    for (owner, blocks) in &policies {
+        for dir in [Direction::Outgoing, Direction::Incoming] {
+            let layer = policy::Layer::compile(owner, dir, blocks, &mut errors);
+            layers.insert((owner.as_str(), dir), layer);
+        }
+    }
+    // Invalid declarations have no reliable edge decisions or usage counts.
+    if !errors.is_empty() {
+        errors.sort();
+        errors.dedup();
+        return (errors, Vec::new());
+    }
     graph::check(&policies, &edges, &mut errors);
     for (source, target, item, loc) in edges {
-        if let Some(site) = violation(&policies, &source, Direction::Outgoing, &target, &item) {
+        if let Some(site) = violation(&layers, &source, Direction::Outgoing, &target, &item) {
             errors.push(format!(
                 "{loc}: {source} -> {item} violates outgoing at {site}"
             ));
         }
         if !target.is_empty()
-            && let Some(site) = violation(&policies, &target, Direction::Incoming, &source, &source)
+            && let Some(site) = violation(&layers, &target, Direction::Incoming, &source, &source)
         {
             errors.push(format!(
                 "{loc}: {source} -> {item} violates incoming at {site}"
@@ -216,9 +230,9 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
     errors.sort();
     errors.dedup();
     let mut warnings = vec![];
-    for (owner, blocks) in policies {
+    for (owner, blocks) in &policies {
         for (block, site) in blocks {
-            for rule in block.rules {
+            for rule in &block.rules {
                 if let Some(paths) = rule.unused_allow() {
                     warnings.push(format!("{site}: unused allow({paths}) in {owner}"));
                 }
@@ -232,7 +246,7 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
 type Policies = HashMap<String, Vec<(Policy, String)>>;
 
 fn violation<'a>(
-    policies: &'a Policies,
+    layers: &HashMap<(&str, Direction), policy::Layer<'a>>,
     mut owner: &str,
     dir: Direction,
     module: &str,
@@ -242,22 +256,11 @@ fn violation<'a>(
         if policy::within(module, owner) {
             return None;
         }
-        // Evaluate every peer so matching allow rules are counted even after a denial.
-        let mut denied_at = None;
-        let mut allowed = false;
-        for (policy, site) in policies.get(owner).into_iter().flatten() {
-            for rule in policy.rules.iter().filter(|r| r.direction == dir) {
-                match rule.decide(module, item) {
-                    Some(false) => {
-                        denied_at.get_or_insert(site.as_str());
-                    }
-                    Some(true) => allowed = true,
-                    None => {}
-                }
-            }
-        }
-        if denied_at.is_some() || allowed {
-            return denied_at;
+        if let Some(result) = layers
+            .get(&(owner, dir))
+            .and_then(|layer| layer.decide(module, item))
+        {
+            return result.err();
         }
         owner = owner.rsplit_once("::")?.0;
     }

@@ -6,7 +6,7 @@ use syn::{
     punctuated::Punctuated,
 };
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Direction {
     Outgoing,
     Incoming,
@@ -38,14 +38,9 @@ impl Rule {
     pub fn decide(&self, module: &str, item: &str) -> Option<bool> {
         let external = item.starts_with("::");
         let mut applies = self.targets.is_empty() && !external;
-        for (target, exact) in &self.targets {
-            if target.starts_with("::") != external {
-                continue;
-            }
-            applies = true;
-            if (!external && matches_path(target, module, true))
-                || matches_path(target, item, *exact)
-            {
+        for target in &self.targets {
+            applies |= target.0.starts_with("::") == external;
+            if hits(target, module, item) {
                 self.used.set(true);
                 return Some(!matches!(self.operation, Operation::Deny));
             }
@@ -313,6 +308,119 @@ impl Parse for Policy {
     }
 }
 
+type Target = (String, bool);
+
+fn hits(target: &Target, module: &str, item: &str) -> bool {
+    let (pattern, exact) = target;
+    pattern.starts_with("::") == item.starts_with("::")
+        && ((!module.is_empty() && matches_path(pattern, module, true))
+            || matches_path(pattern, item, *exact))
+}
+
+fn describe((path, exact): &Target) -> String {
+    if *exact {
+        format!("exact({path})")
+    } else {
+        path.clone()
+    }
+}
+
+struct Denial<'a> {
+    target: &'a Target,
+    site: &'a str,
+    exceptions: Vec<&'a Target>,
+}
+
+// Compile once per module and direction, including scopes with no actual references.
+#[derive(Default)]
+pub struct Layer<'a> {
+    positive: Vec<(&'a Rule, &'a str)>,
+    negative: Vec<Denial<'a>>,
+}
+
+impl<'a> Layer<'a> {
+    pub fn compile(
+        owner: &str,
+        dir: Direction,
+        blocks: &'a [(Policy, String)],
+        errors: &mut Vec<String>,
+    ) -> Self {
+        use crate::specificity::{Relation, compare};
+        let mut layer = Self::default();
+        for (block, site) in blocks {
+            for rule in block.rules.iter().filter(|r| r.direction == dir) {
+                if matches!(rule.operation, Operation::Deny) {
+                    for target in &rule.targets {
+                        layer.negative.push(Denial {
+                            target,
+                            site,
+                            exceptions: vec![],
+                        });
+                    }
+                } else {
+                    layer.positive.push((rule, site))
+                }
+            }
+        }
+        for deny in &mut layer.negative {
+            for &(rule, site) in &layer.positive {
+                for allow in &rule.targets {
+                    match compare(allow, deny.target) {
+                        Relation::Narrower => deny.exceptions.push(allow),
+                        Relation::Ambiguous {
+                            equivalent,
+                            witness,
+                        } => {
+                            let kind = if equivalent {
+                                "equivalent"
+                            } else {
+                                "incomparable"
+                            };
+                            let op = if matches!(rule.operation, Operation::Only) {
+                                "allow_only"
+                            } else {
+                                "allow"
+                            };
+                            errors.push(format!(
+                                "{owner} {dir:?}: ambiguous architecture rules ({kind}): \
+                                 {op}({}) at {site} and deny({}) at {}; overlapping path: {witness}",
+                                describe(allow), describe(deny.target), deny.site
+                            ));
+                        }
+                        Relation::Disjoint | Relation::Broader => {}
+                    }
+                }
+            }
+        }
+        layer
+    }
+
+    pub fn decide(&self, module: &str, item: &str) -> Option<Result<(), &'a str>> {
+        let mut allowed = false;
+        let mut excluded = None;
+        for &(rule, site) in &self.positive {
+            match rule.decide(module, item) {
+                Some(false) => {
+                    excluded.get_or_insert(site);
+                }
+                Some(true) => allowed = true,
+                None => {}
+            }
+        }
+        // Each allow_only remains an independent bound on its path kind.
+        if let Some(site) = excluded {
+            return Some(Err(site));
+        }
+        for deny in &self.negative {
+            if hits(deny.target, module, item)
+                && !deny.exceptions.iter().any(|t| hits(t, module, item))
+            {
+                return Some(Err(deny.site));
+            }
+        }
+        allowed.then_some(Ok(()))
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::Declaration;

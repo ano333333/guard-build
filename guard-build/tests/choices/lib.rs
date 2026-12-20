@@ -1,6 +1,6 @@
 architecture! {
     for({stores, widgets,}) { outgoing { deny(::image); } }
-    for(stores) { outgoing { allow(::image); } }
+    for(stores) { outgoing { allow(::image::DynamicImage); } }
     for({stores, widgets}::**::{widget, panel}) { outgoing { deny(::println); } }
 }
 mod stores {

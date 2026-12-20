@@ -133,20 +133,44 @@ fn strict_mode_rejects_unused_allow() {
 }
 
 #[test]
-fn peer_order_does_not_change_denials_or_unused_allow_warnings() {
-    let (errors, warnings) = import_guard_build::analyze_with_warnings(
+fn declaration_conflicts_are_reported_without_references() {
+    let errors = import_guard_build::analyze(
         std::path::Path::new("tests/conflicts/lib.rs"),
         &Default::default(),
     );
-    assert_eq!(errors.len(), 2);
-    for owner in ["first", "last"] {
-        assert!(
-            errors
-                .iter()
-                .any(|e| e.contains(&format!("crate::{owner} -> crate::x::f violates outgoing")))
-        );
+    assert_eq!(errors.len(), 4, "{errors:?}");
+    assert!(
+        errors
+            .iter()
+            .all(|e| e.contains("ambiguous architecture rules"))
+    );
+    let report = errors.join("\n");
+    assert_eq!(report.matches("(equivalent)").count(), 3, "{report}");
+    assert!(
+        report.contains("incomparable")
+            && report.contains("overlapping path: crate::components::widget"),
+        "{report}"
+    );
+}
+
+#[test]
+fn narrower_targets_override_broader_ones_in_both_directions() {
+    let errors = import_guard_build::analyze(
+        std::path::Path::new("tests/specificity/lib.rs"),
+        &Default::default(),
+    );
+    assert_eq!(errors.len(), 6, "{errors:?}");
+    let report = errors.join("\n");
+    for path in [
+        "::std::string::String::new",
+        "::std::fs::read",
+        "::ratatui::Frame",
+        "::lib::ui::sub::widget::Denied",
+        "intersection -> ::image::Reader",
+        "intersection -> ::tokio::task",
+    ] {
+        assert!(report.contains(path), "{report}");
     }
-    assert!(warnings.is_empty(), "{warnings:?}");
 }
 
 #[test]
