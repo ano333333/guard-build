@@ -117,3 +117,27 @@ import_guard::architecture! {
 同じモジュールを選ぶ複数の規則とそこに直接書いた規則は同順位で、禁止が優先されます。
 上の例で `stores::terminal_image` に `outgoing { allow(exact(::image::DynamicImage)); }`
 と書くと、子の許可が優先されます。他の image の型には親の禁止が引き続き適用されます。
+
+## テストの除外と厳格な検査
+
+`#[test]`、`#[tokio::test]` など属性パスの末尾が `test` の項目は検査から除外します。
+未使用の `allow` もビルド失敗にする場合は、build.rs で次の関数を使います。
+
+```rust
+import_guard_build::check_strict("src/main.rs");
+```
+
+通常の `check` では未使用の `allow` は警告です。特定の構成だけで使う例外には
+宣言側にも対応する `#[cfg(...)]` を付けてください。
+
+## マクロ・属性内の依存
+
+マクロ引数に直接書いたパスと呼び出しをトークンから拾います。
+serde 属性の `with`、`serialize_with`、`deserialize_with`、`default`、
+`skip_serializing_if`、`getter` はパスとして、`from`、`try_from`、`into`、
+`remote` は型として文字列を解析します。診断位置はマクロや属性の先頭です。
+
+外部パスでは `r#` を取り除き、同じファイルの `extern crate ... as ...` も参照します。
+外部の glob import は公開名の一覧を取得できないため、未解決のパスに
+各 glob の接頭辞を付けた候補も照合します。マクロ固有の構文や複数の glob が
+混在する場合は誤検出や見落としがあり得ます。

@@ -102,3 +102,27 @@ fn module_choices_and_precedence() {
         assert!(report.contains(expected), "{expected} missing: {report}");
     }
 }
+
+#[test]
+fn embedded_paths_and_test_exclusions() {
+    let root = std::path::Path::new("tests/embedded/lib.rs");
+    let errors = import_guard_build::analyze(root, &Default::default());
+    let report = errors.join("\n");
+    assert_eq!(errors.len(), 9, "{report}");
+    for (path, n) in [
+        ("::std::fs::metadata", 3),
+        ("::std::fs::read", 3),
+        ("::println", 1),
+        ("crate::stores::T", 1),
+        ("crate::stores::probe_default", 1),
+    ] {
+        assert_eq!(report.matches(path).count(), n, "{report}");
+    }
+}
+
+#[test]
+fn strict_mode_rejects_unused_allow() {
+    let root = std::path::Path::new("tests/strict/lib.rs");
+    import_guard_build::check(root);
+    assert!(std::panic::catch_unwind(|| import_guard_build::check_strict(root)).is_err());
+}

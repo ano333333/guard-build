@@ -1,0 +1,1 @@
+architecture! { outgoing { allow(::unused); } }

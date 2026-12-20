@@ -1,4 +1,5 @@
 mod config;
+mod embedded;
 mod external;
 pub use config::cargo_cfg;
 pub use ra_ap_cfg::CfgOptions;
@@ -27,14 +28,26 @@ fn name(db: &RootDatabase, module: Module) -> String {
 
 /// Call from build.rs, once for each crate root.
 pub fn check(root: impl AsRef<Path>) {
-    let root = root.as_ref();
+    build_check(root.as_ref(), false)
+}
+
+/// Like check, but fail the build on unused allow rules as well.
+pub fn check_strict(root: impl AsRef<Path>) {
+    build_check(root.as_ref(), true)
+}
+
+fn build_check(root: &Path, strict: bool) {
     println!(
         "cargo:rerun-if-changed={}",
         root.canonicalize().unwrap().parent().unwrap().display()
     );
-    let (errors, warnings) = analyze_with_warnings(root, &cargo_cfg(std::env::vars()));
+    let (mut errors, warnings) = analyze_with_warnings(root, &cargo_cfg(std::env::vars()));
     for warning in warnings {
-        println!("cargo:warning={warning}");
+        if strict {
+            errors.push(warning)
+        } else {
+            println!("cargo:warning={warning}");
+        }
     }
     if !errors.is_empty() {
         panic!("architecture violations:\n{}", errors.join("\n"))
@@ -77,6 +90,9 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
         for tree in nodes.iter().cloned().filter_map(ast::UseTree::cast) {
             imports.record(tree)
         }
+        for ext in nodes.iter().cloned().filter_map(ast::ExternCrate::cast) {
+            imports.record_extern(ext)
+        }
         for node in nodes {
             if let Some(call) = ast::MacroCall::cast(node.clone())
                 && call
@@ -112,6 +128,32 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
                     }
                     Err(e) => errors.push(format!("{}: {e}", location(&node))),
                 }
+                continue;
+            }
+            for raw in embedded::paths(&node) {
+                let Some(scope) = sem.scope(&node) else {
+                    continue;
+                };
+                let source = name(&db, scope.module());
+                let raw = raw.replace("r#", "");
+                for item in imports.expand(
+                    &node,
+                    raw.trim_start_matches("::"),
+                    raw.starts_with("::"),
+                    false,
+                    false,
+                ) {
+                    let (target, item) = if item.starts_with("::") {
+                        (String::new(), item)
+                    } else if let Some(pair) = embedded::local(&item, &source, &names) {
+                        pair
+                    } else {
+                        continue;
+                    };
+                    if target != source {
+                        edges.push((source.clone(), target, item, false, location(&node)))
+                    }
+                }
             }
             let Some(p) = ast::Path::cast(node.clone()) else {
                 continue;
@@ -146,10 +188,18 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
                     pair
                 }
                 None => {
-                    let Some(path) = imports.resolve(&p) else {
-                        continue;
-                    };
-                    (String::new(), path)
+                    for path in imports.resolve(&p) {
+                        if path.starts_with("::") {
+                            edges.push((
+                                source.clone(),
+                                String::new(),
+                                path,
+                                false,
+                                location(&node),
+                            ));
+                        }
+                    }
+                    continue;
                 }
                 _ => continue,
             };
