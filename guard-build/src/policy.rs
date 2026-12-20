@@ -10,7 +10,6 @@ use syn::{
 pub enum Direction {
     Outgoing,
     Incoming,
-    Reexport,
 }
 
 #[derive(Clone)]
@@ -256,8 +255,13 @@ impl Parse for Policy {
             let direction = match name.to_string().as_str() {
                 "outgoing" => Direction::Outgoing,
                 "incoming" => Direction::Incoming,
-                "reexport" => Direction::Reexport,
-                _ => return Err(input.error("expected acyclic(), outgoing, incoming or reexport")),
+                "reexport" => {
+                    return Err(syn::Error::new(
+                        name.span(),
+                        "reexport was removed; incoming now covers both use and pub use",
+                    ));
+                }
+                _ => return Err(input.error("expected acyclic(), outgoing or incoming")),
             };
             let body;
             braced!(body in input);
@@ -318,7 +322,7 @@ mod tests {
         for declaration in [
             "acyclic(crate::foo);",
             "incoming { deny_transitive(crate::foo); }",
-            "reexport { deny_transitive(crate::foo); }",
+            "reexport { deny(crate::foo); }",
             "outgoing { deny_transitive(); }",
             "outgoing { deny_transitive(::std); }",
         ] {

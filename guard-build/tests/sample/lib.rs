@@ -7,3 +7,4 @@ mod bad {
 }
 mod good { use crate::api::Value; }
 mod leak { pub use crate::data::Value; }
+mod restricted { pub(crate) use crate::api::Value; }

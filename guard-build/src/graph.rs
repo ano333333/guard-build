@@ -9,8 +9,8 @@ use petgraph::{
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 
-// Source module, defining module, item, re-export flag, source location.
-type Edge = (String, String, String, bool, String);
+// Source module, defining module, item, source location.
+type Edge = (String, String, String, String);
 type Graph<'a> = DiGraphMap<&'a str, &'a str>;
 
 pub fn check(policies: &Policies, edges: &[Edge], errors: &mut Vec<String>) {
@@ -33,7 +33,7 @@ pub fn check(policies: &Policies, edges: &[Edge], errors: &mut Vec<String>) {
             }
             if policy.acyclic {
                 let mut graph = Graph::new();
-                for (from, to, _, _, loc) in edges {
+                for (from, to, _, loc) in edges {
                     if within(from, owner)
                         && within(to, owner)
                         && from != to
@@ -98,7 +98,7 @@ fn transitive<'a>(
     let mut reported = HashSet::new();
     while let Some(from) = queue.pop_front() {
         for &edge in adjacency.get(from).into_iter().flatten() {
-            let (_, to, item, _, loc) = edge;
+            let (_, to, item, loc) = edge;
             if !reported.contains(to)
                 && rules
                     .iter()
@@ -111,7 +111,7 @@ fn transitive<'a>(
                 while let Some(previous) = parent.get(current) {
                     current = &previous.0;
                     path.push(current);
-                    locations.push(&previous.4);
+                    locations.push(&previous.3);
                 }
                 path.reverse();
                 locations.reverse();

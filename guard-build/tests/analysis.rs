@@ -7,8 +7,13 @@ fn directions() {
     for s in &issues {
         println!("{s}");
     }
-    assert_eq!(issues.len(), 5);
-    for (kind, n) in [("incoming", 2), ("outgoing", 2), ("reexport", 1)] {
+    assert_eq!(issues.len(), 6);
+    for owner in ["leak", "restricted"] {
+        assert!(issues.iter().any(|e| e.contains(&format!(
+            "crate::{owner} -> crate::data::Value violates incoming"
+        ))));
+    }
+    for (kind, n) in [("incoming", 4), ("outgoing", 2)] {
         assert_eq!(issues.iter().filter(|s| s.contains(kind)).count(), n);
     }
 }
@@ -37,7 +42,7 @@ fn inheritance_items_and_imports() {
         "::tokio::time::sleep",
         "crate::model::Widget::new",
         "violates incoming",
-        "violates reexport",
+        "crate::leak -> crate::layer::child::Data violates incoming",
         "crate::limited -> crate::layer::child::internal",
         "crate::foreign -> ::tokio::task",
     ] {

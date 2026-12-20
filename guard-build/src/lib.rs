@@ -10,10 +10,7 @@ mod policy;
 use policy::{Direction, Policy};
 use ra_ap_hir::{Crate, Module, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{
-    AstNode, SyntaxNode,
-    ast::{self, HasVisibility},
-};
+use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use std::{collections::HashMap, path::Path};
 
 fn name(db: &RootDatabase, module: Module) -> String {
@@ -152,7 +149,7 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
                         continue;
                     };
                     if target != source {
-                        edges.push((source.clone(), target, item, false, location(&node)))
+                        edges.push((source.clone(), target, item, location(&node)))
                     }
                 }
             }
@@ -191,44 +188,28 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
                 None => {
                     for path in imports.resolve(&p) {
                         if path.starts_with("::") {
-                            edges.push((
-                                source.clone(),
-                                String::new(),
-                                path,
-                                false,
-                                location(&node),
-                            ));
+                            edges.push((source.clone(), String::new(), path, location(&node)));
                         }
                     }
                     continue;
                 }
                 _ => continue,
             };
-            let public = node
-                .ancestors()
-                .find_map(ast::Use::cast)
-                .and_then(|u| u.visibility())
-                .is_some();
-            edges.push((source, target, item, public, location(&node)));
+            edges.push((source, target, item, location(&node)));
         }
     }
     graph::check(&policies, &edges, &mut errors);
-    for (source, target, item, public, loc) in edges {
+    for (source, target, item, loc) in edges {
         if let Some(site) = violation(&policies, &source, Direction::Outgoing, &target, &item) {
             errors.push(format!(
                 "{loc}: {source} -> {item} violates outgoing at {site}"
             ));
         }
-        let (dir, label) = if public {
-            (Direction::Reexport, "reexport")
-        } else {
-            (Direction::Incoming, "incoming")
-        };
         if !target.is_empty()
-            && let Some(site) = violation(&policies, &target, dir, &source, &source)
+            && let Some(site) = violation(&policies, &target, Direction::Incoming, &source, &source)
         {
             errors.push(format!(
-                "{loc}: {source} -> {item} violates {label} at {site}"
+                "{loc}: {source} -> {item} violates incoming at {site}"
             ));
         }
     }

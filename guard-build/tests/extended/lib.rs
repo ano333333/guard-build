@@ -7,8 +7,7 @@ mod model {
 mod layer {
     architecture! {
         outgoing { deny(super::model, ::std::io::stdout, ::println, ::dbg, ::tokio); }
-        incoming { deny(crate::other); }
-        reexport { deny(crate::leak); }
+        incoming { deny(crate::other, crate::leak); }
     }
     pub mod child {
         pub struct Data;

@@ -17,7 +17,6 @@ import_guard_build::check("src/lib.rs");
 import_guard::architecture! {
     outgoing { allow_only(crate::vos, crate::usecases); }
     incoming { deny(crate::clients); }
-    reexport { allow_only(exact(crate::components)); }
 }
 ```
 
@@ -50,34 +49,24 @@ flowchart LR
     A["app"] -->|許可| R
 ```
 
-### reexport で再公開できるモジュールを指定する
-
-`allow_only(exact(crate::components))` で再公開できるのは `components` 本体だけです。
-子の `components::app` は通常の `use` で利用できますが、`pub use` で再公開すると違反になります。
-
-```mermaid
-flowchart LR
-    C["components"] -->|pub use 許可| R["requests（宣言元）"]
-    A["components::app"] -.->|pub use 禁止| R
-    A -->|use 許可| R
-```
+通常の `use`、`pub use`、`pub(crate) use` には同じ規則が適用されます。
+例えば `clients` は `requests` の型を利用することも再公開することもできません。
+Rust の可視性による制限も引き続き適用されます。
 
 ### 複数の規則があるときの判定フロー
 
 自クレート内の依存は、利用元と定義元の両方で判定します。
-`pub use` や `pub(crate) use` など可視性を明記した場合、定義元では `reexport` を適用します。
 
 ```mermaid
 flowchart TD
     O{"利用元の outgoing が禁止？"} -->|はい| N["禁止"]
-    O -->|いいえ| P{"可視性を明記した use？"}
-    P -->|はい| R{"定義元の reexport が禁止？"}
-    P -->|いいえ| I{"定義元の incoming が禁止？"}
-    R -->|はい| N
+    O -->|いいえ| I{"定義元の incoming が禁止？"}
     I -->|はい| N
-    R -->|いいえ| Y["許可"]
-    I -->|いいえ| Y
+    I -->|いいえ| Y["許可"]
 ```
+
+旧版の `reexport` は廃止しました。再公開を許可するモジュールも `incoming` の許可先に含めてください。
+通常の利用と再公開を別々に制限することはできません。
 
 各方向で、子から親へ順に規則を調べ、最初に許可か禁止が決まった階層を採用します。
 同じ階層では禁止が優先されます。どの階層でも判定がなければ許可します。

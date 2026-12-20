@@ -1,7 +1,6 @@
 mod data {
     import_guard::architecture! {
-        incoming { allow_only(crate::consumer); }
-        reexport { allow_only(exact(crate::api)); }
+        incoming { allow_only(crate::consumer, exact(crate::api)); }
     }
     pub struct Value;
 }
