@@ -21,11 +21,67 @@ import_guard::architecture! {
 }
 ```
 
-- outgoing はそのモジュールから参照する定義元を制限します。
-- incoming はそのモジュールの定義を直接または再公開経由で参照する側を制限します。
-- 可視性を明記した use は incoming の代わりに reexport で検査します。利用側の outgoing も適用します。
-- 宣言は子孫にも適用されます。宣言したモジュールの部分木の内部だけで完結する依存は、その宣言の対象外です。
-- 依存ごとに近い宣言から順に判定します。自由に参照できるのは、どの規則にも禁止されていない場合です。同じモジュール内では禁止が優先されます。
+## 依存の向きと判定
+
+上の宣言を `crate::requests` に置いた場合を図示します。他のモジュールには規則がないとします。
+矢印は **利用元から定義元** に向かいます。実線は許可、破線は禁止です。
+
+### outgoing で依存先を絞る
+
+`allow_only(crate::vos, crate::usecases)` は、指定した2つのモジュールとその子孫への依存を許可します。
+この規則は外部パスを制限しません。
+
+```mermaid
+flowchart LR
+    R["requests（宣言元）"] -->|許可| V["vos"]
+    R -->|許可| U["usecases"]
+    R -.->|禁止| S["stores"]
+    R -->|許可・規則の対象外| F["std::fs"]
+```
+
+### incoming で利用元を制限する
+
+`deny(crate::clients)` は、`clients` とその子孫からの参照を禁止します。
+再公開された名前で参照しても、定義元が `requests` ならこの規則が適用されます。
+
+```mermaid
+flowchart LR
+    C["clients"] -.->|禁止| R["requests（宣言元）"]
+    A["app"] -->|許可| R
+```
+
+### reexport で再公開できるモジュールを指定する
+
+`allow_only(exact(crate::components))` で再公開できるのは `components` 本体だけです。
+子の `components::app` は通常の `use` で利用できますが、`pub use` で再公開すると違反になります。
+
+```mermaid
+flowchart LR
+    C["components"] -->|pub use 許可| R["requests（宣言元）"]
+    A["components::app"] -.->|pub use 禁止| R
+    A -->|use 許可| R
+```
+
+### 複数の規則があるときの判定フロー
+
+自クレート内の依存は、利用元と定義元の両方で判定します。
+`pub use` や `pub(crate) use` など可視性を明記した場合、定義元では `reexport` を適用します。
+
+```mermaid
+flowchart TD
+    O{"利用元の outgoing が禁止？"} -->|はい| N["禁止"]
+    O -->|いいえ| P{"可視性を明記した use？"}
+    P -->|はい| R{"定義元の reexport が禁止？"}
+    P -->|いいえ| I{"定義元の incoming が禁止？"}
+    R -->|はい| N
+    I -->|はい| N
+    R -->|いいえ| Y["許可"]
+    I -->|いいえ| Y
+```
+
+各方向で、子から親へ順に規則を調べ、最初に許可か禁止が決まった階層を採用します。
+同じ階層では禁止が優先されます。どの階層でも判定がなければ許可します。
+宣言したモジュールの部分木の内部だけで完結する依存には、その宣言は適用しません。
 
 ## 親の制約と例外
 
@@ -43,6 +99,16 @@ mod ui {
         }
     }
 }
+```
+
+上の例では、`editor` からファイルを読む操作だけを許可し、書き込みには親の禁止が引き続き適用されます。
+
+```mermaid
+flowchart LR
+    E["ui::editor"] -->|子の allow で許可| R["std::fs::read"]
+    E -.->|親の deny で禁止| W["std::fs::write"]
+    E -->|子の allow で許可| D["stores::Draft"]
+    E -.->|同じ階層の deny が優先| N["stores::Draft::new"]
 ```
 
 `allow` と `deny` は一致した場合だけ判定します。
