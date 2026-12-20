@@ -59,6 +59,7 @@ pub fn active(root: &SyntaxNode, cfg: &CfgOptions) -> Vec<SyntaxNode> {
             continue;
         }
         if ast::Path::can_cast(node.kind())
+            || ast::MethodCallExpr::can_cast(node.kind())
             || ast::ExternCrate::can_cast(node.kind())
             || ast::UseTree::can_cast(node.kind())
             || ast::MacroCall::can_cast(node.kind())

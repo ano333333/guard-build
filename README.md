@@ -53,6 +53,38 @@ flowchart LR
 例えば `clients` は `requests` の型を利用することも再公開することもできません。
 Rust の可視性による制限も引き続き適用されます。
 
+### incoming で定義の種類ごとに利用元を制限する
+
+例えば `domain` の型は UI でも使えるようにし、型固有の操作はサービス層だけに、トレイトの利用はサービス層とアダプターに限定できます。
+
+```rust
+// src/domain/mod.rs
+import_guard::architecture! {
+    incoming(impl) { allow_only(crate::service); }
+    incoming(trait) { allow_only(crate::service, crate::adapter); }
+    incoming(fn) { deny(crate::ui); }
+    incoming(struct, enum) { deny(crate::infra); }
+}
+```
+
+| 分類 | 検査対象 | 上の例での判定 |
+|---|---|---|
+| `trait` | トレイトの参照、境界、実装宣言、トレイト由来の関連項目 | adapter は `impl Repository for Db` を書ける |
+| `impl` | 型固有の関連関数、メソッド、関連定数 | UI は `User` を受け取れるが `User::new()` や `user.save()` は禁止 |
+| `fn` | 自由関数（関連関数・メソッドを除く） | UI は `domain::load()` を呼べない |
+| `struct` | 構造体の定義への参照 | infra は `domain::User` を import できない |
+| `enum` | 列挙型とバリアントへの参照 | infra は `Status::Ready` を参照できない |
+
+`incoming(struct, enum)` のように複数指定すると、いずれかの分類に一致する参照に適用されます。
+分類なしの `incoming` と分類ごとの規則は独立して判定し、両方で許可が必要です。
+例えば `incoming` で禁止した利用元を `incoming(fn)` の `allow` だけで許可することはできません。
+親からの継承とパスの具体性は、分類ごとに判定します。
+
+型固有の操作は型の定義元、トレイト由来の操作はトレイトの定義元で検査します。
+例えば `user.save()` がトレイトのメソッドなら `incoming(trait)` の対象です。
+`User::new()` のように型名も明記した場合は、型への参照と関連関数への参照をそれぞれ検査します。
+`incoming(impl)` だけでは構造体リテラルによる生成やフィールドの読み取りは制限しません。
+
 ### 複数の規則があるときの判定フロー
 
 自クレート内の依存は、利用元と定義元の両方で判定します。
@@ -62,7 +94,9 @@ flowchart TD
     O{"利用元の outgoing が禁止？"} -->|はい| N["禁止"]
     O -->|いいえ| I{"定義元の incoming が禁止？"}
     I -->|はい| N
-    I -->|いいえ| Y["許可"]
+    I -->|いいえ| K{"該当する分類の incoming が禁止？"}
+    K -->|はい| N
+    K -->|いいえ| Y["許可"]
 ```
 
 旧版の `reexport` は廃止しました。再公開を許可するモジュールも `incoming` の許可先に含めてください。
@@ -164,7 +198,8 @@ let issues = import_guard_build::analyze(std::path::Path::new("src/main.rs"), &c
 
 自クレートの定義は rust-analyzer の HIR で追跡します。外部クレートは読み込まず、
 未解決のパスを同じファイル内の use に基づいて照合するため、誤検出や見落としがあり得ます。
-マクロ名は検査しますが、展開結果、メソッド構文、ワイルドカードによる個別の再公開、
+メソッド呼び出しは HIR で解決できる場合に検査します。型情報の不足や暗黙の呼び出しで見落としがあり得ます。
+マクロ名は検査しますが、展開結果、ワイルドカードによる個別の再公開、
 cfg_attr や生成コードは網羅しません。ルールのパスの存在確認は行いません。
 
 ## 複数のモジュールに同じ規則を適用する

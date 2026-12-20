@@ -10,11 +10,70 @@ use syn::{
 pub enum Direction {
     Outgoing,
     Incoming,
+    Classified(Kind),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Kind {
+    Trait,
+    Impl,
+    Function,
+    Struct,
+    Enum,
+}
+
+impl Kind {
+    pub fn keyword(self) -> &'static str {
+        match self {
+            Self::Trait => "trait",
+            Self::Impl => "impl",
+            Self::Function => "fn",
+            Self::Struct => "struct",
+            Self::Enum => "enum",
+        }
+    }
+}
+
+fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
+    if !input.peek(syn::token::Paren) {
+        return Ok(vec![Direction::Incoming]);
+    }
+    let args;
+    parenthesized!(args in input);
+    let kinds = Punctuated::<Ident, Token![,]>::parse_terminated_with(&args, Ident::parse_any)?;
+    if kinds.is_empty() {
+        return Err(args.error("expected at least one incoming item kind"));
+    }
+    let mut dirs = vec![];
+    for ident in kinds {
+        let kind = match ident.to_string().as_str() {
+            "trait" => Kind::Trait,
+            "impl" => Kind::Impl,
+            "fn" => Kind::Function,
+            "struct" => Kind::Struct,
+            "enum" => Kind::Enum,
+            _ => {
+                return Err(syn::Error::new(
+                    ident.span(),
+                    "expected trait, impl, fn, struct or enum",
+                ));
+            }
+        };
+        let dir = Direction::Classified(kind);
+        if dirs.contains(&dir) {
+            return Err(syn::Error::new(
+                ident.span(),
+                "duplicate incoming item kind",
+            ));
+        }
+        dirs.push(dir);
+    }
+    Ok(dirs)
 }
 
 #[derive(Clone)]
 pub struct Rule {
-    pub direction: Direction,
+    pub directions: Vec<Direction>,
     operation: Operation,
     targets: Vec<(String, bool)>,
     used: std::cell::Cell<bool>,
@@ -247,9 +306,9 @@ impl Parse for Policy {
                 acyclic = true;
                 continue;
             }
-            let direction = match name.to_string().as_str() {
-                "outgoing" => Direction::Outgoing,
-                "incoming" => Direction::Incoming,
+            let directions = match name.to_string().as_str() {
+                "outgoing" => vec![Direction::Outgoing],
+                "incoming" => incoming(input)?,
                 "reexport" => {
                     return Err(syn::Error::new(
                         name.span(),
@@ -267,7 +326,7 @@ impl Parse for Policy {
                     "allow_only" => Operation::Only,
                     "allow" => Operation::Allow,
                     "deny" => Operation::Deny,
-                    "deny_transitive" if direction == Direction::Outgoing => Operation::Deny,
+                    "deny_transitive" if directions == [Direction::Outgoing] => Operation::Deny,
                     "deny_transitive" => {
                         return Err(syn::Error::new(
                             operation.span(),
@@ -293,7 +352,7 @@ impl Parse for Policy {
                     &mut rules
                 };
                 destination.push(Rule {
-                    direction,
+                    directions: directions.clone(),
                     operation,
                     targets: targets.into_iter().collect(),
                     used: Default::default(),
@@ -348,7 +407,7 @@ impl<'a> Layer<'a> {
         use crate::specificity::{Relation, compare};
         let mut layer = Self::default();
         for (block, site) in blocks {
-            for rule in block.rules.iter().filter(|r| r.direction == dir) {
+            for rule in block.rules.iter().filter(|r| r.directions.contains(&dir)) {
                 if matches!(rule.operation, Operation::Deny) {
                     for target in &rule.targets {
                         layer.negative.push(Denial {
@@ -424,6 +483,22 @@ impl<'a> Layer<'a> {
 #[cfg(test)]
 mod tests {
     use super::Declaration;
+
+    #[test]
+    fn reject_invalid_kinds() {
+        for declaration in [
+            "incoming() {}",
+            "incoming(foo) {}",
+            "outgoing(fn) {}",
+            "incoming(trait,trait) {}",
+            "incoming(fn) { deny_transitive(crate::foo); }",
+        ] {
+            assert!(
+                syn::parse_str::<Declaration>(declaration).is_err(),
+                "{declaration}"
+            );
+        }
+    }
 
     #[test]
     fn reject_unsupported_graph_rules() {

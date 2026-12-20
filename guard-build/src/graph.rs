@@ -1,6 +1,6 @@
 //! Graph checks use all internal references, including those allowed by direct rules.
 use super::{
-    Policies,
+    Edge, Policies,
     policy::{Rule, within},
 };
 use petgraph::{
@@ -9,8 +9,6 @@ use petgraph::{
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 
-// Source module, defining module, item, source location.
-type Edge = (String, String, String, String);
 type Graph<'a> = DiGraphMap<&'a str, &'a str>;
 
 pub fn check(policies: &Policies, edges: &[Edge], errors: &mut Vec<String>) {
@@ -21,8 +19,8 @@ pub fn check(policies: &Policies, edges: &[Edge], errors: &mut Vec<String>) {
         .any(|(p, _)| !p.transitive.is_empty())
     {
         for edge in edges {
-            if !edge.1.is_empty() && edge.0 != edge.1 {
-                adjacency.entry(&edge.0).or_default().push(edge);
+            if !edge.target.is_empty() && edge.source != edge.target {
+                adjacency.entry(&edge.source).or_default().push(edge);
             }
         }
     }
@@ -33,7 +31,13 @@ pub fn check(policies: &Policies, edges: &[Edge], errors: &mut Vec<String>) {
             }
             if policy.acyclic {
                 let mut graph = Graph::new();
-                for (from, to, _, loc) in edges {
+                for Edge {
+                    source: from,
+                    target: to,
+                    loc,
+                    ..
+                } in edges
+                {
                     if within(from, owner)
                         && within(to, owner)
                         && from != to
@@ -98,7 +102,12 @@ fn transitive<'a>(
     let mut reported = HashSet::new();
     while let Some(from) = queue.pop_front() {
         for &edge in adjacency.get(from).into_iter().flatten() {
-            let (_, to, item, loc) = edge;
+            let Edge {
+                target: to,
+                item,
+                loc,
+                ..
+            } = edge;
             if !reported.contains(to)
                 && rules
                     .iter()
@@ -109,9 +118,9 @@ fn transitive<'a>(
                 let mut locations = vec![loc.as_str()];
                 let mut current = from;
                 while let Some(previous) = parent.get(current) {
-                    current = &previous.0;
+                    current = &previous.source;
                     path.push(current);
-                    locations.push(&previous.3);
+                    locations.push(&previous.loc);
                 }
                 path.reverse();
                 locations.reverse();

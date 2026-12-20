@@ -206,3 +206,43 @@ fn transitive_paths_are_shortest_and_include_reexports() {
     );
     assert!(report.contains("crate::store::Secret"), "{report}");
 }
+
+#[test]
+fn classify_incoming_references_by_definition() {
+    let errors = import_guard_build::analyze(
+        std::path::Path::new("tests/kinds/lib.rs"),
+        &Default::default(),
+    );
+    let report = errors.join("\n");
+    for expected in [
+        "blocked -> crate::gated::run violates incoming at",
+        "crate -> crate::contracts::ports::Save violates incoming(trait)",
+        "caller -> crate::embedded::default_id violates incoming(fn)",
+        "caller -> crate::embedded::Id::new violates incoming(impl)",
+        "ui -> crate::domain::User::new violates incoming(impl)",
+        "ui -> crate::domain::User::save violates incoming(impl)",
+        "ui -> crate::domain::User::LIMIT violates incoming(impl)",
+        "ui -> crate::domain::load violates incoming(fn)",
+        "ui -> crate::domain::Repository::get violates incoming(trait)",
+        "adapter -> crate::domain::User::new violates incoming(impl)",
+        "adapter -> crate::domain::User violates incoming(struct)",
+        "adapter -> crate::domain::Status::Ready violates incoming(enum)",
+    ] {
+        assert!(report.contains(expected), "missing {expected}\n{report}");
+    }
+    assert_eq!(
+        report
+            .matches("Repository violates incoming(trait)")
+            .count(),
+        2,
+        "{report}"
+    );
+    assert_eq!(
+        report
+            .matches("adapter -> crate::domain::User violates incoming(struct)")
+            .count(),
+        2,
+        "{report}"
+    );
+    assert_eq!(errors.len(), 15, "{report}");
+}

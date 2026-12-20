@@ -3,16 +3,24 @@ mod embedded;
 mod external;
 pub use config::cargo_cfg;
 pub use ra_ap_cfg::CfgOptions;
-use ra_ap_hir::{AsAssocItem, AssocItemContainer};
+use ra_ap_hir::{Adt, AsAssocItem};
 mod db;
 mod graph;
 mod policy;
 mod specificity;
-use policy::{Direction, Policy};
+use policy::{Direction, Kind, Policy};
 use ra_ap_hir::{Crate, Module, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use std::{collections::HashMap, path::Path};
+
+struct Edge {
+    source: String,
+    target: String,
+    item: String,
+    loc: String,
+    kind: Option<Kind>,
+}
 
 fn name(db: &RootDatabase, module: Module) -> String {
     let mut result = "crate".to_string();
@@ -64,11 +72,12 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
     let sem = Semantics::new(&db);
     let mut policies = Policies::default();
     let mut edges = vec![];
+    let mut qualifiers = vec![];
     let mut errors = vec![];
     let krate = Crate::all(&db)[0];
     let modules = krate.modules(&db);
     let names = modules.iter().map(|m| name(&db, *m)).collect::<Vec<_>>();
-    for module in modules {
+    for &module in &modules {
         let Some(file) = module.as_source_file_id(&db) else {
             continue;
         };
@@ -150,9 +159,37 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
                         continue;
                     };
                     if target != source {
-                        edges.push((source.clone(), target, item, location(&node)))
+                        edges.push(Edge {
+                            source: source.clone(),
+                            target,
+                            item,
+                            loc: location(&node),
+                            kind: None,
+                        })
                     }
                 }
+            }
+            if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+                if let Some(function) = sem.resolve_method_call(&call)
+                    && let Some(scope) = sem.scope(&node)
+                    && let Some((target, item, kind)) =
+                        definition(&db, ModuleDef::Function(function))
+                {
+                    let source = name(&db, scope.module());
+                    if source != target {
+                        let loc = call
+                            .name_ref()
+                            .map_or_else(|| location(&node), |n| location(n.syntax()));
+                        edges.push(Edge {
+                            source,
+                            target,
+                            item,
+                            loc,
+                            kind,
+                        });
+                    }
+                }
+                continue;
             }
             let Some(p) = ast::Path::cast(node.clone()) else {
                 continue;
@@ -176,8 +213,25 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
                 continue;
             };
             let source = name(&db, scope.module());
-            let (target, item) = match sem.resolve_path(&p) {
+            let (target, item, kind) = match sem.resolve_path(&p) {
                 Some(PathResolution::Def(def)) => {
+                    // Type::member explicitly names a type as well as an operation.
+                    // Keep that classification separate from outgoing item matching.
+                    if def.as_assoc_item(&db).is_some()
+                        && let Some(prefix) = p.qualifier()
+                        && let Some(PathResolution::Def(ty @ ModuleDef::Adt(_))) =
+                            sem.resolve_path(&prefix)
+                        && let Some((target, item, kind)) = definition(&db, ty)
+                        && target != source
+                    {
+                        qualifiers.push(Edge {
+                            source: source.clone(),
+                            target,
+                            item,
+                            kind,
+                            loc: location(&node),
+                        });
+                    }
                     let Some(pair) = definition(&db, def) else {
                         continue;
                     };
@@ -189,19 +243,36 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
                 None => {
                     for path in imports.resolve(&p) {
                         if path.starts_with("::") {
-                            edges.push((source.clone(), String::new(), path, location(&node)));
+                            edges.push(Edge {
+                                source: source.clone(),
+                                target: String::new(),
+                                item: path,
+                                loc: location(&node),
+                                kind: None,
+                            });
                         }
                     }
                     continue;
                 }
                 _ => continue,
             };
-            edges.push((source, target, item, location(&node)));
+            edges.push(Edge {
+                source,
+                target,
+                item,
+                loc: location(&node),
+                kind,
+            });
         }
     }
     let mut layers = HashMap::new();
     for (owner, blocks) in &policies {
-        for dir in [Direction::Outgoing, Direction::Incoming] {
+        let directions = blocks
+            .iter()
+            .flat_map(|(block, _)| &block.rules)
+            .flat_map(|rule| rule.directions.iter().copied())
+            .collect::<std::collections::HashSet<_>>();
+        for dir in directions {
             let layer = policy::Layer::compile(owner, dir, blocks, &mut errors);
             layers.insert((owner.as_str(), dir), layer);
         }
@@ -212,18 +283,54 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
         errors.dedup();
         return (errors, Vec::new());
     }
+    if layers
+        .keys()
+        .any(|(_, dir)| matches!(dir, Direction::Classified(_)))
+    {
+        classify_embedded(&db, &modules, &mut edges);
+    }
     graph::check(&policies, &edges, &mut errors);
-    for (source, target, item, loc) in edges {
-        if let Some(site) = violation(&layers, &source, Direction::Outgoing, &target, &item) {
+    for Edge {
+        source,
+        target,
+        item,
+        loc,
+        ..
+    } in &edges
+    {
+        if let Some(site) = violation(&layers, source, Direction::Outgoing, target, item) {
             errors.push(format!(
                 "{loc}: {source} -> {item} violates outgoing at {site}"
             ));
         }
         if !target.is_empty()
-            && let Some(site) = violation(&layers, &target, Direction::Incoming, &source, &source)
+            && let Some(site) = violation(&layers, target, Direction::Incoming, source, source)
         {
             errors.push(format!(
                 "{loc}: {source} -> {item} violates incoming at {site}"
+            ));
+        }
+    }
+    for Edge {
+        source,
+        target,
+        item,
+        loc,
+        kind,
+    } in edges.iter().chain(&qualifiers)
+    {
+        if let Some(kind) = kind
+            && let Some(site) = violation(
+                &layers,
+                target,
+                Direction::Classified(*kind),
+                source,
+                source,
+            )
+        {
+            errors.push(format!(
+                "{loc}: {source} -> {item} violates incoming({}) at {site}",
+                kind.keyword()
             ));
         }
     }
@@ -266,27 +373,84 @@ fn violation<'a>(
     }
 }
 
-fn definition(db: &RootDatabase, def: ModuleDef) -> Option<(String, String)> {
+fn definition(db: &RootDatabase, def: ModuleDef) -> Option<(String, String, Option<Kind>)> {
     if let ModuleDef::Module(m) = def {
         let path = name(db, m);
-        return Some((path.clone(), path));
+        return Some((path.clone(), path, None));
     }
     let mut module = def.module(db)?;
     let mut suffix = def.name(db)?.as_str().to_owned();
-    let container = if let Some(assoc) = def.as_assoc_item(db) {
-        match assoc.container(db) {
-            AssocItemContainer::Impl(i) => i.self_ty(db).as_adt().map(ModuleDef::Adt),
-            AssocItemContainer::Trait(t) => Some(ModuleDef::Trait(t)),
+    // A trait call belongs to the contract, even when HIR resolves it to a concrete impl.
+    let (container, kind) = if let Some(assoc) = def.as_assoc_item(db) {
+        if let Some(t) = assoc.container_or_implemented_trait(db) {
+            (Some(ModuleDef::Trait(t)), Some(Kind::Trait))
+        } else {
+            (
+                assoc
+                    .implementing_ty(db)
+                    .and_then(|ty| ty.as_adt())
+                    .map(ModuleDef::Adt),
+                Some(Kind::Impl),
+            )
         }
-    } else if let ModuleDef::EnumVariant(v) = def {
-        Some(ModuleDef::Adt(v.parent_enum(db).into()))
     } else {
-        None
+        match def {
+            ModuleDef::EnumVariant(v) => (
+                Some(ModuleDef::Adt(v.parent_enum(db).into())),
+                Some(Kind::Enum),
+            ),
+            ModuleDef::Adt(Adt::Enum(_)) => (None, Some(Kind::Enum)),
+            ModuleDef::Adt(Adt::Struct(_)) => (None, Some(Kind::Struct)),
+            ModuleDef::Trait(_) => (None, Some(Kind::Trait)),
+            ModuleDef::Function(_) => (None, Some(Kind::Function)),
+            _ => (None, None),
+        }
     };
     if let Some(parent) = container {
         module = parent.module(db)?;
         suffix = format!("{}::{suffix}", parent.name(db)?.as_str());
     }
     let path = name(db, module);
-    Some((path.clone(), format!("{path}::{suffix}")))
+    Some((path.clone(), format!("{path}::{suffix}"), kind))
+}
+
+// Macro tokens and serde strings lack HIR path nodes. Only classify a reconstructed
+// path when it matches a known definition, never by guessing from capitalization.
+fn classify_embedded(db: &RootDatabase, modules: &[Module], edges: &mut [Edge]) {
+    let mut kinds = HashMap::new();
+    let mut record = |def| {
+        if let Some((_, path, Some(kind))) = definition(db, def) {
+            kinds.insert(path, kind);
+        }
+    };
+    for &module in modules {
+        for def in module.declarations(db) {
+            record(def);
+            match def {
+                ModuleDef::Trait(t) => {
+                    for item in t.items(db) {
+                        record(item.into())
+                    }
+                }
+                ModuleDef::Adt(Adt::Enum(e)) => {
+                    for variant in e.variants(db) {
+                        record(ModuleDef::EnumVariant(variant))
+                    }
+                }
+                _ => {}
+            }
+        }
+        for implementation in module.impl_defs(db) {
+            if implementation.trait_(db).is_none() {
+                for item in implementation.items(db) {
+                    record(item.into())
+                }
+            }
+        }
+    }
+    for edge in edges {
+        if edge.kind.is_none() && !edge.target.is_empty() {
+            edge.kind = kinds.get(&edge.item).copied();
+        }
+    }
 }
