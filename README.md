@@ -184,6 +184,7 @@ flowchart LR
 
 `check` は build.rs の `CARGO_CFG_*` から feature とターゲットを読み込み、test を除外します。
 直接呼び出す場合は `analyze(root, &cfg)` に `CfgOptions` を渡します。
+規則、参照、各方向の判定、実効判定を構造化して受け取るには `inspect(root, &cfg)` を使います（[可視化](#規則と依存を可視化するcargo-import-guard-graph)を参照）。
 
 ```rust
 let cfg = import_guard_build::cargo_cfg([
@@ -309,3 +310,68 @@ import_guard::architecture! {
 - 起点は宣言範囲内の全モジュールです。再公開を含め、禁止先のモジュールごとに最短経路を1つ、各参照位置とともに報告します。
 - 通常の直接依存の規則とは独立しています。子の `allow(crate::vos)` で経由先を許可しても、到達禁止は解除されません。
 - モジュール単位で経路を調べます。実際に呼び出される関数や外部クレートの内部は追跡しません。
+
+## 規則と依存を可視化する（cargo import-guard graph）
+
+`cargo-import-guard` は宣言した規則、実際の参照、実効判定を Mermaid・Graphviz DOT・JSON で出力する独立した CLI です。
+build.rs の `check` と同じ解析・判定を `import_guard_build::inspect` 経由で使います。
+利用者の build.rs や依存関係を変更する必要はありません。
+
+```sh
+cargo install --path cargo-import-guard   # このリポジトリから導入する
+cd demo
+cargo import-guard graph                                    # 規則（rules）を Mermaid で出力
+cargo import-guard graph --view dependencies --format dot | dot -Tsvg > deps.svg
+cargo import-guard graph --view effective --focus crate::data --format json
+cargo import-guard graph --view effective --depth 1 --local-only   # 外部パスを除いて自クレート内だけ
+```
+
+矢印はどのビューでも **利用元から定義元** に向かいます。
+`incoming` の規則は、許可・禁止された利用元から宣言したモジュールへ向かう矢印で描きます。
+
+| ビュー | 内容 |
+|---|---|
+| `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は「(境界外の自クレート)」への禁止の破線、`acyclic()` はノードの注記、`deny_transitive` は紫の太い破線です |
+| `dependencies` | 実際の参照。モジュールの組ごとの参照数と違反数を示します。違反を含む組は赤の太線です。`acyclic()` や `deny_transitive` の違反経路の各段にも注記を付けます |
+| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 impl:禁止]`）も表示します。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
+
+`effective` では、定義元のモジュール自身と、そこに定義された項目（構造体、列挙型とバリアント、トレイトとその項目、型固有の関連項目、関数など）を
+1つずつ参照したとみなして判定します。例えば型は使えても `User::new()` は禁止される組は「混在」です。
+外部パスは、規則に書いた具体的な外部パスのうち最も長いもの（なければクレート名）でまとめます。
+外部クレートは読み込まないため、外部パスとそのまとめ方は use とパスの綴りからのヒューリスティックな推定です。
+そのパス自身、その配下の任意の名前（`exact` だけで書かれたパスを除く）、実際に参照したパスを判定します。
+`--include-unconstrained` を付けない場合、制約がなく参照もない組は描きません。
+
+### フィルタ
+
+フィルタは元のパスで適用し、その後で `--depth` がモジュールをまとめます。
+例えば `--focus crate::ui::editor --depth 1` は editor の線だけを残して `crate::ui` として描きます。
+
+| オプション | 効果 |
+|---|---|
+| `--depth N` | `crate` から N 段より深いモジュールをまとめます。まとめた組の判定が異なる場合は「混在」です |
+| `--focus crate::domain` | そのモジュールか子孫に接する線だけを残します |
+| `--kind trait`（`impl`、`fn`、`struct`、`enum`、複数指定可） | rules は分類なしの規則と該当する `incoming(kind)` の規則、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します |
+| `--deny-only` | 禁止を含む規則（`allow` 以外）、違反のある参照、「禁止」「混在」の組と推移制約だけを示します |
+| `--violations` | 実際に違反した規則、違反を含む組、違反経路だけを示します。違反は `--kind` と `--local-only` で絞った参照から数えます。dependencies では違反を含む組の参照数は違反以外も含む総数です |
+| `--local-only` | 外部パスのノードと線を全てのビューから除きます。大きなクレートで Mermaid の線の上限（標準500本）に当たる場合に使います |
+| `-o FILE` | 標準出力の代わりにファイルへ書きます |
+
+### 解析する Cargo の対象
+
+`cargo metadata` で対象を選びます。`--manifest-path`、`-p/--package`、`--lib`、`--bin NAME` を指定できます。
+指定がなければカレントディレクトリのパッケージのライブラリ、なければ唯一のバイナリを解析します。
+cfg は `rustc --print cfg`（`--target TRIPLE` で変更可）と、`--features`、`--all-features`、`--no-default-features` から求めた
+パッケージ内の feature で決めます。build.rs から呼ぶ `check` と同じく test は除外します。
+
+### 限界
+
+- 解析範囲と精度は `check` と同じです（単一クレートとして読み込む、外部クレートは読み込まない、マクロ展開を網羅しない等）。
+- feature は対象パッケージの `[features]` 内の含意だけを解決します。依存先の feature や `dep:` の有効化は cfg に影響しません。
+  プロファイル（`--release` 相当）は選べず、`debug_assertions` などは `rustc --print cfg` の既定値に従います。
+- 宣言にエラーや競合がある場合、判定は表示できません。rules と dependencies は描きますが、判定と未使用の表示は省き、エラーを標準エラーに出力します。
+- effective の判定は既存の定義と仮想的な参照に対するものです。マクロ・属性内のパスや再公開の経路そのものは区別しません。
+  `--kind` で指定した種類の定義がないモジュールは、その種類の仮想的な定義で判定します。
+- `deny_transitive` の紫の線は、経路があれば禁止されるという制約です。実際の違反は赤の違反経路で示します。
+- `acyclic()` は組ごとの判定を持たないため、ノードの注記と違反経路だけで示します。`--kind` を付けると違反経路は表示しません。
+- 大きなクレートで effective を全組描くと図が大きくなります。`--depth`、`--focus`、`--local-only` で絞ってください。

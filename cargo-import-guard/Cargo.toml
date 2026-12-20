@@ -1,0 +1,13 @@
+[package]
+name = "cargo-import-guard"
+version = "0.1.0"
+edition = "2024"
+description = "Visualize import-guard rules and references: cargo import-guard graph"
+
+[[bin]]
+name = "cargo-import-guard"
+path = "src/main.rs"
+
+[dependencies]
+import-guard-build = { path = "../guard-build" }
+serde_json = "1"

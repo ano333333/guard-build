@@ -1,0 +1,246 @@
+//! Run the real binary against a throwaway Cargo package.
+use serde_json::Value;
+use std::{path::PathBuf, process::Command, sync::OnceLock};
+
+const LIB: &str = r#"
+import_guard::architecture! {
+    for(entities) { outgoing { deny_transitive(crate::clients); } }
+    for(nothing) { outgoing { deny(::std); } }
+}
+mod domain {
+    import_guard::architecture! {
+        incoming(impl) { allow_only(crate::service); }
+        incoming(trait) { deny(crate::ui); }
+        outgoing { allow_only(); }
+    }
+    pub struct User;
+    impl User { pub fn new() -> Self { Self } }
+    pub trait Repo { fn get(&self); }
+}
+mod service {
+    import_guard::architecture! { outgoing { allow(crate::domain); deny(::std::fs); allow(::unused); } }
+    use crate::domain::User;
+    fn run() { let _ = User::new(); std::fs::read("x"); }
+}
+mod ui {
+    use crate::domain::{User, Repo};
+    fn show(_: &User) { let _ = User::new(); }
+    mod editor { use crate::domain::Repo; }
+}
+mod entities { use crate::vos::Id; }
+mod vos { pub struct Id; pub use crate::clients::Client; }
+mod clients { pub struct Client; }
+mod app {
+    import_guard::architecture! { acyclic(); }
+    mod a { use super::b::B; pub struct A; }
+    mod b {
+        #[cfg(feature = "cycle")]
+        use super::a::A;
+        pub struct B;
+    }
+}
+"#;
+
+fn manifest() -> &'static PathBuf {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("cli-fixture");
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[package]\nname = \"fixture\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n\
+             [features]\ncycle = []\n\n[workspace]\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join("src/lib.rs"), LIB).unwrap();
+        dir.join("Cargo.toml")
+    })
+}
+
+fn run(args: &str) -> String {
+    let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+        .args(["import-guard", "graph", "--manifest-path"])
+        .arg(manifest())
+        .args(args.split_whitespace())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{args}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+fn json(args: &str) -> Value {
+    serde_json::from_str(&run(&format!("{args} --format json"))).unwrap()
+}
+
+fn edge<'a>(doc: &'a Value, from: &str, to: &str, style: &str) -> Option<&'a Value> {
+    doc["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["from"] == from && e["to"] == to && e["style"] == style)
+}
+
+#[test]
+fn rules_view_keeps_declared_intent() {
+    let text = run("");
+    assert!(text.starts_with("flowchart LR\n"), "{text}");
+    for expected in [
+        "for(entities) outgoing deny_transitive",
+        "for(nothing) @ crate",
+        "(一致するモジュールなし)",
+        "outgoing allow (未使用)",
+        "outgoing allow_only()",
+        "incoming(impl) allow_only",
+        "crate::app<br/>acyclic()",
+    ] {
+        assert!(text.contains(expected), "{expected} missing:\n{text}");
+    }
+    let doc = json("");
+    // incoming rules point from the allowed or denied users to the owner.
+    assert!(
+        edge(&doc, "crate::ui", "crate::domain", "deny").is_some(),
+        "{doc}"
+    );
+    assert!(edge(&doc, "crate::service", "crate::domain", "allow-only").is_some());
+    assert!(edge(&doc, "crate::entities", "crate::clients", "transitive").is_some());
+    let deny_only = json("--deny-only");
+    assert!(edge(&deny_only, "crate::service", "::unused", "allow").is_none());
+    let kinds = run("--kind trait");
+    assert!(kinds.contains("incoming(trait) deny") && !kinds.contains("incoming(impl)"));
+}
+
+#[test]
+fn dependencies_view_counts_references_and_violations() {
+    let doc = json("--view dependencies");
+    let ui = edge(&doc, "crate::ui", "crate::domain", "violation").expect("ui violation");
+    // `use Repo` violates incoming(trait), `User::new()` violates incoming(impl).
+    assert_eq!(ui["details"][0]["violations"], 2, "{ui}");
+    assert_eq!(ui["details"][0]["references"], 4, "{ui}");
+    assert!(edge(&doc, "crate::service", "::std::fs", "violation").is_some());
+    assert!(edge(&doc, "crate::service", "crate::domain", "reference").is_some());
+    let path = edge(&doc, "crate::entities", "crate::vos", "violation").expect("path step");
+    assert!(
+        path["labels"][0]
+            .as_str()
+            .unwrap()
+            .contains("deny_transitive 違反")
+    );
+    let only = json("--view dependencies --violations");
+    assert!(edge(&only, "crate::service", "crate::domain", "reference").is_none());
+    // Cargo features select the analyzed configuration.
+    assert!(edge(&doc, "crate::app::b", "crate::app::a", "violation").is_none());
+    let cycle = json("--view dependencies --features cycle");
+    let back = edge(&cycle, "crate::app::b", "crate::app::a", "violation").expect("cycle");
+    assert!(back["labels"][0].as_str().unwrap().contains("acyclic()"));
+    let collapsed = json("--view dependencies --features cycle --depth 1");
+    assert!(
+        collapsed["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|n| n["id"] != "crate::app::a")
+    );
+}
+
+#[test]
+fn effective_view_shows_decisions_for_unused_pairs() {
+    let doc = json("--view effective");
+    assert!(
+        edge(&doc, "crate::ui", "crate::domain", "mixed").is_some(),
+        "{doc}"
+    );
+    assert!(edge(&doc, "crate::entities", "crate::clients", "transitive").is_some());
+    // domain uses nothing, yet its empty allow_only() denies every local target.
+    assert!(edge(&doc, "crate::domain", "crate::clients", "deny").is_some());
+    assert!(edge(&doc, "crate::service", "::std::fs", "deny").is_some());
+    let structs = json("--view effective --kind struct");
+    assert!(edge(&structs, "crate::ui", "crate::domain", "unconstrained").is_some());
+    let focused = json("--view effective --focus crate::domain");
+    for e in focused["edges"].as_array().unwrap() {
+        assert!(
+            e["from"] == "crate::domain" || e["to"] == "crate::domain",
+            "{e}"
+        );
+    }
+    let denied = json("--view effective --deny-only");
+    assert!(denied["edges"].as_array().unwrap().iter().all(|e| {
+        ["deny", "mixed", "transitive", "violation"].contains(&e["style"].as_str().unwrap())
+    }));
+    let dot = run("--view effective --format dot");
+    assert!(dot.starts_with("digraph import_guard {"), "{dot}");
+}
+
+fn edges(doc: &Value) -> &Vec<Value> {
+    doc["edges"].as_array().unwrap()
+}
+
+#[test]
+fn focus_selects_original_paths_before_depth_collapses_them() {
+    let doc = json("--view dependencies --focus crate::ui::editor --depth 1");
+    let ui = edge(&doc, "crate::ui", "crate::domain", "violation").expect("collapsed edge");
+    // Only editor's reference survives the focus, not those of crate::ui itself.
+    assert_eq!(ui["details"][0]["references"], 1, "{doc}");
+    let effective = json("--view effective --focus crate::ui::editor --depth 1");
+    assert!(
+        edge(&effective, "crate::ui", "crate::domain", "mixed").is_some(),
+        "{effective}"
+    );
+}
+
+#[test]
+fn violations_are_counted_after_the_kind_filter() {
+    // The only violations are trait, impl and an external fs path: none is a fn reference.
+    let doc = json("--kind fn --violations");
+    assert!(edges(&doc).is_empty(), "{doc}");
+    // The unmatched for(nothing) selector has no violations either.
+    assert!(doc["nodes"].as_array().unwrap().is_empty(), "{doc}");
+    let traits = json("--kind trait --violations");
+    assert!(
+        edge(&traits, "crate::ui", "crate::domain", "deny").is_some(),
+        "{traits}"
+    );
+    assert_eq!(edges(&traits).len(), 1, "{traits}");
+}
+
+#[test]
+fn effective_violations_include_cycles_apart_from_direct_decisions() {
+    let doc = json("--view effective --violations --features cycle");
+    let back = edge(&doc, "crate::app::b", "crate::app::a", "violation").expect("cycle step");
+    assert!(
+        back["labels"][0].as_str().unwrap().contains("acyclic()"),
+        "{back}"
+    );
+    assert!(edge(&doc, "crate::entities", "crate::vos", "violation").is_some());
+}
+
+#[test]
+fn empty_allow_only_is_drawn_as_a_denial() {
+    let doc = json("");
+    let e = edge(&doc, "crate::domain", "(境界外の自クレート)", "deny").expect("denial");
+    assert!(
+        e["labels"][0]
+            .as_str()
+            .unwrap()
+            .contains("allow_only() で禁止"),
+        "{e}"
+    );
+}
+
+#[test]
+fn local_only_drops_external_paths_in_every_view() {
+    for view in ["rules", "dependencies", "effective"] {
+        let doc = json(&format!("--view {view} --local-only"));
+        let nodes = doc["nodes"].as_array().unwrap();
+        assert!(!nodes.is_empty(), "{view}");
+        assert!(
+            nodes
+                .iter()
+                .all(|n| !n["id"].as_str().unwrap().starts_with("::")),
+            "{view}: {doc}"
+        );
+    }
+}

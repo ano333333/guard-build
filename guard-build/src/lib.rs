@@ -5,10 +5,13 @@ pub use config::cargo_cfg;
 pub use ra_ap_cfg::CfgOptions;
 use ra_ap_hir::{Adt, AsAssocItem};
 mod db;
+mod effective;
 mod graph;
 mod policy;
 mod specificity;
-use policy::{Direction, Kind, Policy};
+pub use effective::{EffectivePair, Facet, Status};
+pub use policy::{Direction, Kind};
+use policy::{Hit, Policy};
 use ra_ap_hir::{Crate, Module, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
@@ -68,9 +71,176 @@ pub fn analyze(root: &Path, cfg: &CfgOptions) -> Vec<String> {
 
 /// Return violations and non-fatal unused allow diagnostics separately.
 pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec<String>) {
+    let analysis = inspect(root, cfg);
+    (analysis.errors, analysis.warnings)
+}
+
+/// What a declared rule does. `deny_transitive` and `acyclic` are graph constraints.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Operation {
+    Allow,
+    AllowOnly,
+    Deny,
+    DenyTransitive,
+    Acyclic,
+}
+
+impl Operation {
+    pub fn keyword(self) -> &'static str {
+        match self {
+            Self::Allow => "allow",
+            Self::AllowOnly => "allow_only",
+            Self::Deny => "deny",
+            Self::DenyTransitive => "deny_transitive",
+            Self::Acyclic => "acyclic",
+        }
+    }
+}
+
+impl Direction {
+    /// Spelling used in declarations, such as `incoming(trait)`.
+    pub fn keyword(self) -> String {
+        match self {
+            Self::Outgoing => "outgoing".into(),
+            Self::Incoming => "incoming".into(),
+            Self::Classified(kind) => format!("incoming({})", kind.keyword()),
+        }
+    }
+}
+
+impl Kind {
+    pub const ALL: [Kind; 5] = [
+        Kind::Trait,
+        Kind::Impl,
+        Kind::Function,
+        Kind::Struct,
+        Kind::Enum,
+    ];
+
+    /// Parse the keyword accepted by `incoming(...)`.
+    pub fn parse(keyword: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|k| k.keyword() == keyword)
+    }
+}
+
+/// One rule target after `self` and `super` are resolved.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Target {
+    pub path: String,
+    pub exact: bool,
+}
+
+impl std::fmt::Display for Target {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.exact {
+            write!(f, "exact({})", self.path)
+        } else {
+            f.write_str(&self.path)
+        }
+    }
+}
+
+/// One plain or `for(...)` section of an `architecture!` invocation.
+#[derive(Clone, Debug)]
+pub struct Block {
+    /// Module containing the macro invocation.
+    pub module: String,
+    pub site: String,
+    /// The relative glob of `for(...)`, if any.
+    pub selector: Option<String>,
+    /// Modules the section applies to, in the active configuration.
+    pub selected: Vec<String>,
+}
+
+/// A rule as applied to one owner module. A `for` section yields one per selected module.
+#[derive(Clone, Debug)]
+pub struct RuleInfo {
+    pub id: usize,
+    /// Index into [`Analysis::blocks`].
+    pub block: usize,
+    pub owner: String,
+    pub operation: Operation,
+    /// Empty for `acyclic()`.
+    pub directions: Vec<Direction>,
+    pub targets: Vec<Target>,
+    /// References whose direct check this rule decided, allowed or denied.
+    pub decisions: usize,
+    /// Rejected references and reported graph paths.
+    pub violations: usize,
+    /// Whether a checked reference matched a target or this rule decided one, even when
+    /// another rule decided first. False for every rule when the declarations are invalid.
+    pub matched: bool,
+}
+
+/// The result of one direction's check. The rule ids index [`Analysis::rules`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    Unconstrained,
+    Allowed(usize),
+    Denied(usize),
+}
+
+#[derive(Clone, Debug)]
+pub struct Check {
+    pub direction: Direction,
+    pub verdict: Verdict,
+}
+
+/// One observed reference from a module to a definition or an external path.
+#[derive(Clone, Debug)]
+pub struct Reference {
+    pub source: String,
+    /// Defining module, or None for an external path.
+    pub target: Option<String>,
+    pub item: String,
+    pub location: String,
+    pub kind: Option<Kind>,
+    /// The type in `Type::member`, checked only by `incoming(kind)`.
+    pub qualifier: bool,
+    /// Empty when the declarations are invalid.
+    pub checks: Vec<Check>,
+}
+
+impl Reference {
+    pub fn violates(&self) -> bool {
+        self.checks
+            .iter()
+            .any(|c| matches!(c.verdict, Verdict::Denied(_)))
+    }
+}
+
+/// A reported acyclic() or deny_transitive path, with one location per step.
+#[derive(Clone, Debug)]
+pub struct PathViolation {
+    pub rule: usize,
+    pub path: Vec<String>,
+    pub locations: Vec<String>,
+    pub message: String,
+}
+
+/// Structured results shared by `check` and visualization tools.
+pub struct Analysis {
+    pub modules: Vec<String>,
+    pub blocks: Vec<Block>,
+    pub rules: Vec<RuleInfo>,
+    pub references: Vec<Reference>,
+    pub paths: Vec<PathViolation>,
+    /// The same strings as [`analyze_with_warnings`].
+    pub errors: Vec<String>,
+    pub warnings: Vec<String>,
+    /// Whether every declaration parsed and compiled without conflicts.
+    pub valid: bool,
+    definitions: Vec<(String, String, Option<Kind>)>,
+    policies: Policies,
+}
+
+/// Analyze one crate and keep rules, references and decisions.
+pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
     let (db, paths) = db::load(root, cfg);
     let sem = Semantics::new(&db);
     let mut policies = Policies::default();
+    let mut blocks = vec![];
+    let mut rules = vec![];
     let mut edges = vec![];
     let mut qualifiers = vec![];
     let mut errors = vec![];
@@ -115,6 +285,13 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
                     Ok(declaration) => {
                         let owner = name(&db, scope.module());
                         for (selector, block) in declaration.0 {
+                            let index = blocks.len();
+                            blocks.push(Block {
+                                module: owner.clone(),
+                                site: location(&node),
+                                selector: selector.clone(),
+                                selected: vec![],
+                            });
                             for candidate in &names {
                                 let selected = match &selector {
                                     Some(glob) => policy::selects(&owner, candidate, glob),
@@ -125,10 +302,14 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
                                 }
                                 let mut policy = block.clone();
                                 match policy.resolve(candidate) {
-                                    Ok(()) => policies
-                                        .entry(candidate.clone())
-                                        .or_default()
-                                        .push((policy, location(&node))),
+                                    Ok(()) => {
+                                        register(&mut policy, index, candidate, &mut rules);
+                                        blocks[index].selected.push(candidate.clone());
+                                        policies
+                                            .entry(candidate.clone())
+                                            .or_default()
+                                            .push((policy, location(&node)))
+                                    }
                                     Err(e) => errors.push(format!("{}: {e}", location(&node))),
                                 }
                             }
@@ -265,75 +446,106 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
             });
         }
     }
-    let mut layers = HashMap::new();
-    for (owner, blocks) in &policies {
-        let directions = blocks
-            .iter()
-            .flat_map(|(block, _)| &block.rules)
-            .flat_map(|rule| rule.directions.iter().copied())
-            .collect::<std::collections::HashSet<_>>();
-        for dir in directions {
-            let layer = policy::Layer::compile(owner, dir, blocks, &mut errors);
-            layers.insert((owner.as_str(), dir), layer);
+    // Macro tokens and serde strings lack HIR path nodes. Only classify a reconstructed
+    // path when it matches a known definition, never by guessing from capitalization.
+    let definitions = definitions(&db, &modules);
+    let kinds: HashMap<_, _> = definitions
+        .iter()
+        .filter_map(|(_, item, kind)| Some((item.as_str(), (*kind)?)))
+        .collect();
+    for edge in &mut edges {
+        if edge.kind.is_none() && !edge.target.is_empty() {
+            edge.kind = kinds.get(edge.item.as_str()).copied();
         }
     }
+    let mut analysis = Analysis {
+        modules: names,
+        blocks,
+        rules,
+        references: vec![],
+        paths: vec![],
+        errors: vec![],
+        warnings: vec![],
+        valid: false,
+        definitions,
+        policies: Policies::default(),
+    };
+    let unchecked = |edge: &Edge, qualifier| Reference {
+        source: edge.source.clone(),
+        target: (!edge.target.is_empty()).then(|| edge.target.clone()),
+        item: edge.item.clone(),
+        location: edge.loc.clone(),
+        kind: edge.kind,
+        qualifier,
+        checks: vec![],
+    };
+    let layers = compile(&policies, &mut errors);
     // Invalid declarations have no reliable edge decisions or usage counts.
     if !errors.is_empty() {
         errors.sort();
         errors.dedup();
-        return (errors, Vec::new());
+        drop(layers);
+        analysis.references = edges
+            .iter()
+            .map(|e| unchecked(e, false))
+            .chain(qualifiers.iter().map(|e| unchecked(e, true)))
+            .collect();
+        analysis.errors = errors;
+        analysis.policies = policies;
+        return analysis;
     }
-    if layers
-        .keys()
-        .any(|(_, dir)| matches!(dir, Direction::Classified(_)))
+    graph::check(&policies, &edges, &mut analysis.paths);
+    errors.extend(analysis.paths.iter().map(|p| p.message.clone()));
+    let mut references = vec![];
+    for (edge, qualifier) in edges
+        .iter()
+        .map(|e| (e, false))
+        .chain(qualifiers.iter().map(|e| (e, true)))
     {
-        classify_embedded(&db, &modules, &mut edges);
-    }
-    graph::check(&policies, &edges, &mut errors);
-    for Edge {
-        source,
-        target,
-        item,
-        loc,
-        ..
-    } in &edges
-    {
-        if let Some(site) = violation(&layers, source, Direction::Outgoing, target, item) {
-            errors.push(format!(
-                "{loc}: {source} -> {item} violates outgoing at {site}"
+        let Edge {
+            source,
+            target,
+            item,
+            loc,
+            kind,
+        } = edge;
+        let mut reference = unchecked(edge, qualifier);
+        let mut checks = vec![];
+        if !qualifier {
+            checks.push((
+                Direction::Outgoing,
+                verdict(&layers, source, Direction::Outgoing, target, item),
             ));
+            if !target.is_empty() {
+                checks.push((
+                    Direction::Incoming,
+                    verdict(&layers, target, Direction::Incoming, source, source),
+                ));
+            }
         }
-        if !target.is_empty()
-            && let Some(site) = violation(&layers, target, Direction::Incoming, source, source)
-        {
-            errors.push(format!(
-                "{loc}: {source} -> {item} violates incoming at {site}"
-            ));
+        if let Some(kind) = kind {
+            let dir = Direction::Classified(*kind);
+            checks.push((dir, verdict(&layers, target, dir, source, source)));
         }
+        for (dir, result) in checks {
+            if let Some(Err(Hit { site, .. })) = result {
+                let rule = dir.keyword();
+                errors.push(format!(
+                    "{loc}: {source} -> {item} violates {rule} at {site}"
+                ));
+            }
+            reference.checks.push(Check {
+                direction: dir,
+                verdict: match result {
+                    None => Verdict::Unconstrained,
+                    Some(Ok(hit)) => Verdict::Allowed(hit.rule),
+                    Some(Err(hit)) => Verdict::Denied(hit.rule),
+                },
+            });
+        }
+        references.push(reference);
     }
-    for Edge {
-        source,
-        target,
-        item,
-        loc,
-        kind,
-    } in edges.iter().chain(&qualifiers)
-    {
-        if let Some(kind) = kind
-            && let Some(site) = violation(
-                &layers,
-                target,
-                Direction::Classified(*kind),
-                source,
-                source,
-            )
-        {
-            errors.push(format!(
-                "{loc}: {source} -> {item} violates incoming({}) at {site}",
-                kind.keyword()
-            ));
-        }
-    }
+    drop(layers);
     errors.sort();
     errors.dedup();
     let mut warnings = vec![];
@@ -347,18 +559,107 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
         }
     }
     warnings.sort();
-    (errors, warnings)
+    for reference in &references {
+        for check in &reference.checks {
+            match check.verdict {
+                Verdict::Allowed(id) => analysis.rules[id].decisions += 1,
+                Verdict::Denied(id) => {
+                    analysis.rules[id].decisions += 1;
+                    analysis.rules[id].violations += 1;
+                }
+                Verdict::Unconstrained => {}
+            }
+        }
+    }
+    for path in &analysis.paths {
+        analysis.rules[path.rule].violations += 1;
+    }
+    for rule in policies
+        .values()
+        .flatten()
+        .flat_map(|(p, _)| p.rules.iter().chain(&p.transitive))
+    {
+        let info = &mut analysis.rules[rule.id];
+        info.matched = rule.matched() || info.decisions > 0 || info.violations > 0;
+    }
+    analysis.references = references;
+    analysis.errors = errors;
+    analysis.warnings = warnings;
+    analysis.valid = true;
+    analysis.policies = policies;
+    analysis
+}
+
+// Give every rule instance an id and a public description.
+fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<RuleInfo>) {
+    let mut push = |operation, directions: Vec<Direction>, targets: &[(String, bool)]| {
+        rules.push(RuleInfo {
+            id: rules.len(),
+            block,
+            owner: owner.to_owned(),
+            operation,
+            directions,
+            targets: targets
+                .iter()
+                .map(|(path, exact)| Target {
+                    path: path.clone(),
+                    exact: *exact,
+                })
+                .collect(),
+            decisions: 0,
+            violations: 0,
+            matched: false,
+        });
+        rules.len() - 1
+    };
+    for rule in &mut policy.rules {
+        let operation = match rule.operation {
+            policy::Operation::Allow => Operation::Allow,
+            policy::Operation::Only => Operation::AllowOnly,
+            policy::Operation::Deny => Operation::Deny,
+        };
+        rule.id = push(operation, rule.directions.clone(), &rule.targets);
+    }
+    for rule in &mut policy.transitive {
+        rule.id = push(
+            Operation::DenyTransitive,
+            rule.directions.clone(),
+            &rule.targets,
+        );
+    }
+    if policy.acyclic {
+        policy.id = push(Operation::Acyclic, vec![], &[]);
+    }
 }
 
 type Policies = HashMap<String, Vec<(Policy, String)>>;
+type Layers<'a> = HashMap<(&'a str, Direction), policy::Layer<'a>>;
 
-fn violation<'a>(
-    layers: &HashMap<(&str, Direction), policy::Layer<'a>>,
+// Compile once per module and direction, including scopes with no actual references.
+fn compile<'a>(policies: &'a Policies, errors: &mut Vec<String>) -> Layers<'a> {
+    let mut layers = HashMap::new();
+    for (owner, blocks) in policies {
+        let directions = blocks
+            .iter()
+            .flat_map(|(block, _)| &block.rules)
+            .flat_map(|rule| rule.directions.iter().copied())
+            .collect::<std::collections::HashSet<_>>();
+        for dir in directions {
+            let layer = policy::Layer::compile(owner, dir, blocks, errors);
+            layers.insert((owner.as_str(), dir), layer);
+        }
+    }
+    layers
+}
+
+// Walk from the owner to the crate root and take the first layer with a decision.
+fn verdict<'a>(
+    layers: &Layers<'a>,
     mut owner: &str,
     dir: Direction,
     module: &str,
     item: &str,
-) -> Option<&'a str> {
+) -> Option<Result<Hit<'a>, Hit<'a>>> {
     loop {
         if policy::within(module, owner) {
             return None;
@@ -367,7 +668,7 @@ fn violation<'a>(
             .get(&(owner, dir))
             .and_then(|layer| layer.decide(module, item))
         {
-            return result.err();
+            return Some(result);
         }
         owner = owner.rsplit_once("::")?.0;
     }
@@ -414,13 +715,14 @@ fn definition(db: &RootDatabase, def: ModuleDef) -> Option<(String, String, Opti
     Some((path.clone(), format!("{path}::{suffix}"), kind))
 }
 
-// Macro tokens and serde strings lack HIR path nodes. Only classify a reconstructed
-// path when it matches a known definition, never by guessing from capitalization.
-fn classify_embedded(db: &RootDatabase, modules: &[Module], edges: &mut [Edge]) {
-    let mut kinds = HashMap::new();
+// Every named definition except modules, as (module, item path, kind).
+fn definitions(db: &RootDatabase, modules: &[Module]) -> Vec<(String, String, Option<Kind>)> {
+    let mut found = vec![];
     let mut record = |def| {
-        if let Some((_, path, Some(kind))) = definition(db, def) {
-            kinds.insert(path, kind);
+        if !matches!(def, ModuleDef::Module(_))
+            && let Some(entry) = definition(db, def)
+        {
+            found.push(entry);
         }
     };
     for &module in modules {
@@ -448,9 +750,7 @@ fn classify_embedded(db: &RootDatabase, modules: &[Module], edges: &mut [Edge]) 
             }
         }
     }
-    for edge in edges {
-        if edge.kind.is_none() && !edge.target.is_empty() {
-            edge.kind = kinds.get(&edge.item).copied();
-        }
-    }
+    found.sort();
+    found.dedup();
+    found
 }

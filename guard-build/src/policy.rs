@@ -6,14 +6,14 @@ use syn::{
     punctuated::Punctuated,
 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum Direction {
     Outgoing,
     Incoming,
     Classified(Kind),
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum Kind {
     Trait,
     Impl,
@@ -74,12 +74,14 @@ fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
 #[derive(Clone)]
 pub struct Rule {
     pub directions: Vec<Direction>,
-    operation: Operation,
-    targets: Vec<(String, bool)>,
+    pub operation: Operation,
+    pub targets: Vec<(String, bool)>,
     used: std::cell::Cell<bool>,
+    /// Index into the analysis rule list, assigned after selector expansion.
+    pub id: usize,
 }
-#[derive(Clone)]
-enum Operation {
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Operation {
     Allow,
     Deny,
     Only,
@@ -112,10 +114,12 @@ pub struct Policy {
     pub rules: Vec<Rule>,
     pub acyclic: bool,
     pub transitive: Vec<Rule>,
+    /// Rule id of acyclic(), when present.
+    pub id: usize,
 }
 
 // Match whole segments. ** can consume zero segments or retry at the next one.
-fn matches_path(pattern: &str, path: &str, exact: bool) -> bool {
+pub fn matches_path(pattern: &str, path: &str, exact: bool) -> bool {
     if !pattern.contains(['*', '{']) {
         return pattern == path || (!exact && within(path, pattern));
     }
@@ -249,6 +253,11 @@ pub fn selects(owner: &str, candidate: &str, glob: &str) -> bool {
 }
 
 impl Rule {
+    /// Whether any checked path matched one of the targets.
+    pub fn matched(&self) -> bool {
+        self.used.get()
+    }
+
     pub fn unused_allow(&self) -> Option<String> {
         (matches!(self.operation, Operation::Allow) && !self.used.get()).then(|| {
             self.targets
@@ -356,6 +365,7 @@ impl Parse for Policy {
                     operation,
                     targets: targets.into_iter().collect(),
                     used: Default::default(),
+                    id: 0,
                 });
             }
         }
@@ -363,13 +373,14 @@ impl Parse for Policy {
             rules,
             acyclic,
             transitive,
+            id: 0,
         })
     }
 }
 
 type Target = (String, bool);
 
-fn hits(target: &Target, module: &str, item: &str) -> bool {
+pub fn hits(target: &Target, module: &str, item: &str) -> bool {
     let (pattern, exact) = target;
     pattern.starts_with("::") == item.starts_with("::")
         && ((!module.is_empty() && matches_path(pattern, module, true))
@@ -386,8 +397,16 @@ fn describe((path, exact): &Target) -> String {
 
 struct Denial<'a> {
     target: &'a Target,
+    rule: &'a Rule,
     site: &'a str,
     exceptions: Vec<&'a Target>,
+}
+
+/// The rule that decided one layer, with the site of its declaration.
+#[derive(Clone, Copy, Debug)]
+pub struct Hit<'a> {
+    pub site: &'a str,
+    pub rule: usize,
 }
 
 // Compile once per module and direction, including scopes with no actual references.
@@ -412,6 +431,7 @@ impl<'a> Layer<'a> {
                     for target in &rule.targets {
                         layer.negative.push(Denial {
                             target,
+                            rule,
                             site,
                             exceptions: vec![],
                         });
@@ -454,30 +474,39 @@ impl<'a> Layer<'a> {
         layer
     }
 
-    pub fn decide(&self, module: &str, item: &str) -> Option<Result<(), &'a str>> {
-        let mut allowed = false;
+    pub fn decide(&self, module: &str, item: &str) -> Option<Result<Hit<'a>, Hit<'a>>> {
+        let mut allowed = None;
         let mut excluded = None;
         for &(rule, site) in &self.positive {
+            let hit = Hit {
+                site,
+                rule: rule.id,
+            };
             match rule.decide(module, item) {
                 Some(false) => {
-                    excluded.get_or_insert(site);
+                    excluded.get_or_insert(hit);
                 }
-                Some(true) => allowed = true,
+                Some(true) => {
+                    allowed.get_or_insert(hit);
+                }
                 None => {}
             }
         }
-        // Each allow_only remains an independent bound on its path kind.
-        if let Some(site) = excluded {
-            return Some(Err(site));
-        }
+        let mut denied = None;
+        // Visit every deny so each matching rule is recorded, not only the deciding one.
         for deny in &self.negative {
-            if hits(deny.target, module, item)
-                && !deny.exceptions.iter().any(|t| hits(t, module, item))
-            {
-                return Some(Err(deny.site));
+            if hits(deny.target, module, item) {
+                deny.rule.used.set(true);
+                if !deny.exceptions.iter().any(|t| hits(t, module, item)) {
+                    denied.get_or_insert(Hit {
+                        site: deny.site,
+                        rule: deny.rule.id,
+                    });
+                }
             }
         }
-        allowed.then_some(Ok(()))
+        // Each allow_only remains an independent bound on its path kind.
+        excluded.or(denied).map(Err).or(allowed.map(Ok))
     }
 }
 #[cfg(test)]

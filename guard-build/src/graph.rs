@@ -1,6 +1,6 @@
 //! Graph checks use all internal references, including those allowed by direct rules.
 use super::{
-    Edge, Policies,
+    Edge, PathViolation, Policies,
     policy::{Rule, within},
 };
 use petgraph::{
@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 type Graph<'a> = DiGraphMap<&'a str, &'a str>;
 
-pub fn check(policies: &Policies, edges: &[Edge], errors: &mut Vec<String>) {
+pub fn check(policies: &Policies, edges: &[Edge], found: &mut Vec<PathViolation>) {
     let mut adjacency = HashMap::<&str, Vec<&Edge>>::new();
     if policies
         .values()
@@ -27,7 +27,7 @@ pub fn check(policies: &Policies, edges: &[Edge], errors: &mut Vec<String>) {
     for (owner, blocks) in policies {
         for (policy, site) in blocks {
             if !policy.transitive.is_empty() {
-                transitive(&adjacency, owner, &policy.transitive, site, errors);
+                transitive(&adjacency, owner, &policy.transitive, site, found);
             }
             if policy.acyclic {
                 let mut graph = Graph::new();
@@ -46,24 +46,22 @@ pub fn check(policies: &Policies, edges: &[Edge], errors: &mut Vec<String>) {
                         graph.add_edge(from, to, loc);
                     }
                 }
-                cycles(&graph, site, errors);
+                cycles(&graph, site, policy.id, found);
             }
         }
     }
 }
 
-fn diagnostic(graph: &Graph<'_>, path: &[&str], rule: &str, site: &str) -> String {
+fn diagnostic(path: &[&str], locations: &[&str], rule: &str, site: &str) -> String {
     let mut message = format!("{} violates {rule} at {site}", path.join(" -> "));
-    for pair in path.windows(2) {
-        let [from, to] = [pair[0], pair[1]];
-        let loc = graph.edge_weight(from, to).expect("path edge");
-        message.push_str(&format!("\n  {loc}: {from} -> {to}"));
+    for (pair, loc) in path.windows(2).zip(locations) {
+        message.push_str(&format!("\n  {loc}: {} -> {}", pair[0], pair[1]));
     }
     message
 }
 
 // An SCC is not itself an ordered cycle. Follow a real edge and find a return path.
-fn cycles(graph: &Graph<'_>, site: &str, errors: &mut Vec<String>) {
+fn cycles(graph: &Graph<'_>, site: &str, rule: usize, found: &mut Vec<PathViolation>) {
     for component in kosaraju_scc(graph) {
         if component.len() < 2 {
             continue;
@@ -77,7 +75,16 @@ fn cycles(graph: &Graph<'_>, site: &str, errors: &mut Vec<String>) {
         let (_, mut path) =
             astar(graph, next, |n| n == start, |_| 1usize, |_| 0).expect("strongly connected");
         path.insert(0, start);
-        errors.push(diagnostic(graph, &path, "acyclic()", site));
+        let locations: Vec<&str> = path
+            .windows(2)
+            .map(|pair| *graph.edge_weight(pair[0], pair[1]).expect("path edge"))
+            .collect();
+        found.push(PathViolation {
+            message: diagnostic(&path, &locations, "acyclic()", site),
+            rule,
+            path: path.iter().map(|s| s.to_string()).collect(),
+            locations: locations.iter().map(|s| s.to_string()).collect(),
+        });
     }
 }
 
@@ -88,7 +95,7 @@ fn transitive<'a>(
     owner: &str,
     rules: &[Rule],
     site: &str,
-    errors: &mut Vec<String>,
+    found: &mut Vec<PathViolation>,
 ) {
     let mut roots: Vec<_> = adjacency
         .keys()
@@ -108,10 +115,11 @@ fn transitive<'a>(
                 loc,
                 ..
             } = edge;
+            let denying = rules
+                .iter()
+                .find(|rule| rule.decide(to, item) == Some(false));
             if !reported.contains(to)
-                && rules
-                    .iter()
-                    .any(|rule| rule.decide(to, item) == Some(false))
+                && let Some(rule) = denying
             {
                 reported.insert(to);
                 let mut path = vec![to.as_str(), from];
@@ -124,14 +132,17 @@ fn transitive<'a>(
                 }
                 path.reverse();
                 locations.reverse();
-                let mut msg = format!(
-                    "{} violates deny_transitive({item}) at {site}",
-                    path.join(" -> ")
-                );
-                for (pair, location) in path.windows(2).zip(locations) {
-                    msg.push_str(&format!("\n  {location}: {} -> {}", pair[0], pair[1]));
-                }
-                errors.push(msg);
+                found.push(PathViolation {
+                    message: diagnostic(
+                        &path,
+                        &locations,
+                        &format!("deny_transitive({item})"),
+                        site,
+                    ),
+                    rule: rule.id,
+                    path: path.iter().map(|s| s.to_string()).collect(),
+                    locations: locations.iter().map(|s| s.to_string()).collect(),
+                });
             }
             if seen.insert(to) {
                 parent.insert(to, edge);

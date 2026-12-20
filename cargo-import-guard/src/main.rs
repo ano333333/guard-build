@@ -1,0 +1,268 @@
+//! `cargo import-guard graph`: render import-guard rules, references and decisions.
+mod cargo;
+mod render;
+mod views;
+
+use import_guard_build::Kind;
+use std::{io::Write, path::PathBuf, process::ExitCode};
+
+const HELP: &str = "\
+cargo import-guard graph [OPTIONS]
+
+Visualize import-guard rules and references. Arrows point from the user to the definer.
+
+Views and output:
+  --view <rules|dependencies|effective>  What to draw (default: rules)
+  --format <mermaid|dot|json>            Output format (default: mermaid)
+  -o, --output <FILE>                    Write to a file instead of stdout
+
+Filters:
+  Filters apply to the original paths before --depth collapses modules.
+  --depth <N>                 Collapse modules below N segments from crate
+  --focus <PATH>              Keep edges touching PATH or its descendants (e.g. crate::domain)
+  --kind <KIND>               trait, impl, fn, struct or enum; repeatable or comma separated
+  --deny-only                 Only denying rules, denied/mixed pairs or violating references
+  --violations                Only rules, pairs and references with actual violations,
+                              counted after --kind; dependencies keeps each violating
+                              pair's total reference count
+  --local-only                Drop external paths (their grouping is a heuristic estimate)
+  --include-unconstrained     effective: also draw pairs no rule constrains and nobody uses
+
+Cargo target:
+  --manifest-path <PATH>      Path to Cargo.toml
+  -p, --package <NAME>        Package to analyze
+  --lib                       Analyze the library target
+  --bin <NAME>                Analyze a binary target
+  --features <FEATURES>       Space or comma separated features to activate
+  --all-features              Activate all features
+  --no-default-features       Do not activate the default feature
+  --target <TRIPLE>           Evaluate cfg for this target triple
+";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum View {
+    Rules,
+    Dependencies,
+    Effective,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Format {
+    Mermaid,
+    Dot,
+    Json,
+}
+
+/// Filters and presentation options shared by every view.
+#[derive(Clone, Debug, Default)]
+pub struct Filters {
+    pub depth: Option<usize>,
+    pub focus: Option<String>,
+    pub kinds: Vec<Kind>,
+    pub deny_only: bool,
+    pub violations: bool,
+    pub local_only: bool,
+    pub include_unconstrained: bool,
+}
+
+struct Options {
+    view: View,
+    format: Format,
+    output: Option<PathBuf>,
+    filters: Filters,
+    target: cargo::Selection,
+}
+
+fn value(args: &mut impl Iterator<Item = String>, flag: &str) -> Result<String, String> {
+    args.next()
+        .ok_or_else(|| format!("{flag} requires a value"))
+}
+
+fn parse(args: Vec<String>) -> Result<Options, String> {
+    let mut options = Options {
+        view: View::Rules,
+        format: Format::Mermaid,
+        output: None,
+        filters: Filters::default(),
+        target: cargo::Selection::default(),
+    };
+    let mut args = args.into_iter().peekable();
+    // `cargo import-guard graph` passes "import-guard" as the first argument.
+    if args.peek().map(String::as_str) == Some("import-guard") {
+        args.next();
+    }
+    match args.next().as_deref() {
+        Some("graph") => {}
+        Some("-h" | "--help") | None => return Err(HELP.to_owned()),
+        Some(other) => return Err(format!("unknown command {other}\n\n{HELP}")),
+    }
+    while let Some(arg) = args.next() {
+        // Accept --flag=value as well as --flag value.
+        let (flag, inline) = match arg.split_once('=') {
+            Some((f, v)) if f.starts_with("--") => (f.to_owned(), Some(v.to_owned())),
+            _ => (arg.clone(), None),
+        };
+        let mut take = || match inline.clone() {
+            Some(v) => Ok(v),
+            None => value(&mut args, &flag),
+        };
+        match flag.as_str() {
+            "-h" | "--help" => return Err(HELP.to_owned()),
+            "--view" => {
+                options.view = match take()?.as_str() {
+                    "rules" => View::Rules,
+                    "dependencies" | "deps" => View::Dependencies,
+                    "effective" => View::Effective,
+                    other => return Err(format!("unknown view {other}")),
+                }
+            }
+            "--format" => {
+                options.format = match take()?.as_str() {
+                    "mermaid" => Format::Mermaid,
+                    "dot" => Format::Dot,
+                    "json" => Format::Json,
+                    other => return Err(format!("unknown format {other}")),
+                }
+            }
+            "-o" | "--output" => options.output = Some(take()?.into()),
+            "--depth" => {
+                let depth = take()?;
+                options.filters.depth = Some(
+                    depth
+                        .parse()
+                        .map_err(|_| format!("invalid depth {depth}"))?,
+                )
+            }
+            "--focus" => {
+                let focus = take()?;
+                if focus != "crate" && !focus.starts_with("crate::") && !focus.starts_with("::") {
+                    return Err(format!("focus must start with crate or ::, got {focus}"));
+                }
+                options.filters.focus = Some(focus)
+            }
+            "--kind" => {
+                for name in take()?.split(',').filter(|s| !s.is_empty()) {
+                    let kind = Kind::parse(name.trim()).ok_or_else(|| {
+                        format!("unknown kind {name}: expected trait, impl, fn, struct or enum")
+                    })?;
+                    if !options.filters.kinds.contains(&kind) {
+                        options.filters.kinds.push(kind)
+                    }
+                }
+            }
+            "--deny-only" => options.filters.deny_only = true,
+            "--violations" => options.filters.violations = true,
+            "--local-only" => options.filters.local_only = true,
+            "--include-unconstrained" => options.filters.include_unconstrained = true,
+            "--manifest-path" => options.target.manifest_path = Some(take()?.into()),
+            "-p" | "--package" => options.target.package = Some(take()?),
+            "--lib" => options.target.lib = true,
+            "--bin" => options.target.bin = Some(take()?),
+            "--features" | "-F" => options.target.features.extend(
+                take()?
+                    .split([',', ' '])
+                    .filter(|s| !s.is_empty())
+                    .map(Into::into),
+            ),
+            "--all-features" => options.target.all_features = true,
+            "--no-default-features" => options.target.no_default_features = true,
+            "--target" => options.target.triple = Some(take()?),
+            other => return Err(format!("unknown option {other}\n\n{HELP}")),
+        }
+    }
+    if options.target.lib && options.target.bin.is_some() {
+        return Err("--lib and --bin cannot be combined".into());
+    }
+    Ok(options)
+}
+
+fn run(options: Options) -> Result<(), String> {
+    let crate_target = cargo::resolve(&options.target)?;
+    eprintln!(
+        "import-guard: {} {} ({})",
+        crate_target.package,
+        crate_target.name,
+        crate_target.root.display()
+    );
+    let analysis = import_guard_build::inspect(&crate_target.root, &crate_target.cfg);
+    if !analysis.valid {
+        eprintln!("import-guard: declarations are invalid; decisions are unavailable");
+    }
+    for error in &analysis.errors {
+        eprintln!("error: {}", error.replace('\n', "\n       "));
+    }
+    for warning in &analysis.warnings {
+        eprintln!("warning: {warning}");
+    }
+    let graph = match options.view {
+        View::Rules => views::rules(&analysis, &options.filters),
+        View::Dependencies => views::dependencies(&analysis, &options.filters),
+        View::Effective => views::effective(&analysis, &options.filters),
+    };
+    let text = match options.format {
+        Format::Mermaid => render::mermaid(&graph),
+        Format::Dot => render::dot(&graph),
+        Format::Json => render::json(&graph, &analysis, options.view),
+    };
+    match options.output {
+        Some(path) => std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display())),
+        None => std::io::stdout()
+            .write_all(text.as_bytes())
+            .map_err(|e| e.to_string()),
+    }
+}
+
+fn main() -> ExitCode {
+    let options = match parse(std::env::args().skip(1).collect()) {
+        Ok(options) => options,
+        Err(message) if message == HELP => {
+            print!("{HELP}");
+            return ExitCode::SUCCESS;
+        }
+        Err(message) => {
+            eprintln!("error: {message}");
+            return ExitCode::from(2);
+        }
+    };
+    match run(options) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("error: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(line: &str) -> Vec<String> {
+        line.split_whitespace().map(Into::into).collect()
+    }
+
+    #[test]
+    fn parses_cargo_subcommand_form() {
+        let o = parse(args(
+            "import-guard graph --view=effective --format dot --kind trait,fn --kind fn --depth 2",
+        ))
+        .unwrap();
+        assert_eq!(o.view, View::Effective);
+        assert_eq!(o.format, Format::Dot);
+        assert_eq!(o.filters.kinds, vec![Kind::Trait, Kind::Function]);
+        assert_eq!(o.filters.depth, Some(2));
+    }
+
+    #[test]
+    fn rejects_bad_arguments() {
+        for line in [
+            "graph --view html",
+            "graph --kind union",
+            "graph --focus domain",
+            "graph --lib --bin x",
+            "lint",
+        ] {
+            assert!(parse(args(line)).is_err(), "{line}");
+        }
+    }
+}
