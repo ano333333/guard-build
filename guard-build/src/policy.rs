@@ -55,7 +55,10 @@ impl Rule {
     }
 }
 #[derive(Clone)]
-pub struct Policy(pub Vec<Rule>);
+pub struct Policy {
+    pub rules: Vec<Rule>,
+    pub acyclic: bool,
+}
 
 // Match whole segments. ** can consume zero segments or retry at the next one.
 fn matches_path(pattern: &str, path: &str, exact: bool) -> bool {
@@ -205,7 +208,7 @@ impl Rule {
 
 impl Policy {
     pub fn resolve(&mut self, owner: &str) -> Result<(), &'static str> {
-        for (target, _) in self.0.iter_mut().flat_map(|r| &mut r.targets) {
+        for (target, _) in self.rules.iter_mut().flat_map(|r| &mut r.targets) {
             let mut parts = target.split("::").peekable();
             if !matches!(parts.peek(), Some(&"self" | &"super")) {
                 continue;
@@ -230,13 +233,24 @@ impl Policy {
 impl Parse for Policy {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let mut rules = vec![];
+        let mut acyclic = false;
         while !input.is_empty() && !input.peek(Token![for]) {
             let name: Ident = input.parse()?;
+            if name == "acyclic" {
+                let args;
+                parenthesized!(args in input);
+                if !args.is_empty() {
+                    return Err(args.error("acyclic takes no arguments"));
+                }
+                input.parse::<Token![;]>()?;
+                acyclic = true;
+                continue;
+            }
             let direction = match name.to_string().as_str() {
                 "outgoing" => Direction::Outgoing,
                 "incoming" => Direction::Incoming,
                 "reexport" => Direction::Reexport,
-                _ => return Err(input.error("expected outgoing, incoming or reexport")),
+                _ => return Err(input.error("expected acyclic(), outgoing, incoming or reexport")),
             };
             let body;
             braced!(body in input);
@@ -260,6 +274,6 @@ impl Parse for Policy {
                 });
             }
         }
-        Ok(Self(rules))
+        Ok(Self { rules, acyclic })
     }
 }

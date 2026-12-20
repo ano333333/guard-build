@@ -5,6 +5,7 @@ pub use config::cargo_cfg;
 pub use ra_ap_cfg::CfgOptions;
 use ra_ap_hir::{AsAssocItem, AssocItemContainer};
 mod db;
+mod graph;
 mod policy;
 use policy::{Direction, Policy};
 use ra_ap_hir::{Crate, Module, ModuleDef, PathResolution, Semantics};
@@ -211,6 +212,7 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
             edges.push((source, target, item, public, location(&node)));
         }
     }
+    graph::check(&policies, &edges, &mut errors);
     for (source, target, item, public, loc) in edges {
         if let Some(site) = violation(&policies, &source, Direction::Outgoing, &target, &item) {
             errors.push(format!(
@@ -235,7 +237,7 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
     let mut warnings = vec![];
     for (owner, blocks) in policies {
         for (block, site) in blocks {
-            for rule in block.0 {
+            for rule in block.rules {
                 if let Some(paths) = rule.unused_allow() {
                     warnings.push(format!("{site}: unused allow({paths}) in {owner}"));
                 }
@@ -263,7 +265,7 @@ fn violation<'a>(
         let mut denied_at = None;
         let mut allowed = false;
         for (policy, site) in policies.get(owner).into_iter().flatten() {
-            for rule in policy.0.iter().filter(|r| r.direction == dir) {
+            for rule in policy.rules.iter().filter(|r| r.direction == dir) {
                 match rule.decide(module, item) {
                     Some(false) => {
                         denied_at.get_or_insert(site.as_str());

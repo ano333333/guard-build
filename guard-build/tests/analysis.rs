@@ -143,3 +143,14 @@ fn peer_order_does_not_change_denials_or_unused_allow_warnings() {
     }
     assert!(warnings.is_empty(), "{warnings:?}");
 }
+
+#[test]
+fn cycles_require_a_return_path_inside_the_selected_subtree() {
+    let root = std::path::Path::new("tests/cycles/lib.rs");
+    assert!(import_guard_build::analyze(root, &Default::default()).is_empty());
+    let cfg = import_guard_build::cargo_cfg([("CARGO_CFG_FEATURE".into(), "cycle".into())]);
+    let errors = import_guard_build::analyze(root, &cfg);
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(errors[0].contains("crate::ui::app -> crate::ui::issue -> crate::ui::request -> crate::ui::app violates acyclic()"),"{errors:?}");
+    assert_eq!(errors[0].matches("lib.rs:").count(), 4);
+}
