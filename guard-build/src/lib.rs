@@ -32,7 +32,10 @@ pub fn check(root: impl AsRef<Path>) {
         "cargo:rerun-if-changed={}",
         root.canonicalize().unwrap().parent().unwrap().display()
     );
-    let errors = analyze(root, &cargo_cfg(std::env::vars()));
+    let (errors, warnings) = analyze_with_warnings(root, &cargo_cfg(std::env::vars()));
+    for warning in warnings {
+        println!("cargo:warning={warning}");
+    }
     if !errors.is_empty() {
         panic!("architecture violations:\n{}", errors.join("\n"))
     }
@@ -40,13 +43,20 @@ pub fn check(root: impl AsRef<Path>) {
 
 /// Analyze one crate with explicit feature and target options, without Cargo output.
 pub fn analyze(root: &Path, cfg: &CfgOptions) -> Vec<String> {
+    analyze_with_warnings(root, cfg).0
+}
+
+/// Return violations and non-fatal unused allow diagnostics separately.
+pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec<String>) {
     let (db, paths) = db::load(root, cfg);
     let sem = Semantics::new(&db);
     let mut policies = Policies::default();
     let mut edges = vec![];
     let mut errors = vec![];
     let krate = Crate::all(&db)[0];
-    for module in krate.modules(&db) {
+    let modules = krate.modules(&db);
+    let names = modules.iter().map(|m| name(&db, *m)).collect::<Vec<_>>();
+    for module in modules {
         let Some(file) = module.as_source_file_id(&db) else {
             continue;
         };
@@ -77,15 +87,27 @@ pub fn analyze(root: &Path, cfg: &CfgOptions) -> Vec<String> {
                 && let Some(scope) = sem.scope(&node)
             {
                 let body = tokens.to_string();
-                match syn::parse_str::<Policy>(&body[1..body.len() - 1]) {
-                    Ok(mut policy) => {
+                match syn::parse_str::<policy::Declaration>(&body[1..body.len() - 1]) {
+                    Ok(declaration) => {
                         let owner = name(&db, scope.module());
-                        match policy.resolve(&owner) {
-                            Ok(()) => policies
-                                .entry(owner)
-                                .or_default()
-                                .push((policy, location(&node))),
-                            Err(e) => errors.push(format!("{}: {e}", location(&node))),
+                        for (selector, block) in declaration.0 {
+                            for candidate in &names {
+                                let selected = match &selector {
+                                    Some(glob) => policy::selects(&owner, candidate, glob),
+                                    None => candidate == &owner,
+                                };
+                                if !selected {
+                                    continue;
+                                }
+                                let mut policy = block.clone();
+                                match policy.resolve(candidate) {
+                                    Ok(()) => policies
+                                        .entry(candidate.clone())
+                                        .or_default()
+                                        .push((policy, location(&node))),
+                                    Err(e) => errors.push(format!("{}: {e}", location(&node))),
+                                }
+                            }
                         }
                     }
                     Err(e) => errors.push(format!("{}: {e}", location(&node))),
@@ -160,7 +182,18 @@ pub fn analyze(root: &Path, cfg: &CfgOptions) -> Vec<String> {
     }
     errors.sort();
     errors.dedup();
-    errors
+    let mut warnings = vec![];
+    for (owner, blocks) in policies {
+        for (block, site) in blocks {
+            for rule in block.0 {
+                if let Some(paths) = rule.unused_allow() {
+                    warnings.push(format!("{site}: unused allow({paths}) in {owner}"));
+                }
+            }
+        }
+    }
+    warnings.sort();
+    (errors, warnings)
 }
 
 type Policies = HashMap<String, Vec<(Policy, String)>>;

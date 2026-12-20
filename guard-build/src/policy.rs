@@ -1,5 +1,7 @@
 use syn::{
-    Ident, Path, Token, braced, parenthesized,
+    Ident, Token, braced,
+    ext::IdentExt,
+    parenthesized,
     parse::{Parse, ParseStream},
     punctuated::Punctuated,
 };
@@ -11,11 +13,14 @@ pub enum Direction {
     Reexport,
 }
 
+#[derive(Clone)]
 pub struct Rule {
     pub direction: Direction,
     operation: Operation,
     targets: Vec<(String, bool)>,
+    used: std::cell::Cell<bool>,
 }
+#[derive(Clone)]
 enum Operation {
     Allow,
     Deny,
@@ -39,40 +44,143 @@ impl Rule {
                 continue;
             }
             applies = true;
-            if target == module || target == item || (!exact && within(item, target)) {
+            if (!external && matches_path(target, module, true))
+                || matches_path(target, item, *exact)
+            {
+                self.used.set(true);
                 return Some(!matches!(self.operation, Operation::Deny));
             }
         }
         (applies && matches!(self.operation, Operation::Only)).then_some(false)
     }
 }
+#[derive(Clone)]
 pub struct Policy(pub Vec<Rule>);
 
-fn target(input: ParseStream) -> syn::Result<(String, bool)> {
-    let path = input.call(Path::parse_mod_style)?;
-    let exact = path.is_ident("exact");
-    let path = if exact {
-        let inner;
-        parenthesized!(inner in input);
-        let path = inner.call(Path::parse_mod_style)?;
-        if !inner.is_empty() {
-            return Err(inner.error("expected one module"));
+// Match whole segments. ** can consume zero segments or retry at the next one.
+fn matches_path(pattern: &str, path: &str, exact: bool) -> bool {
+    if !pattern.contains('*') {
+        return pattern == path || (!exact && within(path, pattern));
+    }
+    let mut path = path.split("::").filter(|p| !p.is_empty()).peekable();
+    let mut retry = None;
+    let mut segments = pattern.split("::").filter(|p| !p.is_empty()).peekable();
+    while let Some(part) = path.peek().copied() {
+        match segments.peek().copied() {
+            Some("**") => {
+                segments.next();
+                retry = Some((segments.clone(), path.clone()));
+            }
+            Some(s) if s == "*" || s == part => {
+                segments.next();
+                path.next();
+            }
+            None if !exact => return true,
+            _ => {
+                let Some((rest, mut remaining)) = retry.take() else {
+                    return false;
+                };
+                remaining.next();
+                path = remaining.clone();
+                segments = rest.clone();
+                retry = Some((rest, remaining));
+            }
         }
-        path
-    } else {
-        path
-    };
-    let mut parts = path
-        .segments
-        .iter()
-        .map(|s| s.ident.to_string())
-        .collect::<Vec<_>>();
-    if path.leading_colon.is_some() {
-        parts.insert(0, String::new());
-    } else if !matches!(parts[0].as_str(), "crate" | "self" | "super") {
+    }
+    segments.all(|s| s == "**")
+}
+
+fn pattern(input: ParseStream, relative: bool) -> syn::Result<String> {
+    let mut parts = vec![];
+    if !relative && input.peek(Token![::]) {
+        input.parse::<Token![::]>()?;
+        parts.push(String::new());
+    }
+    loop {
+        let segment = if input.peek(Token![*]) {
+            input.parse::<Token![*]>()?;
+            if input.peek(Token![*]) {
+                input.parse::<Token![*]>()?;
+                "**".to_owned()
+            } else {
+                "*".to_owned()
+            }
+        } else {
+            input.call(Ident::parse_any)?.to_string()
+        };
+        parts.push(segment);
+        if !input.peek(Token![::]) {
+            break;
+        }
+        input.parse::<Token![::]>()?;
+    }
+    if !relative && !matches!(parts[0].as_str(), "" | "crate" | "self" | "super") {
         return Err(input.error("expected crate::, self::, super:: or ::"));
     }
-    Ok((parts.join("::"), exact))
+    Ok(parts.join("::"))
+}
+
+fn target(input: ParseStream) -> syn::Result<(String, bool)> {
+    if input.peek(Ident) && input.fork().parse::<Ident>()? == "exact" {
+        input.parse::<Ident>()?;
+        let inner;
+        parenthesized!(inner in input);
+        let path = pattern(&inner, false)?;
+        if !inner.is_empty() {
+            return Err(inner.error("expected one path"));
+        }
+        Ok((path, true))
+    } else {
+        Ok((pattern(input, false)?, false))
+    }
+}
+
+pub struct Declaration(pub Vec<(Option<String>, Policy)>);
+impl Parse for Declaration {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let mut blocks = vec![];
+        while !input.is_empty() {
+            if input.peek(Token![for]) {
+                input.parse::<Token![for]>()?;
+                let args;
+                parenthesized!(args in input);
+                let glob = pattern(&args, true)?;
+                if !args.is_empty() {
+                    return Err(args.error("expected one relative glob"));
+                }
+                let body;
+                braced!(body in input);
+                blocks.push((Some(glob), body.parse()?));
+                if !body.is_empty() {
+                    return Err(body.error("nested for is not supported"));
+                }
+            } else {
+                blocks.push((None, input.parse()?));
+            }
+        }
+        Ok(Self(blocks))
+    }
+}
+
+pub fn selects(owner: &str, candidate: &str, glob: &str) -> bool {
+    within(candidate, owner)
+        && matches_path(
+            glob,
+            candidate[owner.len()..].trim_start_matches("::"),
+            true,
+        )
+}
+
+impl Rule {
+    pub fn unused_allow(&self) -> Option<String> {
+        (matches!(self.operation, Operation::Allow) && !self.used.get()).then(|| {
+            self.targets
+                .iter()
+                .map(|(name, _)| name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+    }
 }
 
 impl Policy {
@@ -102,7 +210,7 @@ impl Policy {
 impl Parse for Policy {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let mut rules = vec![];
-        while !input.is_empty() {
+        while !input.is_empty() && !input.peek(Token![for]) {
             let name: Ident = input.parse()?;
             let direction = match name.to_string().as_str() {
                 "outgoing" => Direction::Outgoing,
@@ -128,6 +236,7 @@ impl Parse for Policy {
                     direction,
                     operation,
                     targets: targets.into_iter().collect(),
+                    used: Default::default(),
                 });
             }
         }

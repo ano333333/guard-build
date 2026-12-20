@@ -62,3 +62,24 @@ fn cargo_conditions() {
     );
     assert_eq!(enabled.len(), off.len() + 2);
 }
+
+#[test]
+fn glob_and_false_positives() {
+    let (errors, warnings) = import_guard_build::analyze_with_warnings(
+        std::path::Path::new("tests/glob/lib.rs"),
+        &Default::default(),
+    );
+    let report = errors.join("\n");
+    assert_eq!(errors.len(), 5, "{report}");
+    for expected in [
+        "ui::widget -> ::println",
+        "ui::page::widget -> ::println",
+        "ui::page::widget -> ::dbg",
+        "ui::page::focus_state -> crate::ui::page::widget::A::new",
+        "ui -> ::image::Decoder",
+    ] {
+        assert!(report.contains(expected), "{expected} missing: {report}");
+    }
+    assert_eq!(warnings.len(), 1);
+    assert!(warnings[0].contains("unused allow(::unused)"));
+}

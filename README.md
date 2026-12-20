@@ -74,3 +74,27 @@ let issues = import_guard_build::analyze(std::path::Path::new("src/main.rs"), &c
 未解決のパスを同じファイル内の use に基づいて照合するため、誤検出や見落としがあり得ます。
 マクロ名は検査しますが、展開結果、メソッド構文、ワイルドカードによる個別の再公開、
 cfg_attr や生成コードは網羅しません。ルールのパスの存在確認は行いません。
+
+## 複数のモジュールに同じ規則を適用する
+
+```rust
+import_guard::architecture! {
+    for(**::widget) {
+        outgoing { deny(crate::platform, crate::usecases, ::println); }
+    }
+    for(**::focus_state) {
+        outgoing { deny(crate::stores, exact(super::widget::*::new)); }
+    }
+}
+```
+
+`for` は宣言位置からの相対モジュールパスに一致するモジュールを選びます。
+`*` はちょうど1段、`**` は0段以上に一致します。選んだ各モジュールを起点に
+`self` と `super` を解決し、通常の宣言と同様に子孫にも継承します。
+規則の対象にもワイルドカードを使えます。
+
+有効な構成でどの依存にも一致しなかった `allow(...)` は規則単位で
+`check` が Cargo 警告として報告します。ビルドは失敗しません。
+`analyze_with_warnings` は違反と警告の組を返します。
+可視性指定は依存に含めません。解決できない単独の式名は、
+外部からの import や明示的な絶対パスがない限り外部依存とみなしません。

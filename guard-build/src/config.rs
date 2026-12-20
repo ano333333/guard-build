@@ -33,7 +33,8 @@ pub fn active(root: &SyntaxNode, cfg: &CfgOptions) -> Vec<SyntaxNode> {
         let WalkEvent::Enter(node) = event else {
             continue;
         };
-        if ast::Attr::can_cast(node.kind())
+        if ast::Visibility::can_cast(node.kind())
+            || ast::Attr::can_cast(node.kind())
             || node
                 .children()
                 .filter_map(ast::Attr::cast)

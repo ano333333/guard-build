@@ -55,16 +55,32 @@ impl Imports {
         let tree = path.syntax().parent().and_then(ast::UseTree::cast);
         let mut parts = tree.as_ref().map(import).unwrap_or_else(|| segments(path));
         let first = parts.first_mut()?;
+        let mut imported = false;
         if tree.is_none() && !path.to_string().starts_with("::") {
             for scope in path.syntax().ancestors() {
                 if let Some(value) = self.0.get(&scope).and_then(|m| m.get(first)) {
                     *first = value.clone();
+                    imported = true;
                     break;
                 }
                 if ast::ItemList::can_cast(scope.kind()) {
                     break;
                 }
             }
+        }
+        // An unresolved bare expression can be a local binding in incomplete HIR.
+        // Imports, macros and explicit absolute paths still have external evidence.
+        if !imported
+            && tree.is_none()
+            && path.qualifier().is_none()
+            && !path.to_string().starts_with("::")
+            && path
+                .syntax()
+                .parent()
+                .and_then(ast::PathExpr::cast)
+                .is_some()
+        {
+            return None;
         }
         if matches!(
             first.split("::").next(),
