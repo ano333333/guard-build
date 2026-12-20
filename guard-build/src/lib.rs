@@ -259,18 +259,22 @@ fn violation<'a>(
         if policy::within(module, owner) {
             return None;
         }
+        // Evaluate every peer so matching allow rules are counted even after a denial.
+        let mut denied_at = None;
         let mut allowed = false;
         for (policy, site) in policies.get(owner).into_iter().flatten() {
             for rule in policy.0.iter().filter(|r| r.direction == dir) {
                 match rule.decide(module, item) {
-                    Some(false) => return Some(site),
+                    Some(false) => {
+                        denied_at.get_or_insert(site.as_str());
+                    }
                     Some(true) => allowed = true,
                     None => {}
                 }
             }
         }
-        if allowed {
-            return None;
+        if denied_at.is_some() || allowed {
+            return denied_at;
         }
         owner = owner.rsplit_once("::")?.0;
     }

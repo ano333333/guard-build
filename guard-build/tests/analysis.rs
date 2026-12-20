@@ -126,3 +126,20 @@ fn strict_mode_rejects_unused_allow() {
     import_guard_build::check(root);
     assert!(std::panic::catch_unwind(|| import_guard_build::check_strict(root)).is_err());
 }
+
+#[test]
+fn peer_order_does_not_change_denials_or_unused_allow_warnings() {
+    let (errors, warnings) = import_guard_build::analyze_with_warnings(
+        std::path::Path::new("tests/conflicts/lib.rs"),
+        &Default::default(),
+    );
+    assert_eq!(errors.len(), 2);
+    for owner in ["first", "last"] {
+        assert!(
+            errors
+                .iter()
+                .any(|e| e.contains(&format!("crate::{owner} -> crate::x::f violates outgoing")))
+        );
+    }
+    assert!(warnings.is_empty(), "{warnings:?}");
+}
