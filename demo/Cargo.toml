@@ -1,0 +1,11 @@
+[package]
+name = "guard-demo"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+import-guard = { path = ".." }
+
+[build-dependencies]
+import-guard-build = { path = "../guard-build" }

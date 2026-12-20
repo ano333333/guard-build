@@ -1,0 +1,12 @@
+[workspace]
+members = ["guard-build", "demo"]
+default-members = [".", "guard-build"]
+resolver = "3"
+
+[package]
+name = "import-guard"
+version = "0.1.0"
+edition = "2024"
+
+[profile.dev]
+debug = 0

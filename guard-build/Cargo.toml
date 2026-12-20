@@ -1,0 +1,11 @@
+[package]
+name = "import-guard-build"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ra_ap_hir = "=0.0.372"
+ra_ap_ide_db = "=0.0.372"
+ra_ap_syntax = "=0.0.372"
+ra_ap_base_db = "=0.0.372"
+syn = { version = "2", features = ["full"] }
