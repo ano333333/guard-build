@@ -59,7 +59,7 @@ pub struct Policy(pub Vec<Rule>);
 
 // Match whole segments. ** can consume zero segments or retry at the next one.
 fn matches_path(pattern: &str, path: &str, exact: bool) -> bool {
-    if !pattern.contains('*') {
+    if !pattern.contains(['*', '{']) {
         return pattern == path || (!exact && within(path, pattern));
     }
     let mut path = path.split("::").filter(|p| !p.is_empty()).peekable();
@@ -71,7 +71,13 @@ fn matches_path(pattern: &str, path: &str, exact: bool) -> bool {
                 segments.next();
                 retry = Some((segments.clone(), path.clone()));
             }
-            Some(s) if s == "*" || s == part => {
+            Some(s)
+                if s == "*"
+                    || s == part
+                    || s.strip_prefix('{')
+                        .and_then(|s| s.strip_suffix('}'))
+                        .is_some_and(|names| names.split(',').any(|name| name == part)) =>
+            {
                 segments.next();
                 path.next();
             }
@@ -97,7 +103,21 @@ fn pattern(input: ParseStream, relative: bool) -> syn::Result<String> {
         parts.push(String::new());
     }
     loop {
-        let segment = if input.peek(Token![*]) {
+        let segment = if relative && input.peek(syn::token::Brace) {
+            let choices;
+            braced!(choices in input);
+            let names =
+                Punctuated::<Ident, Token![,]>::parse_terminated_with(&choices, Ident::parse_any)?;
+            if names.is_empty() {
+                return Err(choices.error("expected at least one module name"));
+            }
+            let names = names
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(",");
+            format!("{{{names}}}")
+        } else if input.peek(Token![*]) {
             input.parse::<Token![*]>()?;
             if input.peek(Token![*]) {
                 input.parse::<Token![*]>()?;

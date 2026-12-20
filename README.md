@@ -98,3 +98,22 @@ import_guard::architecture! {
 `analyze_with_warnings` は違反と警告の組を返します。
 可視性指定は依存に含めません。解決できない単独の式名は、
 外部からの import や明示的な絶対パスがない限り外部依存とみなしません。
+
+### 複数のモジュールを選ぶ
+
+```rust
+import_guard::architecture! {
+    for({components, widgets, stores, usecases, entities, vos}) {
+        outgoing { deny(::tokio, ::std::fs, ::image); }
+    }
+    for({components, widgets}::**::{widget, panel}) {
+        outgoing { deny(::println); }
+    }
+}
+```
+
+`{a, b}` は1段分のモジュール名の候補です。パスのどの段にも書けます。
+規則の優先度は `for` が選んだモジュールを基準に決まります。
+同じモジュールを選ぶ複数の規則とそこに直接書いた規則は同順位で、禁止が優先されます。
+上の例で `stores::terminal_image` に `outgoing { allow(exact(::image::DynamicImage)); }`
+と書くと、子の許可が優先されます。他の image の型には親の禁止が引き続き適用されます。

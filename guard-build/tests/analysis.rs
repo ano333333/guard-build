@@ -83,3 +83,22 @@ fn glob_and_false_positives() {
     assert_eq!(warnings.len(), 1);
     assert!(warnings[0].contains("unused allow(::unused)"));
 }
+
+#[test]
+fn module_choices_and_precedence() {
+    let errors = import_guard_build::analyze(
+        std::path::Path::new("tests/choices/lib.rs"),
+        &Default::default(),
+    );
+    let report = errors.join("\n");
+    assert_eq!(errors.len(), 5, "{report}");
+    for expected in [
+        "stores -> ::image::Reader",
+        "stores::terminal_image -> ::image::Reader",
+        "widgets -> ::image::Reader",
+        "stores::widget -> ::println",
+        "widgets::ui::panel -> ::println",
+    ] {
+        assert!(report.contains(expected), "{expected} missing: {report}");
+    }
+}
