@@ -58,6 +58,7 @@ impl Rule {
 pub struct Policy {
     pub rules: Vec<Rule>,
     pub acyclic: bool,
+    pub transitive: Vec<Rule>,
 }
 
 // Match whole segments. ** can consume zero segments or retry at the next one.
@@ -208,7 +209,12 @@ impl Rule {
 
 impl Policy {
     pub fn resolve(&mut self, owner: &str) -> Result<(), &'static str> {
-        for (target, _) in self.rules.iter_mut().flat_map(|r| &mut r.targets) {
+        for (target, _) in self
+            .rules
+            .iter_mut()
+            .chain(&mut self.transitive)
+            .flat_map(|r| &mut r.targets)
+        {
             let mut parts = target.split("::").peekable();
             if !matches!(parts.peek(), Some(&"self" | &"super")) {
                 continue;
@@ -234,6 +240,7 @@ impl Parse for Policy {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let mut rules = vec![];
         let mut acyclic = false;
+        let mut transitive = vec![];
         while !input.is_empty() && !input.peek(Token![for]) {
             let name: Ident = input.parse()?;
             if name == "acyclic" {
@@ -256,17 +263,37 @@ impl Parse for Policy {
             braced!(body in input);
             while !body.is_empty() {
                 let operation: Ident = body.parse()?;
+                let indirect = operation == "deny_transitive";
                 let operation = match operation.to_string().as_str() {
                     "allow_only" => Operation::Only,
                     "allow" => Operation::Allow,
                     "deny" => Operation::Deny,
-                    _ => return Err(body.error("expected allow, allow_only or deny")),
+                    "deny_transitive" if direction == Direction::Outgoing => Operation::Deny,
+                    "deny_transitive" => {
+                        return Err(syn::Error::new(
+                            operation.span(),
+                            "deny_transitive requires outgoing",
+                        ));
+                    }
+                    _ => {
+                        return Err(
+                            body.error("expected allow, allow_only, deny or deny_transitive")
+                        );
+                    }
                 };
                 let args;
                 parenthesized!(args in body);
                 let targets = Punctuated::<_, Token![,]>::parse_terminated_with(&args, target)?;
                 body.parse::<Token![;]>()?;
-                rules.push(Rule {
+                let destination = if indirect {
+                    if targets.is_empty() || targets.iter().any(|(p, _)| p.starts_with("::")) {
+                        return Err(args.error("deny_transitive requires local crate paths"));
+                    }
+                    &mut transitive
+                } else {
+                    &mut rules
+                };
+                destination.push(Rule {
                     direction,
                     operation,
                     targets: targets.into_iter().collect(),
@@ -274,6 +301,31 @@ impl Parse for Policy {
                 });
             }
         }
-        Ok(Self { rules, acyclic })
+        Ok(Self {
+            rules,
+            acyclic,
+            transitive,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Declaration;
+
+    #[test]
+    fn reject_unsupported_graph_rules() {
+        for declaration in [
+            "acyclic(crate::foo);",
+            "incoming { deny_transitive(crate::foo); }",
+            "reexport { deny_transitive(crate::foo); }",
+            "outgoing { deny_transitive(); }",
+            "outgoing { deny_transitive(::std); }",
+        ] {
+            assert!(
+                syn::parse_str::<Declaration>(declaration).is_err(),
+                "{declaration}"
+            );
+        }
     }
 }

@@ -1,17 +1,36 @@
 //! Graph checks use all internal references, including those allowed by direct rules.
-use super::{Policies, policy::within};
+use super::{
+    Policies,
+    policy::{Rule, within},
+};
 use petgraph::{
     algo::{astar, kosaraju_scc},
     graphmap::DiGraphMap,
 };
+use std::collections::{HashMap, HashSet, VecDeque};
 
 // Source module, defining module, item, re-export flag, source location.
 type Edge = (String, String, String, bool, String);
 type Graph<'a> = DiGraphMap<&'a str, &'a str>;
 
 pub fn check(policies: &Policies, edges: &[Edge], errors: &mut Vec<String>) {
+    let mut adjacency = HashMap::<&str, Vec<&Edge>>::new();
+    if policies
+        .values()
+        .flatten()
+        .any(|(p, _)| !p.transitive.is_empty())
+    {
+        for edge in edges {
+            if !edge.1.is_empty() && edge.0 != edge.1 {
+                adjacency.entry(&edge.0).or_default().push(edge);
+            }
+        }
+    }
     for (owner, blocks) in policies {
         for (policy, site) in blocks {
+            if !policy.transitive.is_empty() {
+                transitive(&adjacency, owner, &policy.transitive, site, errors);
+            }
             if policy.acyclic {
                 let mut graph = Graph::new();
                 for (from, to, _, _, loc) in edges {
@@ -55,5 +74,60 @@ fn cycles(graph: &Graph<'_>, site: &str, errors: &mut Vec<String>) {
             astar(graph, next, |n| n == start, |_| 1usize, |_| 0).expect("strongly connected");
         path.insert(0, start);
         errors.push(diagnostic(graph, &path, "acyclic()", site));
+    }
+}
+
+// Multi-source BFS gives a shortest witness from any module in the selected subtree.
+// Examine each final edge before deduplicating vertices: two items can share a module.
+fn transitive<'a>(
+    adjacency: &HashMap<&'a str, Vec<&'a Edge>>,
+    owner: &str,
+    rules: &[Rule],
+    site: &str,
+    errors: &mut Vec<String>,
+) {
+    let mut roots: Vec<_> = adjacency
+        .keys()
+        .copied()
+        .filter(|m| within(m, owner))
+        .collect();
+    roots.sort_unstable();
+    let mut seen: HashSet<_> = roots.iter().copied().collect();
+    let mut queue = VecDeque::from(roots);
+    let mut parent = HashMap::<&str, &Edge>::new();
+    let mut reported = HashSet::new();
+    while let Some(from) = queue.pop_front() {
+        for &edge in adjacency.get(from).into_iter().flatten() {
+            let (_, to, item, _, loc) = edge;
+            if !reported.contains(to)
+                && rules
+                    .iter()
+                    .any(|rule| rule.decide(to, item) == Some(false))
+            {
+                reported.insert(to);
+                let mut path = vec![to.as_str(), from];
+                let mut locations = vec![loc.as_str()];
+                let mut current = from;
+                while let Some(previous) = parent.get(current) {
+                    current = &previous.0;
+                    path.push(current);
+                    locations.push(&previous.4);
+                }
+                path.reverse();
+                locations.reverse();
+                let mut msg = format!(
+                    "{} violates deny_transitive({item}) at {site}",
+                    path.join(" -> ")
+                );
+                for (pair, location) in path.windows(2).zip(locations) {
+                    msg.push_str(&format!("\n  {location}: {} -> {}", pair[0], pair[1]));
+                }
+                errors.push(msg);
+            }
+            if seen.insert(to) {
+                parent.insert(to, edge);
+                queue.push_back(to);
+            }
+        }
     }
 }

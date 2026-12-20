@@ -225,3 +225,26 @@ import_guard::architecture! {
 通常の参照と再公開を含め、検出された定義元への依存を使います。
 親子関係だけでは依存とみなしません。同一モジュール内の参照や範囲外を通る経路は除外します。
 直接の依存が許可されていても検査し、相互に到達できるグループごとに循環の実例を1つ、各参照位置とともに報告します。
+
+## 直接・間接の依存をまとめて禁止する
+
+```rust
+// src/lib.rs または src/main.rs
+import_guard::architecture! {
+    for(entities) {
+        outgoing { deny_transitive(crate::clients); }
+    }
+}
+```
+
+`entities` とその子孫から `clients` やその子孫へ、1本以上の依存をたどって
+到達できると違反になります。`entities → vos → clients` の場合、通常の
+`deny(crate::clients)` は最初の依存先が `vos` なので通りますが、
+`deny_transitive(crate::clients)` はこの経路を検出します。
+直接の `entities → clients` があれば、短い方を報告します。
+
+- `outgoing` にだけ書けます。対象は自クレート内のモジュールや item です。
+  `exact(crate::clients::Client)` なら、最後の参照がその型に一致する経路を調べます。
+- 起点は宣言範囲内の全モジュールです。再公開を含め、禁止先のモジュールごとに最短経路を1つ、各参照位置とともに報告します。
+- 通常の直接依存の規則とは独立しています。子の `allow(crate::vos)` で経由先を許可しても、到達禁止は解除されません。
+- モジュール単位で経路を調べます。実際に呼び出される関数や外部クレートの内部は追跡しません。

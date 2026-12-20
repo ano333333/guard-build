@@ -154,3 +154,26 @@ fn cycles_require_a_return_path_inside_the_selected_subtree() {
     assert!(errors[0].contains("crate::ui::app -> crate::ui::issue -> crate::ui::request -> crate::ui::app violates acyclic()"),"{errors:?}");
     assert_eq!(errors[0].matches("lib.rs:").count(), 4);
 }
+
+#[test]
+fn transitive_paths_are_shortest_and_include_reexports() {
+    let root = std::path::Path::new("tests/transitive/lib.rs");
+    let errors = import_guard_build::analyze(root, &Default::default());
+    assert_eq!(errors.len(), 1, "{errors:?}");
+    assert!(
+        errors[0].contains(
+            "crate::entities::child -> crate::vos -> crate::clients::api violates deny_transitive"
+        ),
+        "{errors:?}"
+    );
+    assert_eq!(errors[0].matches("lib.rs:").count(), 3);
+    let cfg = import_guard_build::cargo_cfg([("CARGO_CFG_FEATURE".into(), "direct,secret".into())]);
+    let errors = import_guard_build::analyze(root, &cfg);
+    assert_eq!(errors.len(), 2, "{errors:?}");
+    let report = errors.join("\n");
+    assert!(
+        report.contains("crate::entities::child -> crate::clients::api violates deny_transitive"),
+        "{report}"
+    );
+    assert!(report.contains("crate::store::Secret"), "{report}");
+}
