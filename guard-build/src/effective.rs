@@ -262,11 +262,11 @@ impl Analysis {
             Some(Err(hit)) => Verdict::Denied(hit.rule),
         };
         let layers = &self.layers;
-        let module = if external { "" } else { target };
+        let module = (!external).then_some(target);
         let incoming = if external {
             Verdict::Unconstrained
         } else {
-            convert(verdict(layers, target, Direction::Incoming, source, source).verdict)
+            convert(verdict(layers, target, Direction::Incoming, Some(source), source).verdict)
         };
         let mut outgoing = vec![];
         let mut by_kind = HashMap::<Kind, Verdict>::new();
@@ -278,7 +278,7 @@ impl Analysis {
             if let Some(kind) = kind {
                 let classified = *by_kind.entry(*kind).or_insert_with(|| {
                     let dir = Direction::Classified(*kind);
-                    convert(verdict(layers, target, dir, source, source).verdict)
+                    convert(verdict(layers, target, dir, Some(source), source).verdict)
                 });
                 checks.push(classified);
             }
@@ -305,7 +305,7 @@ impl Analysis {
                 for rule in blocks.iter().flat_map(|(p, _)| &p.transitive) {
                     if std::iter::once(target)
                         .chain(classes.iter().map(|(i, _)| i.as_str()))
-                        .any(|item| rule.decide(target, item) == Some(false))
+                        .any(|item| rule.decide(Some(target), item) == Some(false))
                     {
                         transitive.insert(rule.id);
                     }

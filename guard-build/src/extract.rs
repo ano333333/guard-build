@@ -7,11 +7,11 @@ use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use std::{collections::HashMap, path::Path};
 
-/// One reference from `source` to a definition in `target`, or to the external path
-/// `item` when `target` is empty.
+/// One reference from `source` to a definition in the local module `target`, or to the
+/// external path `item` when `target` is None. External paths have no kind.
 pub(crate) struct Edge {
     pub source: String,
-    pub target: String,
+    pub target: Option<String>,
     pub item: String,
     pub loc: String,
     pub kind: Option<Kind>,
@@ -130,13 +130,13 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                     false,
                 ) {
                     let (target, item) = if path::is_external(&item) {
-                        (String::new(), item)
-                    } else if let Some(pair) = embedded::local(&item, &source, &names) {
-                        pair
+                        (None, item)
+                    } else if let Some((module, item)) = embedded::local(&item, &source, &names) {
+                        (Some(module), item)
                     } else {
                         continue;
                     };
-                    if target != source {
+                    if target.as_ref() != Some(&source) {
                         edges.push(Edge {
                             source: source.clone(),
                             target,
@@ -160,7 +160,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                             .map_or_else(|| location(&node), |n| location(n.syntax()));
                         edges.push(Edge {
                             source,
-                            target,
+                            target: Some(target),
                             item,
                             loc,
                             kind,
@@ -206,7 +206,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                     {
                         qualifiers.push(Edge {
                             source: source.clone(),
-                            target,
+                            target: Some(target),
                             item,
                             kind,
                             loc: location(&node),
@@ -226,7 +226,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                         if path::is_external(&path) && path != "::import_guard::architecture" {
                             edges.push(Edge {
                                 source: source.clone(),
-                                target: String::new(),
+                                target: None,
                                 item: path,
                                 loc: location(&node),
                                 kind: None,
@@ -239,7 +239,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
             };
             edges.push(Edge {
                 source,
-                target,
+                target: Some(target),
                 item,
                 loc: location(&node),
                 kind,
@@ -254,7 +254,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
         .filter_map(|(_, item, kind)| Some((item.as_str(), (*kind)?)))
         .collect();
     for edge in &mut edges {
-        if edge.kind.is_none() && !edge.target.is_empty() {
+        if edge.kind.is_none() && edge.target.is_some() {
             edge.kind = kinds.get(edge.item.as_str()).copied();
         }
     }

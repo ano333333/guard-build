@@ -7,6 +7,8 @@ use petgraph::{
 use std::collections::{HashMap, HashSet, VecDeque};
 
 type Graph<'a> = DiGraphMap<&'a str, &'a str>;
+/// Local edges by source module, each with its target module.
+type Adjacency<'a> = HashMap<&'a str, Vec<(&'a str, &'a Edge)>>;
 
 /// Sets `matched[id]` for each deny_transitive rule that is the first of its block to
 /// match an edge reached from the owner.
@@ -16,15 +18,20 @@ pub fn check(
     found: &mut Vec<PathViolation>,
     matched: &mut [bool],
 ) {
-    let mut adjacency = HashMap::<&str, Vec<&Edge>>::new();
+    let mut adjacency = Adjacency::new();
     if policies
         .values()
         .flatten()
         .any(|(p, _)| !p.transitive.is_empty())
     {
         for edge in edges {
-            if !edge.target.is_empty() && edge.source != edge.target {
-                adjacency.entry(&edge.source).or_default().push(edge);
+            if let Some(target) = &edge.target
+                && edge.source != *target
+            {
+                adjacency
+                    .entry(&edge.source)
+                    .or_default()
+                    .push((target, edge));
             }
         }
     }
@@ -37,11 +44,14 @@ pub fn check(
                 let mut graph = Graph::new();
                 for Edge {
                     source: from,
-                    target: to,
+                    target,
                     loc,
                     ..
                 } in edges
                 {
+                    let Some(to) = target else {
+                        continue;
+                    };
                     if within(from, owner)
                         && within(to, owner)
                         && from != to
@@ -95,7 +105,7 @@ fn cycles(graph: &Graph<'_>, site: &str, rule: usize, found: &mut Vec<PathViolat
 // Multi-source BFS gives a shortest witness from any module in the selected subtree.
 // Examine each final edge before deduplicating vertices: two items can share a module.
 fn transitive<'a>(
-    adjacency: &HashMap<&'a str, Vec<&'a Edge>>,
+    adjacency: &Adjacency<'a>,
     owner: &str,
     rules: &[Rule],
     site: &str,
@@ -113,17 +123,12 @@ fn transitive<'a>(
     let mut parent = HashMap::<&str, &Edge>::new();
     let mut reported = HashSet::new();
     while let Some(from) = queue.pop_front() {
-        for &edge in adjacency.get(from).into_iter().flatten() {
-            let Edge {
-                target: to,
-                item,
-                loc,
-                ..
-            } = edge;
+        for &(to, edge) in adjacency.get(from).into_iter().flatten() {
+            let Edge { item, loc, .. } = edge;
             // Only the first matching rule counts as matched, whether or not it is reported.
             let denying = rules
                 .iter()
-                .find(|rule| rule.decide(to, item) == Some(false));
+                .find(|rule| rule.decide(Some(to), item) == Some(false));
             if let Some(rule) = denying {
                 matched[rule.id] = true;
             }
@@ -131,7 +136,7 @@ fn transitive<'a>(
                 && let Some(rule) = denying
             {
                 reported.insert(to);
-                let mut path = vec![to.as_str(), from];
+                let mut path = vec![to, from];
                 let mut locations = vec![loc.as_str()];
                 let mut current = from;
                 while let Some(previous) = parent.get(current) {

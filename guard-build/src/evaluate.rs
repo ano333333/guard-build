@@ -42,7 +42,7 @@ pub(crate) struct Evaluation {
 fn unchecked(edge: &Edge, qualifier: bool) -> Reference {
     Reference {
         source: edge.source.clone(),
-        target: (!edge.target.is_empty()).then(|| edge.target.clone()),
+        target: edge.target.clone(),
         item: edge.item.clone(),
         location: edge.loc.clone(),
         kind: edge.kind,
@@ -101,18 +101,27 @@ pub(crate) fn evaluate(
         if !qualifier {
             checks.push((
                 Direction::Outgoing,
-                verdict(&layers, source, Direction::Outgoing, target, item),
+                verdict(
+                    &layers,
+                    source,
+                    Direction::Outgoing,
+                    target.as_deref(),
+                    item,
+                ),
             ));
-            if !target.is_empty() {
+            if let Some(target) = target {
                 checks.push((
                     Direction::Incoming,
-                    verdict(&layers, target, Direction::Incoming, source, source),
+                    verdict(&layers, target, Direction::Incoming, Some(source), source),
                 ));
             }
         }
-        if let Some(kind) = kind {
+        // Only local definitions have a kind.
+        if let Some(kind) = kind
+            && let Some(target) = target
+        {
             let dir = Direction::Classified(*kind);
-            checks.push((dir, verdict(&layers, target, dir, source, source)));
+            checks.push((dir, verdict(&layers, target, dir, Some(source), source)));
         }
         for (dir, decision) in checks {
             for &id in &decision.matched {
@@ -186,17 +195,18 @@ fn check_forbidden(layers: &Layers, definitions: &[Definition], errors: &mut Vec
 
 // A forbid of the owner or an ancestor wins. Otherwise walk from the owner to the crate
 // root and take the first layer with a decision. A layer never applies inside its subtree.
+// `module` is the local module defining `item`, or None for an external path.
 pub(crate) fn verdict<'a>(
     layers: &'a Layers,
     owner: &str,
     dir: Direction,
-    module: &str,
+    module: Option<&str>,
     item: &str,
 ) -> Decision<Option<Result<Hit<'a>, Hit<'a>>>> {
     let (mut forbidden, mut decided) = (None, None);
     let mut matched = vec![];
     for at in path::ancestors(owner) {
-        if path::within(module, at) {
+        if module.is_some_and(|module| path::within(module, at)) {
             break;
         }
         if let Some(layer) = layer(layers, at, dir) {

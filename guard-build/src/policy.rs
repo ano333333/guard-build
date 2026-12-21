@@ -54,7 +54,7 @@ pub struct Rule {
 impl Rule {
     // None leaves the decision to another rule, a default or a parent module. Some means
     // a target matched the path.
-    pub fn decide(&self, module: &str, item: &str) -> Option<bool> {
+    pub fn decide(&self, module: Option<&str>, item: &str) -> Option<bool> {
         let hit = self.targets.iter().any(|t| hits(t, module, item));
         hit.then_some(!self.operation.denies())
     }
@@ -401,10 +401,11 @@ impl Parse for Policy {
     }
 }
 
-pub fn hits(target: &Target, module: &str, item: &str) -> bool {
+/// Whether the target matches the item or, for a local item, its defining module.
+pub fn hits(target: &Target, module: Option<&str>, item: &str) -> bool {
     let Target { path, exact } = target;
     target.external() == is_external(item)
-        && ((!module.is_empty() && matches_path(path, module, true))
+        && (module.is_some_and(|module| matches_path(path, module, true))
             || matches_path(path, item, *exact))
 }
 
@@ -419,8 +420,10 @@ fn shared_definition(
         return None;
     }
     definitions.iter().find_map(|(module, item, _)| {
-        (!within(module, owner) && hits(allow, module, item) && hits(forbid, module, item))
-            .then(|| item.clone())
+        (!within(module, owner)
+            && hits(allow, Some(module), item)
+            && hits(forbid, Some(module), item))
+        .then(|| item.clone())
     })
 }
 
@@ -597,7 +600,7 @@ impl Layer {
 
     /// The first forbid of this layer the path matches. Every matching one is reported
     /// as matched.
-    pub fn forbid(&self, module: &str, item: &str) -> Decision<Option<Hit<'_>>> {
+    pub fn forbid(&self, module: Option<&str>, item: &str) -> Decision<Option<Hit<'_>>> {
         let mut found = None;
         let mut matched = vec![];
         for (target, rule, site) in &self.forbidden {
@@ -614,7 +617,11 @@ impl Layer {
 
     /// Every allow, allow_only and deny whose target matches the path is reported as
     /// matched, including a deny lifted by a narrower allow. A default never is.
-    pub fn decide(&self, module: &str, item: &str) -> Decision<Option<Result<Hit<'_>, Hit<'_>>>> {
+    pub fn decide(
+        &self,
+        module: Option<&str>,
+        item: &str,
+    ) -> Decision<Option<Result<Hit<'_>, Hit<'_>>>> {
         let mut allowed = None;
         let mut matched = vec![];
         // Visit every rule so each matching one is reported, not only the deciding one.
