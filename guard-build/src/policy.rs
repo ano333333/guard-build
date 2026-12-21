@@ -430,11 +430,11 @@ fn shared_definition(
     })
 }
 
-struct Denial<'a> {
-    target: &'a Target,
-    rule: &'a Rule,
-    site: &'a str,
-    exceptions: Vec<&'a Target>,
+struct Denial {
+    target: Target,
+    rule: usize,
+    site: String,
+    exceptions: Vec<Target>,
 }
 
 /// The rule that decided one layer, with the site of its declaration.
@@ -453,13 +453,15 @@ pub struct Decision<V> {
 }
 
 // Compile once per module and direction, including scopes with no actual references.
+// A layer owns copies of its rules, so the analysis can keep it after compiling.
 #[derive(Default)]
-pub struct Layer<'a> {
-    positive: Vec<(&'a Rule, &'a str)>,
-    negative: Vec<Denial<'a>>,
-    /// forbid(...) targets, kept apart so no allow or default can lift them.
-    forbidden: Vec<(&'a Target, &'a Rule, &'a str)>,
-    defaults: Vec<(Domain, Action, &'a Rule, &'a str)>,
+pub struct Layer {
+    positive: Vec<(Rule, String)>,
+    negative: Vec<Denial>,
+    /// forbid(...) targets with their rule id, kept apart so no allow or default can
+    /// lift them.
+    forbidden: Vec<(Target, usize, String)>,
+    defaults: Vec<(Domain, Action, Rule, String)>,
 }
 
 // How a rule is spelled in diagnostics, such as allow_only(crate::a) or default(local, deny).
@@ -472,11 +474,11 @@ fn spelling_of(rule: &Rule, target: &Target) -> String {
     crate::model::call(rule.operation, &rule.domains, [target])
 }
 
-impl<'a> Layer<'a> {
+impl Layer {
     pub fn compile(
         owner: &str,
         dir: Direction,
-        blocks: &'a [(Policy, String)],
+        blocks: &[(Policy, String)],
         errors: &mut Vec<String>,
     ) -> Self {
         use crate::specificity::{Relation, compare};
@@ -487,7 +489,7 @@ impl<'a> Layer<'a> {
                 if let Some(action) = rule.operation.default_action() {
                     for &domain in &rule.domains {
                         match layer.defaults.iter().find(|d| d.0 == domain) {
-                            Some(&(_, other, first, at)) if other != action => {
+                            Some((_, other, first, at)) if *other != action => {
                                 errors.push(format!(
                                     "{owner} {}: conflicting defaults for {} paths: \
                                      {} at {at} and {} at {site}",
@@ -498,7 +500,11 @@ impl<'a> Layer<'a> {
                                 ))
                             }
                             Some(_) => {}
-                            None => layer.defaults.push((domain, action, rule, site)),
+                            None => {
+                                layer
+                                    .defaults
+                                    .push((domain, action, rule.clone(), site.clone()))
+                            }
                         }
                     }
                 }
@@ -508,27 +514,31 @@ impl<'a> Layer<'a> {
                     Operation::Deny => {
                         for target in &rule.targets {
                             layer.negative.push(Denial {
-                                target,
-                                rule,
-                                site,
+                                target: target.clone(),
+                                rule: rule.id,
+                                site: site.clone(),
                                 exceptions: vec![],
                             });
                         }
                     }
                     Operation::Forbid => {
                         for target in &rule.targets {
-                            layer.forbidden.push((target, rule, site));
+                            layer
+                                .forbidden
+                                .push((target.clone(), rule.id, site.clone()));
                         }
                     }
-                    Operation::Allow | Operation::AllowOnly => layer.positive.push((rule, site)),
+                    Operation::Allow | Operation::AllowOnly => {
+                        layer.positive.push((rule.clone(), site.clone()))
+                    }
                 }
             }
         }
         for deny in &mut layer.negative {
-            for &(rule, site) in &layer.positive {
+            for (rule, site) in &layer.positive {
                 for allow in &rule.targets {
-                    match compare(allow, deny.target) {
-                        Relation::Narrower => deny.exceptions.push(allow),
+                    match compare(allow, &deny.target) {
+                        Relation::Narrower => deny.exceptions.push(allow.clone()),
                         Relation::Ambiguous {
                             equivalent,
                             witness,
@@ -573,9 +583,9 @@ impl<'a> Layer<'a> {
         } else {
             &[]
         };
-        for &(rule, site) in &self.positive {
+        for (rule, site) in &self.positive {
             for allow in &rule.targets {
-                for &(forbid, _, forbid_site) in &other.forbidden {
+                for (forbid, _, forbid_site) in &other.forbidden {
                     if let Some(path) = crate::specificity::overlap_outside(allow, forbid, at)
                         .or_else(|| shared_definition(allow, forbid, at, items))
                     {
@@ -593,16 +603,13 @@ impl<'a> Layer<'a> {
 
     /// The first forbid of this layer the path matches. Every matching one is reported
     /// as matched.
-    pub fn forbid(&self, module: &str, item: &str) -> Decision<Option<Hit<'a>>> {
+    pub fn forbid(&self, module: &str, item: &str) -> Decision<Option<Hit<'_>>> {
         let mut found = None;
         let mut matched = vec![];
-        for &(target, rule, site) in &self.forbidden {
+        for (target, rule, site) in &self.forbidden {
             if hits(target, module, item) {
-                matched.push(rule.id);
-                found.get_or_insert(Hit {
-                    site,
-                    rule: rule.id,
-                });
+                matched.push(*rule);
+                found.get_or_insert(Hit { site, rule: *rule });
             }
         }
         Decision {
@@ -613,11 +620,11 @@ impl<'a> Layer<'a> {
 
     /// Every allow, allow_only and deny whose target matches the path is reported as
     /// matched, including a deny lifted by a narrower allow. A default never is.
-    pub fn decide(&self, module: &str, item: &str) -> Decision<Option<Result<Hit<'a>, Hit<'a>>>> {
+    pub fn decide(&self, module: &str, item: &str) -> Decision<Option<Result<Hit<'_>, Hit<'_>>>> {
         let mut allowed = None;
         let mut matched = vec![];
         // Visit every rule so each matching one is reported, not only the deciding one.
-        for &(rule, site) in &self.positive {
+        for (rule, site) in &self.positive {
             if rule.decide(module, item).is_some() {
                 matched.push(rule.id);
                 allowed.get_or_insert(Hit {
@@ -628,12 +635,12 @@ impl<'a> Layer<'a> {
         }
         let mut denied = None;
         for deny in &self.negative {
-            if hits(deny.target, module, item) {
-                matched.push(deny.rule.id);
+            if hits(&deny.target, module, item) {
+                matched.push(deny.rule);
                 if !deny.exceptions.iter().any(|t| hits(t, module, item)) {
                     denied.get_or_insert(Hit {
-                        site: deny.site,
-                        rule: deny.rule.id,
+                        site: &deny.site,
+                        rule: deny.rule,
                     });
                 }
             }
@@ -641,12 +648,12 @@ impl<'a> Layer<'a> {
         // Explicit rules first, then the default of the path's domain, else the parent.
         let fallback = || {
             let domain = Domain::of(item);
-            let &(_, action, rule, site) = self.defaults.iter().find(|d| d.0 == domain)?;
+            let (_, action, rule, site) = self.defaults.iter().find(|d| d.0 == domain)?;
             let hit = Hit {
                 site,
                 rule: rule.id,
             };
-            Some(match action {
+            Some(match *action {
                 Action::Allow => Ok(hit),
                 Action::Deny => Err(hit),
             })

@@ -22,6 +22,7 @@ pub(crate) fn report(
         paths,
         errors,
         matched,
+        layers,
     } = evaluation;
     let mut analysis = Analysis {
         modules: extraction.modules,
@@ -34,6 +35,7 @@ pub(crate) fn report(
         valid: false,
         definitions: extraction.definitions,
         policies: Default::default(),
+        layers,
     };
     // Invalid declarations have no reliable usage counts and no warnings.
     if !valid {

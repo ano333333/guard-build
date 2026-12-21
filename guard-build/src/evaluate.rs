@@ -23,7 +23,6 @@ use super::{
     Verdict, extract::Edge, graph, policy,
 };
 use policy::{Decision, Hit};
-use std::collections::HashMap;
 
 pub(crate) struct Evaluation {
     /// False when the declarations failed to parse, resolve or compile. The references
@@ -36,6 +35,8 @@ pub(crate) struct Evaluation {
     pub errors: Vec<String>,
     /// Indexed by rule id: whether a check matched the rule. All false when invalid.
     pub matched: Vec<bool>,
+    /// Compiled once here and kept by the analysis. Incomplete when invalid.
+    pub layers: Layers,
 }
 
 fn unchecked(edge: &Edge, qualifier: bool) -> Reference {
@@ -65,7 +66,6 @@ pub(crate) fn evaluate(
     if !errors.is_empty() {
         errors.sort();
         errors.dedup();
-        drop(layers);
         return Evaluation {
             valid: false,
             references: edges
@@ -76,6 +76,7 @@ pub(crate) fn evaluate(
             paths: vec![],
             errors,
             matched: vec![false; rules.len()],
+            layers,
         };
     }
     let mut matched = vec![false; rules.len()];
@@ -138,7 +139,6 @@ pub(crate) fn evaluate(
         }
         references.push(reference);
     }
-    drop(layers);
     errors.sort();
     errors.dedup();
     Evaluation {
@@ -147,12 +147,13 @@ pub(crate) fn evaluate(
         paths,
         errors,
         matched,
+        layers,
     }
 }
 
 // Compile once per module and direction, including scopes with no actual references.
-pub(crate) fn compile<'a>(policies: &'a Policies, errors: &mut Vec<String>) -> Layers<'a> {
-    let mut layers = HashMap::new();
+fn compile(policies: &Policies, errors: &mut Vec<String>) -> Layers {
+    let mut layers = Layers::new();
     for (owner, blocks) in policies {
         let directions = blocks
             .iter()
@@ -161,23 +162,29 @@ pub(crate) fn compile<'a>(policies: &'a Policies, errors: &mut Vec<String>) -> L
             .collect::<std::collections::HashSet<_>>();
         for dir in directions {
             let layer = policy::Layer::compile(owner, dir, blocks, errors);
-            layers.insert((owner.as_str(), dir), layer);
+            layers.entry(owner.clone()).or_default().insert(dir, layer);
         }
     }
     layers
 }
 
+fn layer<'a>(layers: &'a Layers, owner: &str, dir: Direction) -> Option<&'a policy::Layer> {
+    layers.get(owner)?.get(&dir)
+}
+
 fn check_forbidden(layers: &Layers, definitions: &[Definition], errors: &mut Vec<String>) {
-    for (&(owner, dir), layer) in layers {
-        let mut at = owner;
-        loop {
-            if let Some(ancestor) = layers.get(&(at, dir)) {
-                layer.check_forbidden(owner, dir, (at, ancestor), definitions, errors);
+    for (owner, by_direction) in layers {
+        for (&dir, layer) in by_direction {
+            let mut at = owner.as_str();
+            loop {
+                if let Some(ancestor) = self::layer(layers, at, dir) {
+                    layer.check_forbidden(owner, dir, (at, ancestor), definitions, errors);
+                }
+                let Some((parent, _)) = at.rsplit_once("::") else {
+                    break;
+                };
+                at = parent;
             }
-            let Some((parent, _)) = at.rsplit_once("::") else {
-                break;
-            };
-            at = parent;
         }
     }
 }
@@ -185,7 +192,7 @@ fn check_forbidden(layers: &Layers, definitions: &[Definition], errors: &mut Vec
 // A forbid of the owner or an ancestor wins. Otherwise walk from the owner to the crate
 // root and take the first layer with a decision. A layer never applies inside its subtree.
 pub(crate) fn verdict<'a>(
-    layers: &Layers<'a>,
+    layers: &'a Layers,
     owner: &str,
     dir: Direction,
     module: &str,
@@ -195,7 +202,7 @@ pub(crate) fn verdict<'a>(
     let mut matched = vec![];
     let mut at = owner;
     while !policy::within(module, at) {
-        if let Some(layer) = layers.get(&(at, dir)) {
+        if let Some(layer) = layer(layers, at, dir) {
             // Keep matching forbids above the nearest one, so each is reported as matched.
             let forbid = layer.forbid(module, item);
             matched.extend(forbid.matched);

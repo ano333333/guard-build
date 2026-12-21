@@ -3,11 +3,7 @@
 //! Each pair is evaluated with the same layers as `check`, once per definition in the
 //! target module (and the module itself), so item-level rules and incoming(kind) rules
 //! show up as mixed results instead of being hidden by a module-level summary.
-use super::{
-    Analysis, Direction, Domain, Kind, Layers, Verdict,
-    evaluate::{compile, verdict},
-    policy,
-};
+use super::{Analysis, Direction, Domain, Kind, Verdict, evaluate::verdict, policy};
 use std::collections::{BTreeSet, HashMap};
 
 /// The external group standing for crates that no rule target or reference names.
@@ -160,8 +156,6 @@ impl Analysis {
         if !self.valid {
             return vec![];
         }
-        let mut ignored = vec![];
-        let layers = compile(&self.policies, &mut ignored);
         let mut items = HashMap::<&str, Vec<(&str, Option<Kind>)>>::new();
         for (module, item, kind) in &self.definitions {
             items
@@ -202,11 +196,11 @@ impl Analysis {
                         .map(|k| (format!("{target}::*"), Some(*k)))
                         .collect();
                 }
-                pairs.push(self.pair(&layers, source, target, false, &classes));
+                pairs.push(self.pair(source, target, false, &classes));
             }
             if kinds.is_empty() {
                 for (group, classes) in &groups {
-                    pairs.push(self.pair(&layers, source, group, true, classes));
+                    pairs.push(self.pair(source, group, true, classes));
                 }
             }
         }
@@ -259,7 +253,6 @@ impl Analysis {
 
     fn pair(
         &self,
-        layers: &Layers<'_>,
         source: &str,
         target: &str,
         external: bool,
@@ -270,6 +263,7 @@ impl Analysis {
             Some(Ok(hit)) => Verdict::Allowed(hit.rule),
             Some(Err(hit)) => Verdict::Denied(hit.rule),
         };
+        let layers = &self.layers;
         let module = if external { "" } else { target };
         let incoming = if external {
             Verdict::Unconstrained

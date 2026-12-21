@@ -175,7 +175,10 @@ pub struct Analysis {
     /// Whether every declaration parsed and compiled without conflicts.
     pub valid: bool,
     definitions: Vec<Definition>,
+    /// Kept for the deny_transitive rules of [`Analysis::effective`].
     policies: Policies,
+    /// The layers `check` decided with, reused by [`Analysis::effective`].
+    layers: Layers,
 }
 
 /// Analyze one crate and keep rules, references and decisions.
@@ -195,4 +198,14 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
 }
 
 type Policies = HashMap<String, Vec<(Policy, String)>>;
-type Layers<'a> = HashMap<(&'a str, Direction), policy::Layer<'a>>;
+/// Compiled layers by owner module and direction.
+type Layers = HashMap<String, HashMap<Direction, policy::Layer>>;
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn analysis_is_send_and_sync() {
+        fn shareable<T: Send + Sync>() {}
+        shareable::<super::Analysis>();
+    }
+}
