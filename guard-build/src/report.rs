@@ -1,0 +1,90 @@
+//! Count rule usage, collect warnings and assemble the public [`Analysis`].
+use super::{
+    Analysis, Verdict, declare::Declared, evaluate::Evaluation, extract::Extraction, lint,
+};
+use std::path::Path;
+
+pub(crate) fn report(
+    root: &Path,
+    extraction: Extraction,
+    declared: Declared,
+    evaluation: Evaluation,
+) -> Analysis {
+    let Declared {
+        policies,
+        blocks,
+        rules,
+        errors: _,
+    } = declared;
+    let Evaluation {
+        valid,
+        references,
+        paths,
+        errors,
+    } = evaluation;
+    let mut analysis = Analysis {
+        modules: extraction.modules,
+        blocks,
+        rules,
+        references,
+        paths,
+        errors,
+        warnings: vec![],
+        valid: false,
+        definitions: extraction.definitions,
+        policies: Default::default(),
+    };
+    // Invalid declarations have no reliable usage counts and no warnings.
+    if !valid {
+        analysis.policies = policies;
+        return analysis;
+    }
+    let mut warnings = vec![];
+    for (owner, blocks) in &policies {
+        for (block, site) in blocks {
+            for rule in &block.rules {
+                if let Some(paths) = rule.unused_allow() {
+                    warnings.push(format!(
+                        "unused_allow: {site}: unused allow({paths}) in {owner}"
+                    ));
+                }
+            }
+        }
+    }
+    if !extraction.declared {
+        warnings.push(format!(
+            "no_declarations: {}: no active architecture! invocation in the crate",
+            root.display()
+        ));
+    }
+    for reference in &analysis.references {
+        for check in &reference.checks {
+            match check.verdict {
+                Verdict::Allowed(id) => analysis.rules[id].decisions += 1,
+                Verdict::Denied(id) => {
+                    analysis.rules[id].decisions += 1;
+                    analysis.rules[id].violations += 1;
+                }
+                Verdict::Unconstrained => {}
+            }
+        }
+    }
+    for path in &analysis.paths {
+        analysis.rules[path.rule].violations += 1;
+    }
+    for rule in policies
+        .values()
+        .flatten()
+        .flat_map(|(p, _)| p.rules.iter().chain(&p.transitive))
+    {
+        let info = &mut analysis.rules[rule.id];
+        info.matched = rule.matched() || info.decisions > 0 || info.violations > 0;
+    }
+    warnings.extend(lint::warnings(&analysis));
+    warnings.sort();
+    warnings.dedup();
+    analysis.warnings = warnings;
+    analysis.valid = true;
+    analysis.policies = policies;
+    analysis
+}

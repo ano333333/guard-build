@@ -1,6 +1,7 @@
 //! Graph checks use all internal references, including those allowed by direct rules.
 use super::{
-    Edge, PathViolation, Policies,
+    PathViolation, Policies,
+    extract::Edge,
     policy::{Rule, within},
 };
 use petgraph::{

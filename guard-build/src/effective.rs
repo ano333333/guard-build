@@ -3,7 +3,11 @@
 //! Each pair is evaluated with the same layers as `check`, once per definition in the
 //! target module (and the module itself), so item-level rules and incoming(kind) rules
 //! show up as mixed results instead of being hidden by a module-level summary.
-use super::{Analysis, Direction, Domain, Kind, Layers, Verdict, compile, policy, verdict};
+use super::{
+    Analysis, Direction, Domain, Kind, Layers, Verdict,
+    evaluate::{compile, verdict},
+    policy,
+};
 use std::collections::{BTreeSet, HashMap};
 
 /// The external group standing for crates that no rule target or reference names.

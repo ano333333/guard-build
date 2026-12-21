@@ -1,0 +1,350 @@
+//! The only stage that walks the rust-analyzer database: it turns one crate into owned
+//! module names, raw declarations, references and definitions.
+use super::{Definition, Kind, config, db, embedded, external};
+use ra_ap_cfg::CfgOptions;
+use ra_ap_hir::{Adt, AsAssocItem, Crate, Module, ModuleDef, PathResolution, Semantics};
+use ra_ap_ide_db::RootDatabase;
+use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use std::{collections::HashMap, path::Path};
+
+/// One reference from `source` to a definition in `target`, or to the external path
+/// `item` when `target` is empty.
+pub(crate) struct Edge {
+    pub source: String,
+    pub target: String,
+    pub item: String,
+    pub loc: String,
+    pub kind: Option<Kind>,
+}
+
+/// An active `architecture!` invocation, not yet parsed.
+pub(crate) struct RawDeclaration {
+    /// Module containing the invocation.
+    pub owner: String,
+    pub site: String,
+    /// The token tree as written, including its delimiters.
+    pub tokens: String,
+}
+
+pub(crate) struct Extraction {
+    /// Every module of the crate, in rust-analyzer order.
+    pub modules: Vec<String>,
+    /// Invocations with a token tree and a scope, in walk order.
+    pub declarations: Vec<RawDeclaration>,
+    /// Whether any active `architecture!` invocation exists, even an unusable one.
+    pub declared: bool,
+    pub edges: Vec<Edge>,
+    /// The type in `Type::member`, checked only by `incoming(kind)`.
+    pub qualifiers: Vec<Edge>,
+    pub definitions: Vec<Definition>,
+}
+
+// `architecture!`, any path ending in it, or a name that a `use` in the same module
+// renames from `import_guard::architecture`.
+fn is_architecture(call: &ast::MacroCall, imports: &external::Imports) -> bool {
+    let Some(path) = call.path() else {
+        return false;
+    };
+    if path
+        .segment()
+        .is_some_and(|s| s.to_string() == "architecture")
+    {
+        return true;
+    }
+    path.qualifier().is_none()
+        && imports.expand(call.syntax(), &path.to_string(), false, true, false)
+            == ["::import_guard::architecture"]
+}
+
+fn name(db: &RootDatabase, module: Module) -> String {
+    let mut result = "crate".to_string();
+    for part in module.path_to_root(db).into_iter().rev().skip(1) {
+        if let Some(n) = part.name(db) {
+            result.push_str("::");
+            result.push_str(n.as_str());
+        }
+    }
+    result
+}
+
+pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
+    let (db, paths) = db::load(root, cfg);
+    let sem = Semantics::new(&db);
+    let mut declarations = vec![];
+    let mut edges = vec![];
+    let mut qualifiers = vec![];
+    let mut declared = false;
+    let krate = Crate::all(&db)[0];
+    let modules = krate.modules(&db);
+    let names = modules.iter().map(|m| name(&db, *m)).collect::<Vec<_>>();
+    for &module in &modules {
+        let Some(file) = module.as_source_file_id(&db) else {
+            continue;
+        };
+        let path = &paths[file.file_id(&db).index() as usize];
+        let source = sem.parse(file);
+        let text = source.syntax().text().to_string();
+        let newlines: Vec<_> = text.match_indices('\n').map(|(offset, _)| offset).collect();
+        let location = |node: &SyntaxNode| {
+            let offset = usize::from(node.text_range().start());
+            format!(
+                "{}:{}",
+                path.display(),
+                newlines.partition_point(|&pos| pos < offset) + 1
+            )
+        };
+        let nodes = config::active(source.syntax(), cfg);
+        let mut imports = external::Imports::default();
+        for tree in nodes.iter().cloned().filter_map(ast::UseTree::cast) {
+            imports.record(tree)
+        }
+        for ext in nodes.iter().cloned().filter_map(ast::ExternCrate::cast) {
+            imports.record_extern(ext)
+        }
+        for node in nodes {
+            if let Some(call) = ast::MacroCall::cast(node.clone())
+                && is_architecture(&call, &imports)
+            {
+                declared = true;
+                let (Some(tokens), Some(scope)) = (call.token_tree(), sem.scope(&node)) else {
+                    continue;
+                };
+                declarations.push(RawDeclaration {
+                    owner: name(&db, scope.module()),
+                    site: location(&node),
+                    tokens: tokens.to_string(),
+                });
+                continue;
+            }
+            for raw in embedded::paths(&node) {
+                let Some(scope) = sem.scope(&node) else {
+                    continue;
+                };
+                let source = name(&db, scope.module());
+                let raw = raw.replace("r#", "");
+                for item in imports.expand(
+                    &node,
+                    raw.trim_start_matches("::"),
+                    raw.starts_with("::"),
+                    false,
+                    false,
+                ) {
+                    let (target, item) = if item.starts_with("::") {
+                        (String::new(), item)
+                    } else if let Some(pair) = embedded::local(&item, &source, &names) {
+                        pair
+                    } else {
+                        continue;
+                    };
+                    if target != source {
+                        edges.push(Edge {
+                            source: source.clone(),
+                            target,
+                            item,
+                            loc: location(&node),
+                            kind: None,
+                        })
+                    }
+                }
+            }
+            if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
+                if let Some(function) = sem.resolve_method_call(&call)
+                    && let Some(scope) = sem.scope(&node)
+                    && let Some((target, item, kind)) =
+                        definition(&db, ModuleDef::Function(function))
+                {
+                    let source = name(&db, scope.module());
+                    if source != target {
+                        let loc = call
+                            .name_ref()
+                            .map_or_else(|| location(&node), |n| location(n.syntax()));
+                        edges.push(Edge {
+                            source,
+                            target,
+                            item,
+                            loc,
+                            kind,
+                        });
+                    }
+                }
+                continue;
+            }
+            let Some(p) = ast::Path::cast(node.clone()) else {
+                continue;
+            };
+            if let Some(parent) = node.parent() {
+                if ast::Path::can_cast(parent.kind()) {
+                    continue;
+                }
+                if let Some(tree) = ast::UseTree::cast(parent)
+                    && tree.use_tree_list().is_some()
+                {
+                    continue;
+                }
+            }
+            if node
+                .parent()
+                .and_then(ast::MacroCall::cast)
+                .is_some_and(|call| is_architecture(&call, &imports))
+            {
+                continue;
+            }
+            let Some(scope) = sem.scope(&node) else {
+                continue;
+            };
+            let source = name(&db, scope.module());
+            let (target, item, kind) = match sem.resolve_path(&p) {
+                Some(PathResolution::Def(def)) => {
+                    // Type::member explicitly names a type as well as an operation.
+                    // Keep that classification separate from outgoing item matching.
+                    if def.as_assoc_item(&db).is_some()
+                        && let Some(prefix) = p.qualifier()
+                        && let Some(PathResolution::Def(ty @ ModuleDef::Adt(_))) =
+                            sem.resolve_path(&prefix)
+                        && let Some((target, item, kind)) = definition(&db, ty)
+                        && target != source
+                    {
+                        qualifiers.push(Edge {
+                            source: source.clone(),
+                            target,
+                            item,
+                            kind,
+                            loc: location(&node),
+                        });
+                    }
+                    let Some(pair) = definition(&db, def) else {
+                        continue;
+                    };
+                    if pair.0 == source {
+                        continue;
+                    }
+                    pair
+                }
+                None => {
+                    for path in imports.resolve(&p) {
+                        // Importing the declaration macro to rename it is not a dependency.
+                        if path.starts_with("::") && path != "::import_guard::architecture" {
+                            edges.push(Edge {
+                                source: source.clone(),
+                                target: String::new(),
+                                item: path,
+                                loc: location(&node),
+                                kind: None,
+                            });
+                        }
+                    }
+                    continue;
+                }
+                _ => continue,
+            };
+            edges.push(Edge {
+                source,
+                target,
+                item,
+                loc: location(&node),
+                kind,
+            });
+        }
+    }
+    // Macro tokens and serde strings lack HIR path nodes. Only classify a reconstructed
+    // path when it matches a known definition, never by guessing from capitalization.
+    let definitions = definitions(&db, &modules);
+    let kinds: HashMap<_, _> = definitions
+        .iter()
+        .filter_map(|(_, item, kind)| Some((item.as_str(), (*kind)?)))
+        .collect();
+    for edge in &mut edges {
+        if edge.kind.is_none() && !edge.target.is_empty() {
+            edge.kind = kinds.get(edge.item.as_str()).copied();
+        }
+    }
+    Extraction {
+        modules: names,
+        declarations,
+        declared,
+        edges,
+        qualifiers,
+        definitions,
+    }
+}
+
+fn definition(db: &RootDatabase, def: ModuleDef) -> Option<Definition> {
+    if let ModuleDef::Module(m) = def {
+        let path = name(db, m);
+        return Some((path.clone(), path, None));
+    }
+    let mut module = def.module(db)?;
+    let mut suffix = def.name(db)?.as_str().to_owned();
+    // A trait call belongs to the contract, even when HIR resolves it to a concrete impl.
+    let (container, kind) = if let Some(assoc) = def.as_assoc_item(db) {
+        if let Some(t) = assoc.container_or_implemented_trait(db) {
+            (Some(ModuleDef::Trait(t)), Some(Kind::Trait))
+        } else {
+            (
+                assoc
+                    .implementing_ty(db)
+                    .and_then(|ty| ty.as_adt())
+                    .map(ModuleDef::Adt),
+                Some(Kind::Impl),
+            )
+        }
+    } else {
+        match def {
+            ModuleDef::EnumVariant(v) => (
+                Some(ModuleDef::Adt(v.parent_enum(db).into())),
+                Some(Kind::Enum),
+            ),
+            ModuleDef::Adt(Adt::Enum(_)) => (None, Some(Kind::Enum)),
+            ModuleDef::Adt(Adt::Struct(_)) => (None, Some(Kind::Struct)),
+            ModuleDef::Trait(_) => (None, Some(Kind::Trait)),
+            ModuleDef::Function(_) => (None, Some(Kind::Function)),
+            _ => (None, None),
+        }
+    };
+    if let Some(parent) = container {
+        module = parent.module(db)?;
+        suffix = format!("{}::{suffix}", parent.name(db)?.as_str());
+    }
+    let path = name(db, module);
+    Some((path.clone(), format!("{path}::{suffix}"), kind))
+}
+
+// Every named definition except modules, as (module, item path, kind).
+fn definitions(db: &RootDatabase, modules: &[Module]) -> Vec<Definition> {
+    let mut found = vec![];
+    let mut record = |def| {
+        if !matches!(def, ModuleDef::Module(_))
+            && let Some(entry) = definition(db, def)
+        {
+            found.push(entry);
+        }
+    };
+    for &module in modules {
+        for def in module.declarations(db) {
+            record(def);
+            match def {
+                ModuleDef::Trait(t) => {
+                    for item in t.items(db) {
+                        record(item.into())
+                    }
+                }
+                ModuleDef::Adt(Adt::Enum(e)) => {
+                    for variant in e.variants(db) {
+                        record(ModuleDef::EnumVariant(variant))
+                    }
+                }
+                _ => {}
+            }
+        }
+        for implementation in module.impl_defs(db) {
+            if implementation.trait_(db).is_none() {
+                for item in implementation.items(db) {
+                    record(item.into())
+                }
+            }
+        }
+    }
+    found.sort();
+    found.dedup();
+    found
+}
