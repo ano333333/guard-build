@@ -1,0 +1,136 @@
+---
+source: guard-build/tests/snapshots.rs
+description: "inspect(tests/extern_filter/lib.rs) with variant externs and the extern crates dep, renamed, serde"
+---
+valid: true
+errors: 6, warnings: 0
+
+modules: 4
+  crate
+  crate::a
+  crate::b
+  crate::c
+
+blocks: 1
+  tests/extern_filter/lib.rs:2 in crate
+    selected: [crate]
+
+rules: 1
+  #0 crate outgoing allow_only(::std, ::core, ::dep) @ tests/extern_filter/lib.rs:2 in crate
+    op=allow_only directions=[outgoing] targets=[::std, ::core, ::dep] domains=[external] default_action=deny
+    decisions=17 violations=6 matched=true
+
+references: 17
+  tests/extern_filter/lib.rs:6 crate::a -> ::dep::prelude target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:7 crate::a -> ::renamed::Client target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/extern_filter/lib.rs:8 crate::a -> ::renamed::Client target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/extern_filter/lib.rs:9 crate::a -> ::dep::prelude::Widget::new target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:10 crate::a -> ::dep::prelude::serde::de::from target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:10 crate::a -> ::serde::de::from target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/extern_filter/lib.rs:11 crate::a -> ::core::mem::take target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:11 crate::a -> ::dep::prelude::core::mem::take target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:12 crate::a -> ::alloc::vec::Vec::new target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/extern_filter/lib.rs:12 crate::a -> ::dep::prelude::alloc::vec::Vec::new target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:23 crate::b -> ::dep::build target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:29 crate::c -> ::std::iter::Iterator target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:29 crate::c -> ::std::iter::Iterator target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:29 crate::c -> ::std::option::Option target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:31 crate::c -> ::unknown::thing target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/extern_filter/lib.rs:32 crate::c -> ::dep::thing target=<external> kind=-
+    outgoing: allowed #0
+  tests/extern_filter/lib.rs:33 crate::c -> ::legacy_macro target=<external> kind=- VIOLATES
+    outgoing: denied #0
+
+path violations: 0
+
+external groups: 15
+  ::alloc::vec::Vec::new => ::alloc
+  ::core::mem::take => ::core
+  ::dep::build => ::dep
+  ::dep::prelude => ::dep
+  ::dep::prelude::Widget::new => ::dep
+  ::dep::prelude::alloc::vec::Vec::new => ::dep
+  ::dep::prelude::core::mem::take => ::dep
+  ::dep::prelude::serde::de::from => ::dep
+  ::dep::thing => ::dep
+  ::legacy_macro => ::legacy_macro
+  ::renamed::Client => ::renamed
+  ::serde::de::from => ::serde
+  ::std::iter::Iterator => ::std
+  ::std::option::Option => ::std
+  ::unknown::thing => ::unknown
+
+effective(all kinds): 48
+  crate -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
+  crate -> ::alloc (external): denied items=3 out=denied [#0] in=unconstrained
+  crate -> ::core (external): allowed items=3 out=allowed [#0] in=unconstrained
+  crate -> ::dep (external): allowed items=9 out=allowed [#0] in=unconstrained
+  crate -> ::legacy_macro (external): denied items=3 out=denied [#0] in=unconstrained
+  crate -> ::renamed (external): denied items=3 out=denied [#0] in=unconstrained
+  crate -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
+  crate -> ::std (external): allowed items=4 out=allowed [#0] in=unconstrained
+  crate -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
+  crate -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::a -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
+  crate::a -> ::alloc (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::a -> ::core (external): allowed items=3 out=allowed [#0] in=unconstrained
+  crate::a -> ::dep (external): allowed items=9 out=allowed [#0] in=unconstrained
+  crate::a -> ::legacy_macro (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::a -> ::renamed (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::a -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::a -> ::std (external): allowed items=4 out=allowed [#0] in=unconstrained
+  crate::a -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::a -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::a -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::b -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
+  crate::b -> ::alloc (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::b -> ::core (external): allowed items=3 out=allowed [#0] in=unconstrained
+  crate::b -> ::dep (external): allowed items=9 out=allowed [#0] in=unconstrained
+  crate::b -> ::legacy_macro (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::b -> ::renamed (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::b -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::b -> ::std (external): allowed items=4 out=allowed [#0] in=unconstrained
+  crate::b -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::b -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::b -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::b -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::c -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
+  crate::c -> ::alloc (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::c -> ::core (external): allowed items=3 out=allowed [#0] in=unconstrained
+  crate::c -> ::dep (external): allowed items=9 out=allowed [#0] in=unconstrained
+  crate::c -> ::legacy_macro (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::c -> ::renamed (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::c -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::c -> ::std (external): allowed items=4 out=allowed [#0] in=unconstrained
+  crate::c -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::c -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::c -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::c -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+
+effective(trait): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+
+effective(impl): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
+
+effective(fn): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
+
+effective(struct): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+
+effective(enum): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:

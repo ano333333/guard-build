@@ -1,0 +1,30 @@
+---
+source: guard-build/tests/snapshots.rs
+description: "inspect(tests/external_names/lib.rs) with variant externs and the extern crates log, other, serde, serde_json, tokio"
+---
+errors: 24
+  tests/external_names/lib.rs:107: crate::h -> ::std::println violates outgoing at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:108: crate::h -> ::std::fs::read violates outgoing at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:110: crate::h -> ::std::vec violates outgoing at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:113: crate::h::inner -> ::std::fs violates outgoing at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:115: crate::h::inner -> ::std::fs::read violates outgoing at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:116: crate::h::inner -> ::std::fs::write violates outgoing at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:15: crate::b -> ::other::Widget violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:15: crate::b -> ::other::helper violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:16: crate::b -> ::serde::Deserialize violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:20: crate::b -> ::other::Widget violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:21: crate::b -> ::other::helper violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:23: crate::b -> ::tokio::spawn violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:24: crate::b -> ::tokio::select violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:24: crate::b -> ::tokio::time::sleep violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:27: crate::b -> ::log::info violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:27: crate::b -> ::serde_json::to_string violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:33: crate::b -> ::serde_bytes violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:92: crate::f -> ::other::Option violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:92: crate::f -> ::other::format violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:94: crate::f -> ::other::Option violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:96: crate::f -> ::other::format violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:98: crate::f -> ::other::Option::make violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:98: crate::f -> ::tokio::spawn violates outgoing at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:99: crate::f -> ::other::Option::make violates outgoing at tests/external_names/lib.rs:2
+warnings: 0

@@ -1,0 +1,12 @@
+---
+source: guard-build/tests/snapshots.rs
+description: "inspect(tests/extern_filter/lib.rs) with variant externs and the extern crates dep, renamed, serde"
+---
+errors: 6
+  tests/extern_filter/lib.rs:10: crate::a -> ::serde::de::from violates outgoing at tests/extern_filter/lib.rs:2
+  tests/extern_filter/lib.rs:12: crate::a -> ::alloc::vec::Vec::new violates outgoing at tests/extern_filter/lib.rs:2
+  tests/extern_filter/lib.rs:31: crate::c -> ::unknown::thing violates outgoing at tests/extern_filter/lib.rs:2
+  tests/extern_filter/lib.rs:33: crate::c -> ::legacy_macro violates outgoing at tests/extern_filter/lib.rs:2
+  tests/extern_filter/lib.rs:7: crate::a -> ::renamed::Client violates outgoing at tests/extern_filter/lib.rs:2
+  tests/extern_filter/lib.rs:8: crate::a -> ::renamed::Client violates outgoing at tests/extern_filter/lib.rs:2
+warnings: 0

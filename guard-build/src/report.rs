@@ -9,6 +9,7 @@ pub(crate) fn report(
     extraction: Extraction,
     declared: Declared,
     evaluation: Evaluation,
+    warn_undeclared: bool,
 ) -> Analysis {
     let Declared {
         policies,
@@ -54,7 +55,7 @@ pub(crate) fn report(
             }
         }
     }
-    if !extraction.declared {
+    if warn_undeclared && !extraction.declared {
         warnings.push(format!(
             "no_declarations: {}: no active architecture! invocation in the crate",
             root.display()

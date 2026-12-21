@@ -7,7 +7,10 @@ use ra_ap_hir::{
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::make};
-use std::{collections::HashMap, path::Path};
+use std::{
+    collections::{BTreeSet, HashMap},
+    path::Path,
+};
 
 /// One reference from `source` to a definition in the local module `target`, or to the
 /// external path `item` when `target` is None. External paths have no kind.
@@ -56,7 +59,7 @@ fn is_architecture(call: &ast::MacroCall, imports: &external::Imports) -> bool {
         return true;
     }
     path.qualifier().is_none()
-        && imports.expand(
+        && imports.candidates(
             call.syntax(),
             &path.to_string(),
             false,
@@ -87,7 +90,39 @@ fn name(db: &RootDatabase, module: Module) -> String {
     result
 }
 
-pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
+/// Crates of the sysroot a crate may name without `--extern`. Only `core` is in the extern
+/// prelude under `#![no_std]`; `std` then needs `extern crate std`. The others need
+/// `extern crate` too, but a crate that compiles can only name them after one.
+const SYSROOT: &[&str] = &["core", "alloc", "proc_macro", "test"];
+
+/// The crates a compilation links: the given `--extern` names, the sysroot crates and
+/// every `extern crate` at the crate root (`extern crate rustc_driver;`).
+fn linked(
+    externs: &BTreeSet<String>,
+    prelude: Prelude,
+    root: Option<&SyntaxNode>,
+) -> BTreeSet<String> {
+    let mut crates = externs.clone();
+    crates.extend(SYSROOT.iter().map(|c| c.to_string()));
+    if !prelude.no_std {
+        crates.insert("std".into());
+    }
+    crates.extend(
+        root.into_iter()
+            .flat_map(SyntaxNode::children)
+            .filter_map(ast::ExternCrate::cast)
+            .filter_map(|e| e.name_ref())
+            .map(|n| n.to_string().trim_start_matches("r#").to_owned())
+            .filter(|n| n != "self"),
+    );
+    crates
+}
+
+pub(crate) fn extract(
+    root: &Path,
+    cfg: &CfgOptions,
+    externs: Option<&BTreeSet<String>>,
+) -> Extraction {
     let (db, files) = db::load(root, cfg);
     let sem = Semantics::new(&db);
     let mut declarations = vec![];
@@ -97,12 +132,16 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
     let krate = Crate::all(&db)[0];
     let modules = krate.modules(&db);
     let names = modules.iter().map(|m| name(&db, *m)).collect::<Vec<_>>();
+    let root_syntax = krate
+        .root_module(&db)
+        .as_source_file_id(&db)
+        .map(|file| sem.parse(file).syntax().clone());
     let prelude = Prelude {
-        no_std: krate
-            .root_module(&db)
-            .as_source_file_id(&db)
-            .is_some_and(|file| config::no_std(sem.parse(file).syntax(), cfg)),
+        no_std: root_syntax
+            .as_ref()
+            .is_some_and(|root| config::no_std(root, cfg)),
     };
+    let crates = externs.map(|externs| linked(externs, prelude, root_syntax.as_ref()));
     for &module in &modules {
         let Some(file) = module.as_source_file_id(&db) else {
             continue;
@@ -129,7 +168,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
             )
         };
         let nodes = config::active(source.syntax(), cfg);
-        let mut imports = external::Imports::new(prelude);
+        let mut imports = external::Imports::new(prelude, crates.clone());
         for tree in nodes.iter().cloned().filter_map(ast::UseTree::cast) {
             imports.record(tree)
         }

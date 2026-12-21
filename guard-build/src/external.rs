@@ -3,7 +3,7 @@ use ra_ap_syntax::{
     AstNode, SyntaxNode,
     ast::{self, HasName},
 };
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 fn segments(path: &ast::Path) -> Vec<String> {
     path.segments()
@@ -46,11 +46,14 @@ pub struct Imports {
     aliases: HashMap<SyntaxNode, HashMap<String, String>>,
     globs: HashMap<SyntaxNode, Vec<String>>,
     prelude: Prelude,
+    /// The crates the compilation links, when the caller knows them.
+    crates: Option<BTreeSet<String>>,
 }
 impl Imports {
-    pub fn new(prelude: Prelude) -> Self {
+    pub fn new(prelude: Prelude, crates: Option<BTreeSet<String>>) -> Self {
         Self {
             prelude,
+            crates,
             ..Self::default()
         }
     }
@@ -128,12 +131,43 @@ impl Imports {
         )
     }
 
+    /// The external paths an unresolved path may stand for, as [`Imports::candidates`]
+    /// finds them. When the linked crates are known, a candidate `::first::...` remains
+    /// only if `first` is one of them, if the path was written absolute (`::name`, an
+    /// explicit attempt to name a crate) or if it is the `::name` of a bare macro or
+    /// attribute name, which `#[macro_use]` can provide without any crate root.
+    pub fn expand(
+        &self,
+        node: &SyntaxNode,
+        path: &str,
+        absolute: bool,
+        in_use: bool,
+        single: Single,
+        local: &dyn Fn(&str) -> bool,
+    ) -> Vec<String> {
+        let mut candidates = self.candidates(node, path, absolute, in_use, single, local);
+        if let Some(crates) = &self.crates
+            && !absolute
+        {
+            let bare = (!in_use && matches!(single, Single::Root) && !path.contains("::"))
+                .then(|| format!("::{path}"));
+            candidates.retain(|candidate| {
+                let Some(rooted) = candidate.strip_prefix("::") else {
+                    return true;
+                };
+                let first = rooted.split("::").next().unwrap_or_default();
+                crates.contains(first) || bare.as_deref() == Some(candidate)
+            });
+        }
+        candidates
+    }
+
     /// The external paths an unresolved path may stand for, in this order: an import
     /// alias of its first segment; nothing when that segment is a primitive type or names
     /// something in the crate (a generic parameter, a local item, macro or binding); the
     /// std path of a prelude name or of a bare std macro name, with glob candidates;
     /// otherwise glob candidates and `::path`.
-    pub fn expand(
+    pub fn candidates(
         &self,
         node: &SyntaxNode,
         path: &str,

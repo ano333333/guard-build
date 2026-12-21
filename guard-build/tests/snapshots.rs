@@ -1,5 +1,5 @@
-//! Characterization snapshots: every fixture directory under `tests/` (plus the cfg
-//! variants in `common::VARIANTS`) is run through `inspect` and dumped twice:
+//! Characterization snapshots: every fixture directory under `tests/` (plus the cfg and
+//! extern-set variants in `common::VARIANTS`) is run through `inspect` and dumped twice:
 //! `<case>.structured` for decisions and `<case>.messages` for error and warning text.
 //!
 //! Review changes with `cargo insta review` or regenerate with
@@ -32,15 +32,15 @@ fn fixtures_match_snapshots() {
     let mut failed = vec![];
     for (case, (structured, messages)) in cases.iter().zip(dumps) {
         let mut settings = insta::Settings::clone_current();
-        settings.set_description(format!(
-            "inspect({}) with {}",
-            relative(&case.root),
-            case.name
-                .split_once('@')
-                .map_or("the default cfg".to_owned(), |(_, v)| format!(
-                    "cfg variant {v}"
-                ))
-        ));
+        let variant = match (case.name.split_once('@'), &case.options.externs) {
+            (None, _) => "the default cfg".to_owned(),
+            (Some((_, v)), None) => format!("cfg variant {v}"),
+            (Some((_, v)), Some(externs)) => format!(
+                "variant {v} and the extern crates {}",
+                externs.iter().cloned().collect::<Vec<_>>().join(", ")
+            ),
+        };
+        settings.set_description(format!("inspect({}) with {variant}", relative(&case.root)));
         settings.set_omit_expression(true);
         settings.set_prepend_module_to_snapshot(true);
         for (kind, text) in [("structured", structured), ("messages", messages)] {

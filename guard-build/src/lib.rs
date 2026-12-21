@@ -19,7 +19,10 @@ mod specificity;
 pub use effective::{EffectivePair, Facet, OTHER_CRATES, Status};
 pub use model::{Action, Direction, Domain, Kind, Operation, Target};
 use policy::Policy;
-use std::{collections::HashMap, path::Path};
+use std::{
+    collections::{BTreeSet, HashMap},
+    path::Path,
+};
 
 /// Call from build.rs, once for each crate root.
 pub fn check(root: impl AsRef<Path>) {
@@ -193,9 +196,39 @@ pub struct Analysis {
     layers: Layers,
 }
 
+/// What a caller knows about the compilation beyond the crate root and its cfg, for
+/// [`inspect_with`]. The default reproduces [`inspect`].
+#[derive(Clone, Debug)]
+pub struct Options {
+    /// The crates the compilation links, as paths name them: the `--extern` names of the
+    /// rustc invocation, renames applied. The sysroot crates (`std` unless `#![no_std]`,
+    /// `core`, `alloc`, `proc_macro`, `test`) and the root's `extern crate` items are
+    /// added. When given, an unresolved path is an external reference only if it is
+    /// rooted at one of these crates, written absolute (`::name::...`), or a bare macro or
+    /// attribute name (`::name`, as `#[macro_use]` provides). None keeps the guessing of
+    /// [`inspect`], where any unresolved crate-qualified path is external.
+    pub externs: Option<BTreeSet<String>>,
+    /// Warn with `no_declarations` when the crate has no active `architecture!`.
+    pub warn_undeclared: bool,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            externs: None,
+            warn_undeclared: true,
+        }
+    }
+}
+
 /// Analyze one crate and keep rules, references and decisions.
 pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
-    let extraction = extract::extract(root, cfg);
+    inspect_with(root, cfg, &Options::default())
+}
+
+/// Like [`inspect`], with what the caller knows about the compilation.
+pub fn inspect_with(root: &Path, cfg: &CfgOptions, options: &Options) -> Analysis {
+    let extraction = extract::extract(root, cfg, options.externs.as_ref());
     let mut declared = declare::declare(
         &extraction.declarations,
         &extraction.modules,
@@ -210,7 +243,13 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
         &extraction.qualifiers,
         errors,
     );
-    report::report(root, extraction, declared, evaluation)
+    report::report(
+        root,
+        extraction,
+        declared,
+        evaluation,
+        options.warn_undeclared,
+    )
 }
 
 type Policies = HashMap<String, Vec<(Policy, String)>>;

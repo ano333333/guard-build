@@ -6,8 +6,8 @@
 #![allow(dead_code)]
 
 use import_guard_build::{
-    Analysis, CfgOptions, Direction, EffectivePair, Facet, Kind, Operation, RuleInfo, Verdict,
-    cargo_cfg, inspect,
+    Analysis, CfgOptions, Direction, EffectivePair, Facet, Kind, Operation, Options, RuleInfo,
+    Verdict, cargo_cfg, inspect_with,
 };
 use std::{
     collections::{BTreeSet, HashMap},
@@ -16,18 +16,25 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Fixture directory, variant name and the `CARGO_CFG_*` variables of the variant.
+/// Fixture directory, variant name, the `CARGO_CFG_*` variables of the variant and the
+/// extern crate names of [`Options::externs`], if the variant knows them.
 pub type Variant = (
     &'static str,
     &'static str,
     &'static [(&'static str, &'static str)],
+    Option<&'static [&'static str]>,
 );
 
-/// Extra configurations, the one table of cfg-dependent cases. Every fixture also runs
-/// once with the default (empty) configuration.
+/// Extra configurations, the one table of cfg- and extern-dependent cases. Every fixture
+/// also runs once with the default (empty) configuration and no extern set.
 pub const VARIANTS: &[Variant] = &[
-    ("cycles", "cycle", &[("CARGO_CFG_FEATURE", "cycle")]),
-    ("defaults", "conflict", &[("CARGO_CFG_FEATURE", "conflict")]),
+    ("cycles", "cycle", &[("CARGO_CFG_FEATURE", "cycle")], None),
+    (
+        "defaults",
+        "conflict",
+        &[("CARGO_CFG_FEATURE", "conflict")],
+        None,
+    ),
     (
         "extended",
         "native",
@@ -36,23 +43,64 @@ pub const VARIANTS: &[Variant] = &[
             ("CARGO_CFG_FEATURE", "a,native"),
             ("CARGO_CFG_TARGET_OS", "linux"),
         ],
+        None,
     ),
-    ("external_names", "core", &[("CARGO_CFG_FEATURE", "core")]),
-    ("forbid", "lint", &[("CARGO_CFG_FEATURE", "lint")]),
-    ("forbid", "conflict", &[("CARGO_CFG_FEATURE", "conflict")]),
+    (
+        "extern_filter",
+        "externs",
+        &[],
+        Some(&["dep", "renamed", "serde"]),
+    ),
+    (
+        "extern_filter",
+        "no_std_externs",
+        &[("CARGO_CFG_FEATURE", "core")],
+        Some(&["dep", "renamed", "serde"]),
+    ),
+    (
+        "external_names",
+        "core",
+        &[("CARGO_CFG_FEATURE", "core")],
+        None,
+    ),
+    (
+        "external_names",
+        "externs",
+        &[],
+        Some(&["other", "serde", "serde_json", "tokio", "log"]),
+    ),
+    ("forbid", "lint", &[("CARGO_CFG_FEATURE", "lint")], None),
+    (
+        "forbid",
+        "conflict",
+        &[("CARGO_CFG_FEATURE", "conflict")],
+        None,
+    ),
     (
         "forbid_exact",
         "conflict",
         &[("CARGO_CFG_FEATURE", "conflict")],
+        None,
     ),
-    ("healthy", "strict", &[("CARGO_CFG_FEATURE", "strict")]),
-    ("lints", "extra", &[("CARGO_CFG_FEATURE", "extra")]),
+    (
+        "healthy",
+        "strict",
+        &[("CARGO_CFG_FEATURE", "strict")],
+        None,
+    ),
+    ("lints", "extra", &[("CARGO_CFG_FEATURE", "extra")], None),
     (
         "transitive",
         "direct_secret",
         &[("CARGO_CFG_FEATURE", "direct,secret")],
+        None,
     ),
-    ("undeclared", "rules", &[("CARGO_CFG_FEATURE", "rules")]),
+    (
+        "undeclared",
+        "rules",
+        &[("CARGO_CFG_FEATURE", "rules")],
+        None,
+    ),
 ];
 
 pub struct Case {
@@ -61,11 +109,12 @@ pub struct Case {
     /// Crate root relative to the package directory, as the existing tests pass it.
     pub root: PathBuf,
     pub cfg: CfgOptions,
+    pub options: Options,
 }
 
 impl Case {
     pub fn inspect(&self) -> Analysis {
-        inspect(&self.root, &self.cfg)
+        inspect_with(&self.root, &self.cfg, &self.options)
     }
 }
 
@@ -87,7 +136,7 @@ pub fn fixtures() -> Vec<String> {
 
 pub fn cases() -> Vec<Case> {
     let fixtures = fixtures();
-    for (fixture, _, _) in VARIANTS {
+    for (fixture, _, _, _) in VARIANTS {
         assert!(
             fixtures.iter().any(|f| f == fixture),
             "VARIANTS names missing fixture {fixture}"
@@ -100,12 +149,17 @@ pub fn cases() -> Vec<Case> {
             name: fixture.clone(),
             root: root.clone(),
             cfg: CfgOptions::default(),
+            options: Options::default(),
         });
-        for (_, variant, env) in VARIANTS.iter().filter(|v| v.0 == fixture) {
+        for (_, variant, env, externs) in VARIANTS.iter().filter(|v| v.0 == fixture) {
             cases.push(Case {
                 name: format!("{fixture}@{variant}"),
                 root: root.clone(),
                 cfg: cargo_cfg(env.iter().map(|(k, v)| (k.to_string(), v.to_string()))),
+                options: Options {
+                    externs: externs.map(|names| names.iter().map(|n| n.to_string()).collect()),
+                    ..Options::default()
+                },
             });
         }
     }
