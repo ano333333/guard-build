@@ -1,11 +1,12 @@
 //! Paths written in token trees and serde strings have no ordinary HIR path node.
+use crate::external::Single;
 use crate::path::{innermost, parent};
 use proc_macro2::{TokenStream, TokenTree};
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use syn::{Meta, Token, parse::Parser, punctuated::Punctuated, visit::Visit};
 
-#[derive(Default)]
-struct Paths(Vec<String>);
+/// Paths with how an unimported single-segment name in them is treated.
+struct Paths(Vec<(String, Single)>, Single);
 
 impl<'ast> Visit<'ast> for Paths {
     fn visit_path(&mut self, path: &'ast syn::Path) {
@@ -20,12 +21,12 @@ impl<'ast> Visit<'ast> for Paths {
             .map(|s| s.ident.to_string())
             .collect::<Vec<_>>()
             .join("::");
-        self.0.push(format!("{prefix}{name}"));
+        self.0.push((format!("{prefix}{name}"), self.1));
         syn::visit::visit_path(self, path);
     }
 }
 
-fn serde_paths(attr: ast::Attr) -> Vec<String> {
+fn serde_paths(attr: ast::Attr) -> Vec<(String, Single)> {
     let Some((_, tokens)) = attr.as_simple_call() else {
         return vec![];
     };
@@ -35,7 +36,7 @@ fn serde_paths(attr: ast::Attr) -> Vec<String> {
     else {
         return vec![];
     };
-    let mut paths = Paths::default();
+    let mut paths = Paths(vec![], Single::Glob);
     for arg in args {
         let Meta::NameValue(pair) = arg else { continue };
         let syn::Expr::Lit(expr) = pair.value else {
@@ -44,7 +45,15 @@ fn serde_paths(attr: ast::Attr) -> Vec<String> {
         let syn::Lit::Str(value) = expr.lit else {
             continue;
         };
-        match pair.path.get_ident().map(ToString::to_string).as_deref() {
+        let key = pair.path.get_ident().map(ToString::to_string);
+        // `with = "serde_bytes"` names a module, which may be a crate; the others name
+        // functions and types.
+        paths.1 = if key.as_deref() == Some("with") {
+            Single::Root
+        } else {
+            Single::Glob
+        };
+        match key.as_deref() {
             Some(
                 "with"
                 | "serialize_with"
@@ -69,7 +78,9 @@ fn serde_paths(attr: ast::Attr) -> Vec<String> {
 }
 
 // Token scanning also works for non-expression grammars such as tokio::select!.
-fn scan(tokens: TokenStream, out: &mut Vec<String>) {
+// A name after `.` is a method or field, and a bare `name(` call is treated like an
+// ordinary expression name, while `name!` is a macro name.
+fn scan(tokens: TokenStream, out: &mut Vec<(String, Single)>) {
     let tokens: Vec<_> = tokens.into_iter().collect();
     let punct = |i, ch| matches!(tokens.get(i),Some(TokenTree::Punct(p)) if p.as_char()==ch);
     let mut i = 0;
@@ -85,6 +96,8 @@ fn scan(tokens: TokenStream, out: &mut Vec<String>) {
             i += 1;
             continue;
         };
+        // `x.f()` and `x.0.f` but not the range `..f()`.
+        let member = !absolute && i >= 1 && punct(i - 1, '.') && !(i >= 2 && punct(i - 2, '.'));
         let mut path = if absolute {
             format!("::{id}")
         } else {
@@ -99,16 +112,19 @@ fn scan(tokens: TokenStream, out: &mut Vec<String>) {
             path.push_str(&next.to_string());
             i += 3;
         }
-        if path.contains("::")
-            || punct(i, '!')
-            || matches!(tokens.get(i),Some(TokenTree::Group(g)) if g.delimiter()==proc_macro2::Delimiter::Parenthesis)
+        if member {
+            continue;
+        }
+        if path.contains("::") || punct(i, '!') {
+            out.push((path, Single::Root))
+        } else if matches!(tokens.get(i),Some(TokenTree::Group(g)) if g.delimiter()==proc_macro2::Delimiter::Parenthesis)
         {
-            out.push(path)
+            out.push((path, Single::Glob))
         }
     }
 }
 
-pub fn paths(node: &SyntaxNode) -> Vec<String> {
+pub fn paths(node: &SyntaxNode) -> Vec<(String, Single)> {
     if let Some(attr) = ast::Attr::cast(node.clone()) {
         return serde_paths(attr);
     }

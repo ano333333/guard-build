@@ -2,14 +2,11 @@
 source: guard-build/tests/snapshots.rs
 description: inspect(tests/lints/lib.rs) with cfg variant extra
 ---
-errors: 9
-  tests/lints/lib.rs:25: crate::domain -> ::deny violates outgoing at tests/lints/lib.rs:10
+errors: 6
   tests/lints/lib.rs:25: crate::domain -> ::import_guard::other violates outgoing at tests/lints/lib.rs:10
   tests/lints/lib.rs:25: crate::domain -> crate::nowhere violates outgoing at tests/lints/lib.rs:10
-  tests/lints/lib.rs:29: crate::ui -> ::deny violates outgoing at tests/lints/lib.rs:2
   tests/lints/lib.rs:29: crate::ui -> ::guard violates outgoing at tests/lints/lib.rs:2
   tests/lints/lib.rs:35: crate::app -> ::foreign::architecture violates outgoing at tests/lints/lib.rs:2
-  tests/lints/lib.rs:36: crate::app -> ::deny violates outgoing at tests/lints/lib.rs:2
   tests/lints/lib.rs:36: crate::app -> ::foreign::architecture violates outgoing at tests/lints/lib.rs:2
   tests/lints/lib.rs:9: crate::domain -> ::import_guard::other violates outgoing at tests/lints/lib.rs:10
 warnings: 12

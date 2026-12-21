@@ -52,8 +52,13 @@ fn is_architecture(call: &ast::MacroCall, imports: &external::Imports) -> bool {
         return true;
     }
     path.qualifier().is_none()
-        && imports.expand(call.syntax(), &path.to_string(), false, true, false)
-            == ["::import_guard::architecture"]
+        && imports.expand(
+            call.syntax(),
+            &path.to_string(),
+            false,
+            true,
+            external::Single::Root,
+        ) == ["::import_guard::architecture"]
 }
 
 fn name(db: &RootDatabase, module: Module) -> String {
@@ -129,7 +134,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                 });
                 continue;
             }
-            for raw in embedded::paths(&node) {
+            for (raw, single) in embedded::paths(&node) {
                 let Some(scope) = sem.scope(&node) else {
                     continue;
                 };
@@ -140,7 +145,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                     raw.trim_start_matches("::"),
                     path::is_external(&raw),
                     false,
-                    false,
+                    single,
                 ) {
                     let (target, item) = if path::is_external(&item) {
                         (None, item)

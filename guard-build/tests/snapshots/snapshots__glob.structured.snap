@@ -47,11 +47,7 @@ rules: 7
     op=deny directions=[outgoing] targets=[::println] domains=[] default_action=-
     decisions=1 violations=1 matched=true
 
-references: 14
-  tests/glob/lib.rs:11 crate::ui -> ::Unknown target=<external> kind=-
-    outgoing: unconstrained
-  tests/glob/lib.rs:12 crate::ui -> ::Ready target=<external> kind=-
-    outgoing: unconstrained
+references: 12
   tests/glob/lib.rs:15 crate::ui::widget -> ::dbg target=<external> kind=-
     outgoing: unconstrained
   tests/glob/lib.rs:15 crate::ui::widget -> ::println target=<external> kind=- VIOLATES
@@ -85,16 +81,12 @@ references: 14
 
 path violations: 0
 
-external groups: 5
-  ::Ready => ::Ready
-  ::Unknown => ::Unknown
+external groups: 3
   ::dbg => ::dbg
   ::image::Decoder => ::image
   ::println => ::println
 
-effective(all kinds): 84
-  crate -> ::Ready (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate -> ::Unknown (external): unconstrained items=3 out=unconstrained in=unconstrained
+effective(all kinds): 70
   crate -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -105,8 +97,6 @@ effective(all kinds): 84
   crate -> crate::ui::page::focus_state: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui -> ::Ready (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::ui -> ::Unknown (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -117,8 +107,6 @@ effective(all kinds): 84
   crate::ui -> crate::ui::page::focus_state: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::ui -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui::other -> ::Ready (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::ui::other -> ::Unknown (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui::other -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui::other -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::other -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -129,8 +117,6 @@ effective(all kinds): 84
   crate::ui::other -> crate::ui::page::focus_state: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::other -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::ui::other -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui::page -> ::Ready (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::ui::page -> ::Unknown (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui::page -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui::page -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::page -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -141,8 +127,6 @@ effective(all kinds): 84
   crate::ui::page -> crate::ui::page::focus_state: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::page -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::ui::page -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui::page::focus_state -> ::Ready (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::ui::page::focus_state -> ::Unknown (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui::page::focus_state -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui::page::focus_state -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::page::focus_state -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -153,8 +137,6 @@ effective(all kinds): 84
   crate::ui::page::focus_state -> crate::ui::page: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::page::focus_state -> crate::ui::page::widget: mixed items=5 out=mixed [#3] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::ui::page::focus_state -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui::page::widget -> ::Ready (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::ui::page::widget -> ::Unknown (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui::page::widget -> ::dbg (external): denied items=3 out=denied [#4] in=unconstrained
   crate::ui::page::widget -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::page::widget -> ::println (external): denied items=3 out=denied [#5] in=unconstrained
@@ -165,8 +147,6 @@ effective(all kinds): 84
   crate::ui::page::widget -> crate::ui::page: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::page::widget -> crate::ui::page::focus_state: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::page::widget -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui::widget -> ::Ready (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::ui::widget -> ::Unknown (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui::widget -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui::widget -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::widget -> ::println (external): denied items=3 out=denied [#6] in=unconstrained

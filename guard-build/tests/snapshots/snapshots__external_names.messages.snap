@@ -1,0 +1,27 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/external_names/lib.rs) with the default cfg
+---
+errors: 21
+  tests/external_names/lib.rs:14: crate::b -> ::other::Widget violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:14: crate::b -> ::other::helper violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:15: crate::b -> ::serde::Deserialize violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:19: crate::b -> ::other::Widget violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:20: crate::b -> ::assert violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:20: crate::b -> ::matches violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:20: crate::b -> ::other::helper violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:21: crate::b -> ::dbg violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:22: crate::b -> ::tokio::spawn violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:23: crate::b -> ::tokio::select violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:23: crate::b -> ::tokio::time::sleep violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:24: crate::b -> ::println violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:25: crate::b -> ::assert violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:26: crate::b -> ::log::info violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:26: crate::b -> ::serde_json::to_string violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:32: crate::b -> ::serde_bytes violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:40: crate::c -> ::assert violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:42: crate::c -> ::fs::metadata violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:5: crate::a -> ::vec violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:6: crate::a -> ::assert violates outgoing at tests/external_names/lib.rs:1
+  tests/external_names/lib.rs:7: crate::a -> ::format violates outgoing at tests/external_names/lib.rs:1
+warnings: 0

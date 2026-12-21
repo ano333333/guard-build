@@ -19,14 +19,12 @@ rules: 1
     op=deny directions=[outgoing] targets=[::std::fs, ::println, crate::stores] domains=[] default_action=-
     decisions=9 violations=9 matched=true
 
-references: 17
+references: 15
   tests/embedded/lib.rs:6 crate::entities -> ::format target=<external> kind=-
     outgoing: unconstrained
   tests/embedded/lib.rs:6 crate::entities -> ::std::fs::metadata target=<external> kind=- VIOLATES
     outgoing: denied #0
   tests/embedded/lib.rs:7 crate::entities -> ::assert target=<external> kind=-
-    outgoing: unconstrained
-  tests/embedded/lib.rs:7 crate::entities -> ::is_ok target=<external> kind=-
     outgoing: unconstrained
   tests/embedded/lib.rs:7 crate::entities -> ::std::fs::read target=<external> kind=- VIOLATES
     outgoing: denied #0
@@ -48,8 +46,6 @@ references: 17
     outgoing: denied #0
   tests/embedded/lib.rs:12 crate::entities -> ::format target=<external> kind=-
     outgoing: unconstrained
-  tests/embedded/lib.rs:14 crate::entities -> ::Vec target=<external> kind=-
-    outgoing: unconstrained
   tests/embedded/lib.rs:14 crate::entities -> crate::stores::T target=crate::stores kind=struct VIOLATES
     outgoing: denied #0
     incoming: unconstrained
@@ -61,46 +57,38 @@ references: 17
 
 path violations: 0
 
-external groups: 10
-  ::Vec => ::Vec
+external groups: 8
   ::assert => ::assert
   ::format => ::format
   ::fs::metadata => ::fs
-  ::is_ok => ::is_ok
   ::println => ::println
   ::std => ::std
   ::std::fs::metadata => ::std::fs
   ::std::fs::read => ::std::fs
   ::tokio::select => ::tokio
 
-effective(all kinds): 33
-  crate -> ::Vec (external): unconstrained items=3 out=unconstrained in=unconstrained
+effective(all kinds): 27
   crate -> ::assert (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::format (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate -> ::is_ok (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::std::fs (external): unconstrained items=4 out=unconstrained in=unconstrained
   crate -> ::tokio (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> crate::entities: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
   crate -> crate::stores: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::entities -> ::Vec (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::entities -> ::assert (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::entities -> ::format (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::entities -> ::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::entities -> ::is_ok (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::entities -> ::println (external): denied items=3 out=denied [#0] in=unconstrained
   crate::entities -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::entities -> ::std::fs (external): denied items=4 out=denied [#0] in=unconstrained
   crate::entities -> ::tokio (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::entities -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::entities -> crate::stores: denied items=3 out=denied [#0] in=unconstrained fn=unconstrained struct=unconstrained
-  crate::stores -> ::Vec (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::stores -> ::assert (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::stores -> ::format (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::stores -> ::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::stores -> ::is_ok (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::stores -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::stores -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::stores -> ::std::fs (external): unconstrained items=4 out=unconstrained in=unconstrained

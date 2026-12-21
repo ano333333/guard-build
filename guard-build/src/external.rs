@@ -28,6 +28,17 @@ fn import(tree: &ast::UseTree) -> Vec<String> {
     parts
 }
 
+/// What an unimported, non-absolute single-segment name may stand for.
+#[derive(Clone, Copy)]
+pub enum Single {
+    /// A macro or attribute name: also the crate-root item `::name`.
+    Root,
+    /// A type, pattern or call: only a candidate from a glob import.
+    Glob,
+    /// An ordinary expression name: nothing.
+    Nothing,
+}
+
 // Keep block and inline module imports local, independent of declaration order.
 #[derive(Default)]
 pub struct Imports {
@@ -89,18 +100,21 @@ impl Imports {
     pub fn resolve(&self, path: &ast::Path) -> Vec<String> {
         let tree = path.syntax().parent().and_then(ast::UseTree::cast);
         let parts = tree.as_ref().map(import).unwrap_or_else(|| segments(path));
-        let bare = path
-            .syntax()
-            .parent()
-            .and_then(ast::PathExpr::cast)
-            .is_some();
+        let parent = path.syntax().parent();
+        let single = match parent.as_ref().map(|p| p.kind()) {
+            Some(kind) if ast::MacroCall::can_cast(kind) || ast::Meta::can_cast(kind) => {
+                Single::Root
+            }
+            Some(kind) if ast::PathExpr::can_cast(kind) => Single::Nothing,
+            _ => Single::Glob,
+        };
         let absolute = path.to_string().starts_with("::");
         self.expand(
             path.syntax(),
             &parts.join("::"),
             absolute,
             tree.is_some(),
-            bare,
+            single,
         )
     }
 
@@ -110,7 +124,7 @@ impl Imports {
         path: &str,
         absolute: bool,
         in_use: bool,
-        bare: bool,
+        single: Single,
     ) -> Vec<String> {
         let first = path.split("::").next().unwrap_or_default();
         if matches!(first, "" | "Self") {
@@ -139,8 +153,14 @@ impl Imports {
                 }
             }
         }
-        if bare && !absolute && !path.contains("::") {
-            return vec![];
+        // Only a macro name, an import or a crate-qualified path names an external root
+        // item; an unimported bare type or call is local, prelude or generated.
+        if !absolute && !in_use && !path.contains("::") {
+            match single {
+                Single::Root => {}
+                Single::Glob => return candidates,
+                Single::Nothing => return vec![],
+            }
         }
         candidates.push(format!("::{path}"));
         candidates

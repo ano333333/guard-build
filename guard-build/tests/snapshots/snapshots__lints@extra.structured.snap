@@ -3,7 +3,7 @@ source: guard-build/tests/snapshots.rs
 description: inspect(tests/lints/lib.rs) with cfg variant extra
 ---
 valid: true
-errors: 9, warnings: 12
+errors: 6, warnings: 12
 
 modules: 7
   crate
@@ -33,7 +33,7 @@ rules: 18
     decisions=0 violations=0 matched=false
   #2 crate outgoing allow_only(::std) @ tests/lints/lib.rs:2 in crate
     op=allow_only directions=[outgoing] targets=[::std] domains=[external] default_action=deny
-    decisions=5 violations=5 matched=true
+    decisions=3 violations=3 matched=true
   #3 crate outgoing default(external, deny) @ tests/lints/lib.rs:2 in crate
     op=default(deny) directions=[outgoing] targets=[] domains=[external] default_action=deny
     decisions=0 violations=0 matched=false
@@ -63,7 +63,7 @@ rules: 18
     decisions=0 violations=0 matched=false
   #12 crate::domain outgoing allow_only(crate::ui, ::std) @ tests/lints/lib.rs:10 in crate::domain
     op=allow_only directions=[outgoing] targets=[crate::ui, ::std] domains=[local, external] default_action=deny
-    decisions=4 violations=4 matched=true
+    decisions=3 violations=3 matched=true
   #13 crate::domain outgoing deny(crate::domain::inner, ::std::env) @ tests/lints/lib.rs:10 in crate::domain
     op=deny directions=[outgoing] targets=[crate::domain::inner, ::std::env] domains=[] default_action=-
     decisions=0 violations=0 matched=false
@@ -80,26 +80,20 @@ rules: 18
     op=acyclic directions=[] targets=[] domains=[] default_action=-
     decisions=0 violations=0 matched=false
 
-references: 11
+references: 8
   tests/lints/lib.rs:9 crate::domain -> ::import_guard::other target=<external> kind=- VIOLATES
-    outgoing: denied #12
-  tests/lints/lib.rs:25 crate::domain -> ::deny target=<external> kind=- VIOLATES
     outgoing: denied #12
   tests/lints/lib.rs:25 crate::domain -> ::import_guard::other target=<external> kind=- VIOLATES
     outgoing: denied #12
   tests/lints/lib.rs:25 crate::domain -> crate::nowhere target=crate kind=- VIOLATES
     outgoing: denied #12
     incoming: unconstrained
-  tests/lints/lib.rs:29 crate::ui -> ::deny target=<external> kind=- VIOLATES
-    outgoing: denied #2
   tests/lints/lib.rs:29 crate::ui -> ::guard target=<external> kind=- VIOLATES
     outgoing: denied #2
   tests/lints/lib.rs:29 crate::ui -> crate::elsewhere target=crate kind=-
     outgoing: unconstrained
     incoming: unconstrained
   tests/lints/lib.rs:35 crate::app -> ::foreign::architecture target=<external> kind=- VIOLATES
-    outgoing: denied #2
-  tests/lints/lib.rs:36 crate::app -> ::deny target=<external> kind=- VIOLATES
     outgoing: denied #2
   tests/lints/lib.rs:36 crate::app -> ::foreign::architecture target=<external> kind=- VIOLATES
     outgoing: denied #2
@@ -109,15 +103,13 @@ references: 11
 
 path violations: 0
 
-external groups: 4
-  ::deny => ::deny
+external groups: 3
   ::foreign::architecture => ::foreign
   ::guard => ::guard
   ::import_guard::other => ::import_guard
 
-effective(all kinds): 98
+effective(all kinds): 91
   crate -> ::* (external): denied items=2 out=denied [#2] in=unconstrained
-  crate -> ::deny (external): denied items=3 out=denied [#2] in=unconstrained
   crate -> ::foreign (external): denied items=3 out=denied [#2] in=unconstrained
   crate -> ::guard (external): denied items=3 out=denied [#2] in=unconstrained
   crate -> ::import_guard (external): denied items=3 out=denied [#2] in=unconstrained
@@ -131,7 +123,6 @@ effective(all kinds): 98
   crate -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::ui::leaf: unconstrained items=1 out=unconstrained in=unconstrained
   crate::app -> ::* (external): denied items=2 out=denied [#2] in=unconstrained
-  crate::app -> ::deny (external): denied items=3 out=denied [#2] in=unconstrained
   crate::app -> ::foreign (external): denied items=3 out=denied [#2] in=unconstrained
   crate::app -> ::guard (external): denied items=3 out=denied [#2] in=unconstrained
   crate::app -> ::import_guard (external): denied items=3 out=denied [#2] in=unconstrained
@@ -145,7 +136,6 @@ effective(all kinds): 98
   crate::app -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
   crate::app -> crate::ui::leaf: unconstrained items=1 out=unconstrained in=unconstrained
   crate::domain -> ::* (external): denied items=2 out=denied [#12] in=unconstrained
-  crate::domain -> ::deny (external): denied items=3 out=denied [#12] in=unconstrained
   crate::domain -> ::foreign (external): denied items=3 out=denied [#12] in=unconstrained
   crate::domain -> ::guard (external): denied items=3 out=denied [#12] in=unconstrained
   crate::domain -> ::import_guard (external): denied items=3 out=denied [#12] in=unconstrained
@@ -159,7 +149,6 @@ effective(all kinds): 98
   crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained
   crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained
   crate::domain::inner -> ::* (external): denied items=2 out=denied [#12] in=unconstrained
-  crate::domain::inner -> ::deny (external): denied items=3 out=denied [#12] in=unconstrained
   crate::domain::inner -> ::foreign (external): denied items=3 out=denied [#12] in=unconstrained
   crate::domain::inner -> ::guard (external): denied items=3 out=denied [#12] in=unconstrained
   crate::domain::inner -> ::import_guard (external): denied items=3 out=denied [#12] in=unconstrained
@@ -173,7 +162,6 @@ effective(all kinds): 98
   crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained
   crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained
   crate::extra -> ::* (external): denied items=2 out=denied [#2] in=unconstrained
-  crate::extra -> ::deny (external): denied items=3 out=denied [#2] in=unconstrained
   crate::extra -> ::foreign (external): denied items=3 out=denied [#2] in=unconstrained
   crate::extra -> ::guard (external): denied items=3 out=denied [#2] in=unconstrained
   crate::extra -> ::import_guard (external): denied items=3 out=denied [#2] in=unconstrained
@@ -187,7 +175,6 @@ effective(all kinds): 98
   crate::extra -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
   crate::extra -> crate::ui::leaf: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> ::* (external): denied items=2 out=denied [#2] in=unconstrained
-  crate::ui -> ::deny (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui -> ::foreign (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui -> ::guard (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui -> ::import_guard (external): denied items=3 out=denied [#2] in=unconstrained
@@ -201,7 +188,6 @@ effective(all kinds): 98
   crate::ui -> crate::extra: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::ui::leaf: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::leaf -> ::* (external): denied items=2 out=denied [#2] in=unconstrained
-  crate::ui::leaf -> ::deny (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::leaf -> ::foreign (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::leaf -> ::guard (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::leaf -> ::import_guard (external): denied items=3 out=denied [#2] in=unconstrained
