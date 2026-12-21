@@ -1,12 +1,28 @@
 //! Compile the declared policies into layers and decide every extracted reference.
 //!
-//! Deciding records usage on the rules themselves, so the order and set of `verdict`
-//! calls is part of the observable result.
+//! Deciding is pure: each check returns its verdict with the ids of the rules that
+//! matched, and [`Evaluation::matched`] collects them for the report. A rule counts as
+//! matched here only when the declarations are valid and one of these happens:
+//!
+//! - a direct check of an extracted reference (outgoing and incoming of each edge,
+//!   incoming(kind) of each edge and qualifier) walks the layers from the owner up to,
+//!   but not into, the referenced subtree, and
+//!   - a forbid target of any visited layer matches the path, even above the nearest
+//!     matching forbid or a layer that already decided, or
+//!   - an allow, allow_only or deny target of a visited layer matches the path, in every
+//!     layer up to and including the first one that decides (by explicit rule or by
+//!     default), even when another rule of that layer decides or an allow lifts the deny;
+//! - a deny_transitive rule is the first of its block's transitive rules whose target
+//!   matches an edge reached by the graph search, whether or not the path is reported.
+//!
+//! Defaults and acyclic() never match by themselves. The report adds decisions and
+//! violations on top, except for acyclic(), whose `matched` stays false. Effective
+//! pairs, lints and the forbid overlap check never count.
 use super::{
     Check, Definition, Direction, Layers, Operation, PathViolation, Policies, Reference, RuleInfo,
     Verdict, extract::Edge, graph, policy,
 };
-use policy::Hit;
+use policy::{Decision, Hit};
 use std::collections::HashMap;
 
 pub(crate) struct Evaluation {
@@ -18,6 +34,8 @@ pub(crate) struct Evaluation {
     pub paths: Vec<PathViolation>,
     /// Sorted and deduplicated.
     pub errors: Vec<String>,
+    /// Indexed by rule id: whether a check matched the rule. All false when invalid.
+    pub matched: Vec<bool>,
 }
 
 fn unchecked(edge: &Edge, qualifier: bool) -> Reference {
@@ -57,10 +75,12 @@ pub(crate) fn evaluate(
                 .collect(),
             paths: vec![],
             errors,
+            matched: vec![false; rules.len()],
         };
     }
+    let mut matched = vec![false; rules.len()];
     let mut paths = vec![];
-    graph::check(policies, edges, &mut paths);
+    graph::check(policies, edges, &mut paths, &mut matched);
     errors.extend(paths.iter().map(|p| p.message.clone()));
     let mut references = vec![];
     for (edge, qualifier) in edges
@@ -93,7 +113,11 @@ pub(crate) fn evaluate(
             let dir = Direction::Classified(*kind);
             checks.push((dir, verdict(&layers, target, dir, source, source)));
         }
-        for (dir, result) in checks {
+        for (dir, decision) in checks {
+            for &id in &decision.matched {
+                matched[id] = true;
+            }
+            let result = decision.verdict;
             if let Some(Err(Hit { site, rule })) = result {
                 let rule = match rules[rule].operation {
                     Operation::Forbid => format!("{} forbid", dir.keyword()),
@@ -122,6 +146,7 @@ pub(crate) fn evaluate(
         references,
         paths,
         errors,
+        matched,
     }
 }
 
@@ -165,17 +190,22 @@ pub(crate) fn verdict<'a>(
     dir: Direction,
     module: &str,
     item: &str,
-) -> Option<Result<Hit<'a>, Hit<'a>>> {
+) -> Decision<Option<Result<Hit<'a>, Hit<'a>>>> {
     let (mut forbidden, mut decided) = (None, None);
+    let mut matched = vec![];
     let mut at = owner;
     while !policy::within(module, at) {
         if let Some(layer) = layers.get(&(at, dir)) {
-            // Keep matching forbids above the nearest one, so each is recorded as matched.
-            if let Some(hit) = layer.forbid(module, item) {
+            // Keep matching forbids above the nearest one, so each is reported as matched.
+            let forbid = layer.forbid(module, item);
+            matched.extend(forbid.matched);
+            if let Some(hit) = forbid.verdict {
                 forbidden.get_or_insert(hit);
             }
             if decided.is_none() {
-                decided = layer.decide(module, item);
+                let decision = layer.decide(module, item);
+                matched.extend(decision.matched);
+                decided = decision.verdict;
             }
         }
         let Some((parent, _)) = at.rsplit_once("::") else {
@@ -183,5 +213,8 @@ pub(crate) fn verdict<'a>(
         };
         at = parent;
     }
-    forbidden.map(Err).or(decided)
+    Decision {
+        verdict: forbidden.map(Err).or(decided),
+        matched,
+    }
 }

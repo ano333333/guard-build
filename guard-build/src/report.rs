@@ -21,6 +21,7 @@ pub(crate) fn report(
         references,
         paths,
         errors,
+        matched,
     } = evaluation;
     let mut analysis = Analysis {
         modules: extraction.modules,
@@ -43,7 +44,7 @@ pub(crate) fn report(
     for (owner, blocks) in &policies {
         for (block, site) in blocks {
             for rule in &block.rules {
-                if let Some(paths) = rule.unused_allow() {
+                if let Some(paths) = rule.unused_allow(&matched) {
                     warnings.push(format!(
                         "unused_allow: {site}: unused allow({paths}) in {owner}"
                     ));
@@ -72,13 +73,14 @@ pub(crate) fn report(
     for path in &analysis.paths {
         analysis.rules[path.rule].violations += 1;
     }
+    // acyclic() is not among these, so its matched stays false despite its violations.
     for rule in policies
         .values()
         .flatten()
         .flat_map(|(p, _)| p.rules.iter().chain(&p.transitive))
     {
         let info = &mut analysis.rules[rule.id];
-        info.matched = rule.matched() || info.decisions > 0 || info.violations > 0;
+        info.matched = matched[rule.id] || info.decisions > 0 || info.violations > 0;
     }
     warnings.extend(lint::warnings(&analysis));
     warnings.sort();

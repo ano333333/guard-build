@@ -274,19 +274,19 @@ impl Analysis {
         let incoming = if external {
             Verdict::Unconstrained
         } else {
-            convert(verdict(layers, target, Direction::Incoming, source, source))
+            convert(verdict(layers, target, Direction::Incoming, source, source).verdict)
         };
         let mut outgoing = vec![];
         let mut by_kind = HashMap::<Kind, Verdict>::new();
         let mut overall = vec![];
         for (item, kind) in classes {
-            let out = convert(verdict(layers, source, Direction::Outgoing, module, item));
+            let out = convert(verdict(layers, source, Direction::Outgoing, module, item).verdict);
             outgoing.push(out);
             let mut checks = vec![out, incoming];
             if let Some(kind) = kind {
                 let classified = *by_kind.entry(*kind).or_insert_with(|| {
                     let dir = Direction::Classified(*kind);
-                    convert(verdict(layers, target, dir, source, source))
+                    convert(verdict(layers, target, dir, source, source).verdict)
                 });
                 checks.push(classified);
             }

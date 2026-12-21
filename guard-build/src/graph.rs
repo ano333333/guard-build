@@ -12,7 +12,14 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 type Graph<'a> = DiGraphMap<&'a str, &'a str>;
 
-pub fn check(policies: &Policies, edges: &[Edge], found: &mut Vec<PathViolation>) {
+/// Sets `matched[id]` for each deny_transitive rule that is the first of its block to
+/// match an edge reached from the owner.
+pub fn check(
+    policies: &Policies,
+    edges: &[Edge],
+    found: &mut Vec<PathViolation>,
+    matched: &mut [bool],
+) {
     let mut adjacency = HashMap::<&str, Vec<&Edge>>::new();
     if policies
         .values()
@@ -28,7 +35,7 @@ pub fn check(policies: &Policies, edges: &[Edge], found: &mut Vec<PathViolation>
     for (owner, blocks) in policies {
         for (policy, site) in blocks {
             if !policy.transitive.is_empty() {
-                transitive(&adjacency, owner, &policy.transitive, site, found);
+                transitive(&adjacency, owner, &policy.transitive, site, found, matched);
             }
             if policy.acyclic {
                 let mut graph = Graph::new();
@@ -97,6 +104,7 @@ fn transitive<'a>(
     rules: &[Rule],
     site: &str,
     found: &mut Vec<PathViolation>,
+    matched: &mut [bool],
 ) {
     let mut roots: Vec<_> = adjacency
         .keys()
@@ -116,9 +124,13 @@ fn transitive<'a>(
                 loc,
                 ..
             } = edge;
+            // Only the first matching rule counts as matched, whether or not it is reported.
             let denying = rules
                 .iter()
                 .find(|rule| rule.decide(to, item) == Some(false));
+            if let Some(rule) = denying {
+                matched[rule.id] = true;
+            }
             if !reported.contains(to)
                 && let Some(rule) = denying
             {

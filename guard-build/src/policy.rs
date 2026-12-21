@@ -46,7 +46,6 @@ pub struct Rule {
     /// Domains whose default this rule sets: those of `default(...)`, or the domains
     /// `allow_only` denies by default. Empty for every other rule.
     pub domains: Vec<Domain>,
-    used: std::cell::Cell<bool>,
     /// Index into the analysis rule list, assigned after selector expansion.
     pub id: usize,
 }
@@ -59,12 +58,10 @@ pub fn within(path: &str, root: &str) -> bool {
 }
 
 impl Rule {
-    // None leaves the decision to another rule, a default or a parent module.
+    // None leaves the decision to another rule, a default or a parent module. Some means
+    // a target matched the path.
     pub fn decide(&self, module: &str, item: &str) -> Option<bool> {
         let hit = self.targets.iter().any(|t| hits(t, module, item));
-        if hit {
-            self.used.set(true);
-        }
         hit.then_some(!self.operation.denies())
     }
 }
@@ -253,13 +250,9 @@ pub fn selects(owner: &str, candidate: &str, glob: &str) -> bool {
 }
 
 impl Rule {
-    /// Whether any checked path matched one of the targets.
-    pub fn matched(&self) -> bool {
-        self.used.get()
-    }
-
-    pub fn unused_allow(&self) -> Option<String> {
-        (matches!(self.operation, Operation::Allow) && !self.used.get()).then(|| {
+    /// The targets of an allow(...) that no checked path matched, as `matched` says.
+    pub fn unused_allow(&self, matched: &[bool]) -> Option<String> {
+        (matches!(self.operation, Operation::Allow) && !matched[self.id]).then(|| {
             self.targets
                 .iter()
                 .map(|t| t.path.as_str())
@@ -342,7 +335,6 @@ impl Parse for Policy {
                         operation: Operation::Default(action),
                         targets: vec![],
                         domains,
-                        used: Default::default(),
                         id: 0,
                     });
                     continue;
@@ -402,7 +394,6 @@ impl Parse for Policy {
                     operation,
                     targets,
                     domains,
-                    used: Default::default(),
                     id: 0,
                 });
             }
@@ -451,6 +442,14 @@ struct Denial<'a> {
 pub struct Hit<'a> {
     pub site: &'a str,
     pub rule: usize,
+}
+
+/// A verdict with the ids of the rules that matched the path while reaching it. A
+/// matched rule need not be the deciding one, and an id may repeat.
+#[derive(Debug)]
+pub struct Decision<V> {
+    pub verdict: V,
+    pub matched: Vec<usize>,
 }
 
 // Compile once per module and direction, including scopes with no actual references.
@@ -592,26 +591,35 @@ impl<'a> Layer<'a> {
         }
     }
 
-    /// The first forbid of this layer the path matches. Every matching one is recorded.
-    pub fn forbid(&self, module: &str, item: &str) -> Option<Hit<'a>> {
+    /// The first forbid of this layer the path matches. Every matching one is reported
+    /// as matched.
+    pub fn forbid(&self, module: &str, item: &str) -> Decision<Option<Hit<'a>>> {
         let mut found = None;
+        let mut matched = vec![];
         for &(target, rule, site) in &self.forbidden {
             if hits(target, module, item) {
-                rule.used.set(true);
+                matched.push(rule.id);
                 found.get_or_insert(Hit {
                     site,
                     rule: rule.id,
                 });
             }
         }
-        found
+        Decision {
+            verdict: found,
+            matched,
+        }
     }
 
-    pub fn decide(&self, module: &str, item: &str) -> Option<Result<Hit<'a>, Hit<'a>>> {
+    /// Every allow, allow_only and deny whose target matches the path is reported as
+    /// matched, including a deny lifted by a narrower allow. A default never is.
+    pub fn decide(&self, module: &str, item: &str) -> Decision<Option<Result<Hit<'a>, Hit<'a>>>> {
         let mut allowed = None;
-        // Visit every rule so each matching one is recorded, not only the deciding one.
+        let mut matched = vec![];
+        // Visit every rule so each matching one is reported, not only the deciding one.
         for &(rule, site) in &self.positive {
             if rule.decide(module, item).is_some() {
+                matched.push(rule.id);
                 allowed.get_or_insert(Hit {
                     site,
                     rule: rule.id,
@@ -621,7 +629,7 @@ impl<'a> Layer<'a> {
         let mut denied = None;
         for deny in &self.negative {
             if hits(deny.target, module, item) {
-                deny.rule.used.set(true);
+                matched.push(deny.rule.id);
                 if !deny.exceptions.iter().any(|t| hits(t, module, item)) {
                     denied.get_or_insert(Hit {
                         site: deny.site,
@@ -643,7 +651,10 @@ impl<'a> Layer<'a> {
                 Action::Deny => Err(hit),
             })
         };
-        denied.map(Err).or(allowed.map(Ok)).or_else(fallback)
+        Decision {
+            verdict: denied.map(Err).or(allowed.map(Ok)).or_else(fallback),
+            matched,
+        }
     }
 }
 #[cfg(test)]
