@@ -1,6 +1,6 @@
 //! The only stage that walks the rust-analyzer database: it turns one crate into owned
 //! module names, raw declarations, references and definitions.
-use super::{Definition, Kind, config, db, embedded, external};
+use super::{Definition, Kind, config, db, embedded, external, path};
 use ra_ap_cfg::CfgOptions;
 use ra_ap_hir::{Adt, AsAssocItem, Crate, Module, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
@@ -125,11 +125,11 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                 for item in imports.expand(
                     &node,
                     raw.trim_start_matches("::"),
-                    raw.starts_with("::"),
+                    path::is_external(&raw),
                     false,
                     false,
                 ) {
-                    let (target, item) = if item.starts_with("::") {
+                    let (target, item) = if path::is_external(&item) {
                         (String::new(), item)
                     } else if let Some(pair) = embedded::local(&item, &source, &names) {
                         pair
@@ -223,7 +223,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                 None => {
                     for path in imports.resolve(&p) {
                         // Importing the declaration macro to rename it is not a dependency.
-                        if path.starts_with("::") && path != "::import_guard::architecture" {
+                        if path::is_external(&path) && path != "::import_guard::architecture" {
                             edges.push(Edge {
                                 source: source.clone(),
                                 target: String::new(),

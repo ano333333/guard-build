@@ -85,7 +85,7 @@ pub enum Domain {
 
 impl Domain {
     pub fn of(item: &str) -> Self {
-        if item.starts_with("::") {
+        if crate::path::is_external(item) {
             Self::External
         } else {
             Self::Local
@@ -178,7 +178,7 @@ pub struct Target {
 
 impl Target {
     pub(crate) fn external(&self) -> bool {
-        self.path.starts_with("::")
+        crate::path::is_external(&self.path)
     }
 }
 

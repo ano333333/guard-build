@@ -7,6 +7,7 @@ use syn::{
 };
 
 use crate::model::{Action, Direction, Domain, Kind, Operation, Target};
+use crate::path::{is_external, parent, within};
 
 fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
     if !input.peek(syn::token::Paren) {
@@ -48,13 +49,6 @@ pub struct Rule {
     pub domains: Vec<Domain>,
     /// Index into the analysis rule list, assigned after selector expansion.
     pub id: usize,
-}
-
-pub fn within(path: &str, root: &str) -> bool {
-    path == root
-        || path
-            .strip_prefix(root)
-            .is_some_and(|tail| tail.starts_with("::"))
 }
 
 impl Rule {
@@ -280,7 +274,7 @@ impl Policy {
                 parts.next();
             }
             while parts.peek() == Some(&"super") {
-                base = base.rsplit_once("::").ok_or("super above crate root")?.0;
+                base = parent(base).ok_or("super above crate root")?;
                 parts.next();
             }
             *target = std::iter::once(base)
@@ -409,7 +403,7 @@ impl Parse for Policy {
 
 pub fn hits(target: &Target, module: &str, item: &str) -> bool {
     let Target { path, exact } = target;
-    target.external() == item.starts_with("::")
+    target.external() == is_external(item)
         && ((!module.is_empty() && matches_path(path, module, true))
             || matches_path(path, item, *exact))
 }

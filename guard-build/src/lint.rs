@@ -1,7 +1,8 @@
 //! Warnings for rules that cannot do what they say. They are judged from the declarations,
 //! modules and definitions of the active configuration, never from observed references.
 use super::{Analysis, Direction, Domain, Operation, RuleInfo, Target, model};
-use crate::policy::{matches_path, within};
+use crate::path::within;
+use crate::policy::matches_path;
 use crate::specificity::{Relation, compare};
 use std::collections::HashSet;
 

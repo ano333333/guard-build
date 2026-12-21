@@ -1,5 +1,5 @@
 //! Compare the languages of two segment globs, independently of observed imports.
-use crate::model::Target;
+use crate::{model::Target, path::is_external};
 use std::collections::{BTreeSet, HashSet, VecDeque};
 
 /// A rule target as a path and its `exact` flag.
@@ -119,8 +119,8 @@ fn explore(patterns: &[Vec<&str>], external: bool, mut visit: impl FnMut(&[bool]
 
 pub fn compare(left: &impl Pattern, right: &impl Pattern) -> Relation {
     let (left, right) = (left.parts(), right.parts());
-    let external = left.0.starts_with("::");
-    if external != right.0.starts_with("::") {
+    let external = is_external(left.0);
+    if external != is_external(right.0) {
         return Relation::Disjoint;
     }
     let patterns = [segments(left.0, left.1), segments(right.0, right.1)];
@@ -153,8 +153,8 @@ pub fn compare(left: &impl Pattern, right: &impl Pattern) -> Relation {
 /// or None when they meet only inside it or not at all.
 pub fn overlap_outside(left: &impl Pattern, right: &impl Pattern, owner: &str) -> Option<String> {
     let (left, right) = (left.parts(), right.parts());
-    let external = left.0.starts_with("::");
-    if external != right.0.starts_with("::") {
+    let external = is_external(left.0);
+    if external != is_external(right.0) {
         return None;
     }
     let mut patterns = vec![segments(left.0, left.1), segments(right.0, right.1)];

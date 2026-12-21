@@ -1,9 +1,5 @@
 //! Graph checks use all internal references, including those allowed by direct rules.
-use super::{
-    PathViolation, Policies,
-    extract::Edge,
-    policy::{Rule, within},
-};
+use super::{PathViolation, Policies, extract::Edge, path::within, policy::Rule};
 use petgraph::{
     algo::{astar, kosaraju_scc},
     graphmap::DiGraphMap,

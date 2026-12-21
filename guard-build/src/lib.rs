@@ -12,6 +12,7 @@ mod effective;
 mod graph;
 mod lint;
 mod model;
+mod path;
 mod policy;
 mod specificity;
 pub use effective::{EffectivePair, Facet, OTHER_CRATES, Status};

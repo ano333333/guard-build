@@ -20,7 +20,7 @@
 //! pairs, lints and the forbid overlap check never count.
 use super::{
     Check, Definition, Direction, Layers, Operation, PathViolation, Policies, Reference, RuleInfo,
-    Verdict, extract::Edge, graph, policy,
+    Verdict, extract::Edge, graph, path, policy,
 };
 use policy::{Decision, Hit};
 
@@ -175,15 +175,10 @@ fn layer<'a>(layers: &'a Layers, owner: &str, dir: Direction) -> Option<&'a poli
 fn check_forbidden(layers: &Layers, definitions: &[Definition], errors: &mut Vec<String>) {
     for (owner, by_direction) in layers {
         for (&dir, layer) in by_direction {
-            let mut at = owner.as_str();
-            loop {
+            for at in path::ancestors(owner) {
                 if let Some(ancestor) = self::layer(layers, at, dir) {
                     layer.check_forbidden(owner, dir, (at, ancestor), definitions, errors);
                 }
-                let Some((parent, _)) = at.rsplit_once("::") else {
-                    break;
-                };
-                at = parent;
             }
         }
     }
@@ -200,8 +195,10 @@ pub(crate) fn verdict<'a>(
 ) -> Decision<Option<Result<Hit<'a>, Hit<'a>>>> {
     let (mut forbidden, mut decided) = (None, None);
     let mut matched = vec![];
-    let mut at = owner;
-    while !policy::within(module, at) {
+    for at in path::ancestors(owner) {
+        if path::within(module, at) {
+            break;
+        }
         if let Some(layer) = layer(layers, at, dir) {
             // Keep matching forbids above the nearest one, so each is reported as matched.
             let forbid = layer.forbid(module, item);
@@ -215,10 +212,6 @@ pub(crate) fn verdict<'a>(
                 decided = decision.verdict;
             }
         }
-        let Some((parent, _)) = at.rsplit_once("::") else {
-            break;
-        };
-        at = parent;
     }
     Decision {
         verdict: forbidden.map(Err).or(decided),

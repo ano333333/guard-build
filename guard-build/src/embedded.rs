@@ -1,4 +1,5 @@
 //! Paths written in token trees and serde strings have no ordinary HIR path node.
+use crate::path::{innermost, parent};
 use proc_macro2::{TokenStream, TokenTree};
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use syn::{Meta, Token, parse::Parser, punctuated::Punctuated, visit::Visit};
@@ -128,10 +129,10 @@ pub fn local(path: &str, source: &str, modules: &[String]) -> Option<(String, St
         "crate" => base = "crate",
         "self" => {}
         "super" => {
-            base = base.rsplit_once("::")?.0;
+            base = parent(base)?;
             while parts.peek() == Some(&"super") {
                 parts.next();
-                base = base.rsplit_once("::")?.0;
+                base = parent(base)?;
             }
         }
         _ => return None,
@@ -140,9 +141,6 @@ pub fn local(path: &str, source: &str, modules: &[String]) -> Option<(String, St
         .chain(parts)
         .collect::<Vec<_>>()
         .join("::");
-    let module = modules
-        .iter()
-        .filter(|m| crate::policy::within(&item, m))
-        .max_by_key(|m| m.len())?;
+    let module = innermost(modules, &item)?;
     Some((module.clone(), item))
 }

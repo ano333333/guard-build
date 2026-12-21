@@ -3,7 +3,7 @@
 //! Each pair is evaluated with the same layers as `check`, once per definition in the
 //! target module (and the module itself), so item-level rules and incoming(kind) rules
 //! show up as mixed results instead of being hidden by a module-level summary.
-use super::{Analysis, Direction, Domain, Kind, Verdict, evaluate::verdict, policy};
+use super::{Analysis, Direction, Domain, Kind, Verdict, evaluate::verdict, path, policy};
 use std::collections::{BTreeSet, HashMap};
 
 /// The external group standing for crates that no rule target or reference names.
@@ -125,10 +125,8 @@ impl Analysis {
     /// The group shown for an external path: the longest concrete external rule target
     /// containing it, otherwise its crate.
     pub fn external_group(&self, item: &str) -> String {
-        self.external_patterns()
-            .into_iter()
-            .filter(|p| policy::within(item, p))
-            .max_by_key(|p| p.len())
+        path::innermost(&self.external_patterns(), item)
+            .cloned()
             .unwrap_or_else(|| {
                 let name = item.trim_start_matches("::");
                 format!("::{}", name.split("::").next().unwrap_or(name))
@@ -139,7 +137,7 @@ impl Analysis {
         self.rules
             .iter()
             .flat_map(|r| &r.targets)
-            .filter(|t| t.path.starts_with("::") && !t.path.contains(['*', '{']))
+            .filter(|t| t.external() && !t.path.contains(['*', '{']))
             .map(|t| t.path.clone())
             .collect()
     }
@@ -301,7 +299,7 @@ impl Analysis {
         let mut transitive = BTreeSet::new();
         if !external {
             for (owner, blocks) in &self.policies {
-                if !policy::within(source, owner) {
+                if !path::within(source, owner) {
                     continue;
                 }
                 for rule in blocks.iter().flat_map(|(p, _)| &p.transitive) {
