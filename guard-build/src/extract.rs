@@ -1,10 +1,12 @@
 //! The only stage that walks the rust-analyzer database: it turns one crate into owned
 //! module names, raw declarations, references and definitions.
-use super::{Definition, Kind, config, db, embedded, external, path};
+use super::{Definition, Kind, config, db, embedded, external, path, prelude::Prelude};
 use ra_ap_cfg::CfgOptions;
-use ra_ap_hir::{Adt, AsAssocItem, Crate, Module, ModuleDef, PathResolution, Semantics};
+use ra_ap_hir::{
+    Adt, AsAssocItem, Crate, Module, ModuleDef, PathResolution, Semantics, SemanticsScope,
+};
 use ra_ap_ide_db::RootDatabase;
-use ra_ap_syntax::{AstNode, SyntaxNode, ast};
+use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::make};
 use std::{collections::HashMap, path::Path};
 
 /// One reference from `source` to a definition in the local module `target`, or to the
@@ -58,7 +60,18 @@ fn is_architecture(call: &ast::MacroCall, imports: &external::Imports) -> bool {
             false,
             true,
             external::Single::Root,
+            &|_| false,
         ) == ["::import_guard::architecture"]
+}
+
+// Whether a first path segment names something of the crate where `scope` is: a generic
+// parameter, a local item, module or binding, or a builtin type. A builtin attribute
+// such as `test` can also be a crate name.
+fn local(scope: &SemanticsScope<'_>, name: &str) -> bool {
+    !name.is_empty()
+        && scope
+            .speculative_resolve(&make::path_from_text(name))
+            .is_some_and(|r| !matches!(r, PathResolution::BuiltinAttr(_)))
 }
 
 fn name(db: &RootDatabase, module: Module) -> String {
@@ -82,6 +95,12 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
     let krate = Crate::all(&db)[0];
     let modules = krate.modules(&db);
     let names = modules.iter().map(|m| name(&db, *m)).collect::<Vec<_>>();
+    let prelude = Prelude {
+        no_std: krate
+            .root_module(&db)
+            .as_source_file_id(&db)
+            .is_some_and(|file| config::no_std(sem.parse(file).syntax(), cfg)),
+    };
     for &module in &modules {
         let Some(file) = module.as_source_file_id(&db) else {
             continue;
@@ -108,7 +127,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
             )
         };
         let nodes = config::active(source.syntax(), cfg);
-        let mut imports = external::Imports::default();
+        let mut imports = external::Imports::new(prelude);
         for tree in nodes.iter().cloned().filter_map(ast::UseTree::cast) {
             imports.record(tree)
         }
@@ -146,6 +165,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                     path::is_external(&raw),
                     false,
                     single,
+                    &|first| local(&scope, first),
                 ) {
                     let (target, item) = if path::is_external(&item) {
                         (None, item)
@@ -250,7 +270,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                     found
                 }
                 None => {
-                    for path in imports.resolve(&p) {
+                    for path in imports.resolve(&p, &|first| local(&scope, first)) {
                         // Importing the declaration macro to rename it is not a dependency.
                         if path::is_external(&path) && path != "::import_guard::architecture" {
                             edges.push(Edge {

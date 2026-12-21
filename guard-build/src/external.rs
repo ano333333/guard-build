@@ -1,3 +1,4 @@
+use crate::prelude::{self, Prelude};
 use ra_ap_syntax::{
     AstNode, SyntaxNode,
     ast::{self, HasName},
@@ -35,7 +36,7 @@ pub enum Single {
     Root,
     /// A type, pattern or call: only a candidate from a glob import.
     Glob,
-    /// An ordinary expression name: nothing.
+    /// An ordinary expression name: nothing, unless it is a prelude name.
     Nothing,
 }
 
@@ -44,8 +45,15 @@ pub enum Single {
 pub struct Imports {
     aliases: HashMap<SyntaxNode, HashMap<String, String>>,
     globs: HashMap<SyntaxNode, Vec<String>>,
+    prelude: Prelude,
 }
 impl Imports {
+    pub fn new(prelude: Prelude) -> Self {
+        Self {
+            prelude,
+            ..Self::default()
+        }
+    }
     pub fn record_extern(&mut self, node: ast::ExternCrate) {
         if let (Some(scope), Some(alias), Some(name)) = (
             node.syntax().parent(),
@@ -97,7 +105,8 @@ impl Imports {
                 .insert(alias, parts.join("::"));
         }
     }
-    pub fn resolve(&self, path: &ast::Path) -> Vec<String> {
+    /// `local` says whether a first segment names something in the crate at `path`.
+    pub fn resolve(&self, path: &ast::Path, local: &dyn Fn(&str) -> bool) -> Vec<String> {
         let tree = path.syntax().parent().and_then(ast::UseTree::cast);
         let parts = tree.as_ref().map(import).unwrap_or_else(|| segments(path));
         let parent = path.syntax().parent();
@@ -115,9 +124,14 @@ impl Imports {
             absolute,
             tree.is_some(),
             single,
+            local,
         )
     }
 
+    /// The external paths an unresolved path may stand for, in this order: an import
+    /// alias of its first segment; nothing when that segment is a primitive type or names
+    /// something in the crate (a generic parameter, a local item or binding); the std path
+    /// of a prelude name, with glob candidates; otherwise glob candidates and `::path`.
     pub fn expand(
         &self,
         node: &SyntaxNode,
@@ -125,6 +139,7 @@ impl Imports {
         absolute: bool,
         in_use: bool,
         single: Single,
+        local: &dyn Fn(&str) -> bool,
     ) -> Vec<String> {
         let first = path.split("::").next().unwrap_or_default();
         if matches!(first, "" | "Self") {
@@ -152,9 +167,24 @@ impl Imports {
                     break;
                 }
             }
+            if !in_use {
+                if prelude::primitive(first) || local(first) {
+                    return vec![];
+                }
+                // The prelude table has no macros, so a bare macro or attribute name skips it.
+                if let Some(std) = self.prelude.item(first)
+                    && (path.len() > first.len() || !matches!(single, Single::Root))
+                {
+                    if matches!(single, Single::Nothing) && path.len() == first.len() {
+                        candidates.clear();
+                    }
+                    candidates.push(format!("{std}{}", &path[first.len()..]));
+                    return candidates;
+                }
+            }
         }
         // Only a macro name, an import or a crate-qualified path names an external root
-        // item; an unimported bare type or call is local, prelude or generated.
+        // item; any other unimported bare type or call is local or generated.
         if !absolute && !in_use && !path.contains("::") {
             match single {
                 Single::Root => {}

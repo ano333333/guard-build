@@ -25,6 +25,26 @@ pub fn cargo_cfg(vars: impl IntoIterator<Item = (String, String)>) -> CfgOptions
     cfg
 }
 
+/// Whether the crate root declares `#![no_std]`, directly or in an active `cfg_attr`.
+pub fn no_std(root: &SyntaxNode, cfg: &CfgOptions) -> bool {
+    fn declares(meta: ast::Meta, cfg: &CfgOptions) -> bool {
+        match meta {
+            ast::Meta::CfgAttrMeta(inner) => {
+                inner
+                    .cfg_predicate()
+                    .is_none_or(|p| cfg.check(&CfgExpr::parse_from_ast(p)) != Some(false))
+                    && inner.metas().any(|m| declares(m, cfg))
+            }
+            meta => meta.as_simple_atom().as_deref() == Some("no_std"),
+        }
+    }
+    root.children()
+        .filter_map(ast::Attr::cast)
+        .filter(|a| a.excl_token().is_some())
+        .filter_map(|a| a.meta())
+        .any(|m| declares(m, cfg))
+}
+
 // HIR excludes inactive items but their syntax (including imports) is still present.
 pub fn active(root: &SyntaxNode, cfg: &CfgOptions) -> Vec<SyntaxNode> {
     let mut nodes = vec![];

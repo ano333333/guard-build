@@ -334,8 +334,15 @@ let issues = import_guard_build::analyze(std::path::Path::new("src/main.rs"), &c
 
 自クレートの定義は rust-analyzer の HIR で追跡します。外部クレートは読み込まず、
 未解決のパスを同じファイル内の use に基づいて照合するため、誤検出や見落としがあり得ます。
-標準ライブラリも読み込まないため、`Vec::new` や `Option::is_none` のように型名から始まる2段以上のパスは
-`::Vec::new` などの外部パスとして扱います。
+標準ライブラリも読み込みません。代わりに Edition 2024 の prelude の名前（`Option`、`Some`、`Vec`、`String`、
+`Into`、`drop` など）を表で持ち、import していない prelude の名前を `std` の公開パスとして照合します。
+例えば `Vec::new` は `::std::vec::Vec::new`、`Option<String>` は `::std::option::Option` と `::std::string::String` です。
+`u16::MAX` のようにプリミティブ型から始まるパスと、ジェネリック引数（`T::from`、`F::Output`）や
+自クレートの型・モジュールから始まる未解決のパス（derive で実装した `AppConfig::default` など）は外部依存とみなしません。
+同じ名前の use や自クレートの定義は prelude より優先します。
+`#![no_std]`（有効な `cfg_attr` 内を含む）のクレートでは core の prelude の名前を `::core::...` として照合し、
+`Vec` などの alloc の名前は prelude とみなしません。
+パターンに1段だけで書いた `None` は束縛として解析されるため照合しません。
 メソッド呼び出しは HIR で解決できる場合に検査します。型情報の不足や暗黙の呼び出しで見落としがあり得ます。
 マクロ名は検査しますが、展開結果、ワイルドカードによる個別の再公開、
 cfg_attr や生成コードは網羅しません。ルールのパスの存在確認は[警告](#宣言の警告)として行います。
@@ -361,8 +368,8 @@ import_guard::architecture! {
 有効な構成でどの依存にも一致しなかった `allow(...)` は規則単位で
 `check` が `unused_allow` 警告として報告します。他の警告は[宣言の警告](#宣言の警告)を参照してください。
 可視性指定は依存に含めません。解決できない1段だけの名前（式、型、パターン、serde 属性の関数名と型名）は、
-外部からの import や明示的な絶対パスがない限り外部依存とみなしません。
-例えば `Option<String>` や `Some(x)` は依存に含めません。
+外部からの import、glob import の候補、prelude の名前のいずれでもない限り外部依存とみなしません。
+prelude の名前は位置によらず std への依存です。`Option<String>` も式の `Some(x)` や `drop(x)` も `::std::...` として照合します。
 マクロ名（`println!` は `::println`）と、`tokio::spawn(..)` のように use なしで書いた2段以上のパスは外部依存とみなします。
 
 ### 複数のモジュールを選ぶ
@@ -468,7 +475,9 @@ mod domain {
 
 マクロ引数に直接書いたパスと呼び出しをトークンから拾います。
 `.` の直後の名前（`v.len()` などのメソッド呼び出しやフィールド）は拾いません。
-1段だけの `name(...)` 呼び出しは通常のコードと同じく、import した名前か glob import の候補だけを照合します。
+1段だけの `name(...)` 呼び出しは通常のコードと同じく、import した名前、glob import の候補、prelude の名前だけを照合します。
+prelude の型・トレイト・列挙子（`Vec`、`None` など）は呼び出しでなくても照合します。
+先頭がプリミティブ型、またはマクロの呼び出し位置から見えるジェネリック引数や自クレートの定義であるパスは外部依存とみなしません。
 `name!` はマクロ名として `::name` を照合します。
 serde 属性の `with`、`serialize_with`、`deserialize_with`、`default`、
 `skip_serializing_if`、`getter` はパスとして、`from`、`try_from`、`into`、

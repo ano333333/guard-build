@@ -14,6 +14,7 @@ mod lint;
 mod model;
 mod path;
 mod policy;
+mod prelude;
 mod specificity;
 pub use effective::{EffectivePair, Facet, OTHER_CRATES, Status};
 pub use model::{Action, Direction, Domain, Kind, Operation, Target};

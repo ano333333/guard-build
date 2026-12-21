@@ -3,99 +3,237 @@ source: guard-build/tests/snapshots.rs
 description: inspect(tests/external_names/lib.rs) with the default cfg
 ---
 valid: true
-errors: 21, warnings: 0
+errors: 41, warnings: 0
 
-modules: 4
+modules: 9
   crate
   crate::a
   crate::b
   crate::c
+  crate::d
+  crate::e
+  crate::f
+  crate::h
+  crate::h::inner
 
-blocks: 1
-  tests/external_names/lib.rs:1 in crate
+blocks: 2
+  tests/external_names/lib.rs:104 in crate::h
+    selected: [crate::h]
+  tests/external_names/lib.rs:2 in crate
     selected: [crate]
 
-rules: 1
-  #0 crate outgoing allow_only(::std) @ tests/external_names/lib.rs:1 in crate
+rules: 2
+  #0 crate outgoing allow_only(::std) @ tests/external_names/lib.rs:2 in crate
     op=allow_only directions=[outgoing] targets=[::std] domains=[external] default_action=deny
-    decisions=30 violations=21 matched=true
+    decisions=82 violations=36 matched=true
+  #1 crate::h outgoing deny(::println, ::std::fs) @ tests/external_names/lib.rs:104 in crate::h
+    op=deny directions=[outgoing] targets=[::println, ::std::fs] domains=[] default_action=-
+    decisions=5 violations=5 matched=true
 
-references: 31
-  tests/external_names/lib.rs:5 crate::a -> ::vec target=<external> kind=- VIOLATES
+references: 91
+  tests/external_names/lib.rs:5 crate::a -> ::std::option::Option target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:5 crate::a -> ::std::string::String target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:6 crate::a -> ::std::vec::Vec target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:6 crate::a -> ::vec target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:6 crate::a -> ::assert target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:7 crate::a -> ::assert target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:7 crate::a -> ::format target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:8 crate::a -> ::format target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:14 crate::b -> ::other::Widget target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:8 crate::a -> ::std::option::Option::Some target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:15 crate::b -> ::other::Widget target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:14 crate::b -> ::other::helper target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:15 crate::b -> ::other::helper target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:15 crate::b -> ::serde::Deserialize target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:16 crate::b -> ::serde::Deserialize target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:19 crate::b -> ::other::Widget target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:20 crate::b -> ::other::Widget target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:20 crate::b -> ::assert target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:20 crate::b -> ::std::option::Option target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:21 crate::b -> ::assert target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:20 crate::b -> ::matches target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:21 crate::b -> ::matches target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:20 crate::b -> ::other::helper target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:21 crate::b -> ::other::helper target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:21 crate::b -> ::dbg target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:21 crate::b -> ::std::option::Option::Some target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:22 crate::b -> ::dbg target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:22 crate::b -> ::tokio::spawn target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:22 crate::b -> ::std::option::Option::None target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:23 crate::b -> ::tokio::spawn target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:23 crate::b -> ::tokio::select target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:24 crate::b -> ::tokio::select target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:23 crate::b -> ::tokio::time::sleep target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:24 crate::b -> ::tokio::time::sleep target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:24 crate::b -> ::println target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:25 crate::b -> ::println target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:25 crate::b -> ::assert target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:26 crate::b -> ::assert target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:26 crate::b -> ::log::info target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:27 crate::b -> ::log::info target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:26 crate::b -> ::serde_json::to_string target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:27 crate::b -> ::serde_json::to_string target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:30 crate::b -> crate::a::Unit target=crate::a kind=struct
+  tests/external_names/lib.rs:31 crate::b -> ::std::vec::Vec target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:31 crate::b -> crate::a::Unit target=crate::a kind=struct
     outgoing: unconstrained
     incoming: unconstrained
     incoming(struct): unconstrained
-  tests/external_names/lib.rs:32 crate::b -> ::serde_bytes target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:33 crate::b -> ::serde_bytes target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:38 crate::c -> ::std::collections target=<external> kind=-
+  tests/external_names/lib.rs:34 crate::b -> ::std::vec::Vec target=<external> kind=-
     outgoing: allowed #0
-  tests/external_names/lib.rs:39 crate::c -> ::std::collections::HashMap target=<external> kind=-
+  tests/external_names/lib.rs:35 crate::b -> ::std::default::Default::default target=<external> kind=-
     outgoing: allowed #0
-  tests/external_names/lib.rs:40 crate::c -> ::assert target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:35 crate::b -> ::std::option::Option target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:35 crate::b -> ::std::string::String target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:36 crate::b -> ::std::string::String target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:41 crate::c -> ::std::collections target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:42 crate::c -> ::std::collections::HashMap target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:43 crate::c -> ::assert target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:40 crate::c -> ::std::assert target=<external> kind=-
+  tests/external_names/lib.rs:43 crate::c -> ::std::assert target=<external> kind=-
     outgoing: allowed #0
-  tests/external_names/lib.rs:40 crate::c -> ::std::collections::assert target=<external> kind=-
+  tests/external_names/lib.rs:43 crate::c -> ::std::collections::assert target=<external> kind=-
     outgoing: allowed #0
-  tests/external_names/lib.rs:40 crate::c -> ::std::collections::contains target=<external> kind=-
+  tests/external_names/lib.rs:43 crate::c -> ::std::collections::contains target=<external> kind=-
     outgoing: allowed #0
-  tests/external_names/lib.rs:40 crate::c -> ::std::contains target=<external> kind=-
+  tests/external_names/lib.rs:43 crate::c -> ::std::contains target=<external> kind=-
     outgoing: allowed #0
-  tests/external_names/lib.rs:41 crate::c -> ::std target=<external> kind=-
+  tests/external_names/lib.rs:44 crate::c -> ::std target=<external> kind=-
     outgoing: allowed #0
-  tests/external_names/lib.rs:42 crate::c -> ::fs::metadata target=<external> kind=- VIOLATES
+  tests/external_names/lib.rs:45 crate::c -> ::fs::metadata target=<external> kind=- VIOLATES
     outgoing: denied #0
-  tests/external_names/lib.rs:42 crate::c -> ::std::collections::fs::metadata target=<external> kind=-
+  tests/external_names/lib.rs:45 crate::c -> ::std::collections::fs::metadata target=<external> kind=-
     outgoing: allowed #0
-  tests/external_names/lib.rs:42 crate::c -> ::std::fs::metadata target=<external> kind=-
+  tests/external_names/lib.rs:45 crate::c -> ::std::fs::metadata target=<external> kind=-
     outgoing: allowed #0
+  tests/external_names/lib.rs:54 crate::d -> ::std::clone::Clone target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:54 crate::d -> ::std::cmp::PartialEq target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:54 crate::d -> ::std::convert::From target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:54 crate::d -> ::std::default::Default target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:54 crate::d -> ::std::ops::FnOnce target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:56 crate::d -> ::std::option::Option target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:57 crate::d -> ::std::vec::Vec target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:57 crate::d -> ::std::vec::Vec::new target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:58 crate::d -> ::std::boxed::Box::new target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:59 crate::d -> ::std::string::String::new target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:60 crate::d -> ::std::option::Option target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:60 crate::d -> ::std::option::Option::None target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:61 crate::d -> ::std::option::Option::is_none target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:62 crate::d -> ::std::result::Result target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:62 crate::d -> ::std::result::Result::Ok target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:63 crate::d -> ::std::result::Result::Err target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:64 crate::d -> ::std::convert::Into::into target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:65 crate::d -> ::std::iter::Iterator::next target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:69 crate::d -> ::assert target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:70 crate::d -> ::std::option::Option::None target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:70 crate::d -> ::std::option::Option::Some target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:70 crate::d -> ::std::option::Option::Some target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:70 crate::d -> ::vec target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:71 crate::d -> ::std::mem::drop target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:72 crate::d -> ::std::mem::size_of target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:73 crate::d -> ::std::option::Option::Some target=<external> kind=-
+    outgoing: allowed #0
+  tests/external_names/lib.rs:85 crate::e -> ::assert target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:85 crate::e -> ::matches target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:91 crate::f -> crate::e::Vec target=crate::e kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    incoming(struct): unconstrained
+  tests/external_names/lib.rs:92 crate::f -> ::other::Option target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:92 crate::f -> ::other::format target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:94 crate::f -> ::other::Option target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:95 crate::f -> crate::e::Vec target=crate::e kind=struct qualifier
+    incoming(struct): unconstrained
+  tests/external_names/lib.rs:95 crate::f -> crate::e::Vec::new target=crate::e kind=impl
+    outgoing: unconstrained
+    incoming: unconstrained
+    incoming(impl): unconstrained
+  tests/external_names/lib.rs:96 crate::f -> ::other::format target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:97 crate::f -> ::println target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:98 crate::f -> ::other::Option::make target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:98 crate::f -> ::println target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:98 crate::f -> ::tokio::spawn target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:99 crate::f -> ::other::Option::make target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:106 crate::h -> ::println target=<external> kind=- VIOLATES
+    outgoing: denied #1
+  tests/external_names/lib.rs:107 crate::h -> ::std::fs::read target=<external> kind=- VIOLATES
+    outgoing: denied #1
+  tests/external_names/lib.rs:108 crate::h -> ::eprintln target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:111 crate::h::inner -> ::std::fs target=<external> kind=- VIOLATES
+    outgoing: denied #1
+  tests/external_names/lib.rs:113 crate::h::inner -> ::std::fs::read target=<external> kind=- VIOLATES
+    outgoing: denied #1
+  tests/external_names/lib.rs:114 crate::h::inner -> ::assert target=<external> kind=- VIOLATES
+    outgoing: denied #0
+  tests/external_names/lib.rs:114 crate::h::inner -> ::std::fs::write target=<external> kind=- VIOLATES
+    outgoing: denied #1
 
 path violations: 0
 
-external groups: 25
+external groups: 54
   ::assert => ::assert
   ::dbg => ::dbg
+  ::eprintln => ::eprintln
   ::format => ::format
   ::fs::metadata => ::fs
   ::log::info => ::log
   ::matches => ::matches
+  ::other::Option => ::other
+  ::other::Option::make => ::other
   ::other::Widget => ::other
+  ::other::format => ::other
   ::other::helper => ::other
   ::println => ::println
   ::serde::Deserialize => ::serde
@@ -103,107 +241,316 @@ external groups: 25
   ::serde_json::to_string => ::serde_json
   ::std => ::std
   ::std::assert => ::std
+  ::std::boxed::Box::new => ::std
+  ::std::clone::Clone => ::std
+  ::std::cmp::PartialEq => ::std
   ::std::collections => ::std
   ::std::collections::HashMap => ::std
   ::std::collections::assert => ::std
   ::std::collections::contains => ::std
   ::std::collections::fs::metadata => ::std
   ::std::contains => ::std
-  ::std::fs::metadata => ::std
+  ::std::convert::From => ::std
+  ::std::convert::Into::into => ::std
+  ::std::default::Default => ::std
+  ::std::default::Default::default => ::std
+  ::std::fs => ::std::fs
+  ::std::fs::metadata => ::std::fs
+  ::std::fs::read => ::std::fs
+  ::std::fs::write => ::std::fs
+  ::std::iter::Iterator::next => ::std
+  ::std::mem::drop => ::std
+  ::std::mem::size_of => ::std
+  ::std::ops::FnOnce => ::std
+  ::std::option::Option => ::std
+  ::std::option::Option::None => ::std
+  ::std::option::Option::Some => ::std
+  ::std::option::Option::is_none => ::std
+  ::std::result::Result => ::std
+  ::std::result::Result::Err => ::std
+  ::std::result::Result::Ok => ::std
+  ::std::string::String => ::std
+  ::std::string::String::new => ::std
+  ::std::vec::Vec => ::std
+  ::std::vec::Vec::new => ::std
   ::tokio::select => ::tokio
   ::tokio::spawn => ::tokio
   ::tokio::time::sleep => ::tokio
   ::vec => ::vec
 
-effective(all kinds): 72
+effective(all kinds): 225
   crate -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate -> ::assert (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> ::dbg (external): denied items=3 out=denied [#0] in=unconstrained
+  crate -> ::eprintln (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> ::format (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> ::fs (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> ::log (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> ::matches (external): denied items=3 out=denied [#0] in=unconstrained
-  crate -> ::other (external): denied items=4 out=denied [#0] in=unconstrained
+  crate -> ::other (external): denied items=7 out=denied [#0] in=unconstrained
   crate -> ::println (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> ::serde_bytes (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> ::serde_json (external): denied items=3 out=denied [#0] in=unconstrained
-  crate -> ::std (external): allowed items=11 out=allowed [#0] in=unconstrained
+  crate -> ::std (external): allowed items=32 out=allowed [#0] in=unconstrained
+  crate -> ::std::fs (external): allowed items=6 out=allowed [#0] in=unconstrained
   crate -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
   crate -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
   crate -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
-  crate -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::a -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::a -> ::assert (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> ::dbg (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::a -> ::eprintln (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> ::format (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> ::fs (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> ::log (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> ::matches (external): denied items=3 out=denied [#0] in=unconstrained
-  crate::a -> ::other (external): denied items=4 out=denied [#0] in=unconstrained
+  crate::a -> ::other (external): denied items=7 out=denied [#0] in=unconstrained
   crate::a -> ::println (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> ::serde_bytes (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> ::serde_json (external): denied items=3 out=denied [#0] in=unconstrained
-  crate::a -> ::std (external): allowed items=11 out=allowed [#0] in=unconstrained
+  crate::a -> ::std (external): allowed items=32 out=allowed [#0] in=unconstrained
+  crate::a -> ::std::fs (external): allowed items=6 out=allowed [#0] in=unconstrained
   crate::a -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
   crate::a -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::a -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
-  crate::a -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::a -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::a -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::a -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::a -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::a -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::a -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::b -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::b -> ::assert (external): denied items=3 out=denied [#0] in=unconstrained
   crate::b -> ::dbg (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::b -> ::eprintln (external): denied items=3 out=denied [#0] in=unconstrained
   crate::b -> ::format (external): denied items=3 out=denied [#0] in=unconstrained
   crate::b -> ::fs (external): denied items=3 out=denied [#0] in=unconstrained
   crate::b -> ::log (external): denied items=3 out=denied [#0] in=unconstrained
   crate::b -> ::matches (external): denied items=3 out=denied [#0] in=unconstrained
-  crate::b -> ::other (external): denied items=4 out=denied [#0] in=unconstrained
+  crate::b -> ::other (external): denied items=7 out=denied [#0] in=unconstrained
   crate::b -> ::println (external): denied items=3 out=denied [#0] in=unconstrained
   crate::b -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
   crate::b -> ::serde_bytes (external): denied items=3 out=denied [#0] in=unconstrained
   crate::b -> ::serde_json (external): denied items=3 out=denied [#0] in=unconstrained
-  crate::b -> ::std (external): allowed items=11 out=allowed [#0] in=unconstrained
+  crate::b -> ::std (external): allowed items=32 out=allowed [#0] in=unconstrained
+  crate::b -> ::std::fs (external): allowed items=6 out=allowed [#0] in=unconstrained
   crate::b -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
   crate::b -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
   crate::b -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::b -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::b -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::b -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::b -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::b -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::b -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::b -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::b -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::c -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::c -> ::assert (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> ::dbg (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::c -> ::eprintln (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> ::format (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> ::fs (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> ::log (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> ::matches (external): denied items=3 out=denied [#0] in=unconstrained
-  crate::c -> ::other (external): denied items=4 out=denied [#0] in=unconstrained
+  crate::c -> ::other (external): denied items=7 out=denied [#0] in=unconstrained
   crate::c -> ::println (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> ::serde_bytes (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> ::serde_json (external): denied items=3 out=denied [#0] in=unconstrained
-  crate::c -> ::std (external): allowed items=11 out=allowed [#0] in=unconstrained
+  crate::c -> ::std (external): allowed items=32 out=allowed [#0] in=unconstrained
+  crate::c -> ::std::fs (external): allowed items=6 out=allowed [#0] in=unconstrained
   crate::c -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
   crate::c -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::c -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
   crate::c -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::c -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::c -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::c -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::c -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::c -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::d -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
+  crate::d -> ::assert (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::dbg (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::eprintln (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::format (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::fs (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::log (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::matches (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::other (external): denied items=7 out=denied [#0] in=unconstrained
+  crate::d -> ::println (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::serde_bytes (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::serde_json (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> ::std (external): allowed items=32 out=allowed [#0] in=unconstrained
+  crate::d -> ::std::fs (external): allowed items=6 out=allowed [#0] in=unconstrained
+  crate::d -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
+  crate::d -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::d -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::d -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::d -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::d -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::d -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::d -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::d -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::d -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::e -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
+  crate::e -> ::assert (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::dbg (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::eprintln (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::format (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::fs (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::log (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::matches (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::other (external): denied items=7 out=denied [#0] in=unconstrained
+  crate::e -> ::println (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::serde_bytes (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::serde_json (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> ::std (external): allowed items=32 out=allowed [#0] in=unconstrained
+  crate::e -> ::std::fs (external): allowed items=6 out=allowed [#0] in=unconstrained
+  crate::e -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
+  crate::e -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::e -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::e -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::e -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::e -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::e -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::e -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::e -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::e -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::f -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
+  crate::f -> ::assert (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::dbg (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::eprintln (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::format (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::fs (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::log (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::matches (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::other (external): denied items=7 out=denied [#0] in=unconstrained
+  crate::f -> ::println (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::serde_bytes (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::serde_json (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> ::std (external): allowed items=32 out=allowed [#0] in=unconstrained
+  crate::f -> ::std::fs (external): allowed items=6 out=allowed [#0] in=unconstrained
+  crate::f -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
+  crate::f -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::f -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::f -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::f -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::f -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::f -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::f -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::f -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::f -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
+  crate::h -> ::assert (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> ::dbg (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> ::eprintln (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> ::format (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> ::fs (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> ::log (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> ::matches (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> ::other (external): denied items=7 out=denied [#0] in=unconstrained
+  crate::h -> ::println (external): denied items=3 out=denied [#1] in=unconstrained
+  crate::h -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> ::serde_bytes (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> ::serde_json (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> ::std (external): allowed items=32 out=allowed [#0] in=unconstrained
+  crate::h -> ::std::fs (external): denied items=6 out=denied [#1] in=unconstrained
+  crate::h -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
+  crate::h -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::h -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::h -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::h -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::h -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::h -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h::inner -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::assert (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::dbg (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::eprintln (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::format (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::fs (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::log (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::matches (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::other (external): denied items=7 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::println (external): denied items=3 out=denied [#1] in=unconstrained
+  crate::h::inner -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::serde_bytes (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::serde_json (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::std (external): allowed items=32 out=allowed [#0] in=unconstrained
+  crate::h::inner -> ::std::fs (external): denied items=6 out=denied [#1] in=unconstrained
+  crate::h::inner -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
+  crate::h::inner -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
+  crate::h::inner -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::h::inner -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::h::inner -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::h::inner -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h::inner -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::h::inner -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::h::inner -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h::inner -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
 
-effective(trait): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+effective(trait): 72 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
 
-effective(impl): 12 pairs, 3 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
+effective(impl): 72 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
   crate -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
   crate::a -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
   crate::c -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
+  crate::d -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
+  crate::e -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
+  crate::f -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
+  crate::h -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
+  crate::h::inner -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
 
-effective(fn): 12 pairs, 3 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
+effective(fn): 72 pairs, 16 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::a -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::b -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::b -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::c -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::d -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::d -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::e -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::e -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::f -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::f -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h::inner -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h::inner -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
 
-effective(struct): 12 pairs, 3 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+effective(struct): 72 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
   crate -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
   crate::a -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
   crate::c -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::d -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::e -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::f -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::h -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::h::inner -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
 
-effective(enum): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
+effective(enum): 72 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
+  crate -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
+  crate::a -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
+  crate::b -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
+  crate::c -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
+  crate::d -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
+  crate::f -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
+  crate::h -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
+  crate::h::inner -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained

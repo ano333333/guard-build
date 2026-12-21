@@ -37,6 +37,7 @@ pub const VARIANTS: &[Variant] = &[
             ("CARGO_CFG_TARGET_OS", "linux"),
         ],
     ),
+    ("external_names", "core", &[("CARGO_CFG_FEATURE", "core")]),
     ("forbid", "lint", &[("CARGO_CFG_FEATURE", "lint")]),
     ("forbid", "conflict", &[("CARGO_CFG_FEATURE", "conflict")]),
     (

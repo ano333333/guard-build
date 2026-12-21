@@ -1,6 +1,7 @@
 //! Paths written in token trees and serde strings have no ordinary HIR path node.
 use crate::external::Single;
 use crate::path::{innermost, parent};
+use crate::prelude;
 use proc_macro2::{TokenStream, TokenTree};
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use syn::{Meta, Token, parse::Parser, punctuated::Punctuated, visit::Visit};
@@ -79,7 +80,8 @@ fn serde_paths(attr: ast::Attr) -> Vec<(String, Single)> {
 
 // Token scanning also works for non-expression grammars such as tokio::select!.
 // A name after `.` is a method or field, and a bare `name(` call is treated like an
-// ordinary expression name, while `name!` is a macro name.
+// ordinary expression name, while `name!` is a macro name. A bare prelude type, trait or
+// variant such as `Vec` or `None` counts wherever it appears.
 fn scan(tokens: TokenStream, out: &mut Vec<(String, Single)>) {
     let tokens: Vec<_> = tokens.into_iter().collect();
     let punct = |i, ch| matches!(tokens.get(i),Some(TokenTree::Punct(p)) if p.as_char()==ch);
@@ -118,6 +120,7 @@ fn scan(tokens: TokenStream, out: &mut Vec<(String, Single)>) {
         if path.contains("::") || punct(i, '!') {
             out.push((path, Single::Root))
         } else if matches!(tokens.get(i),Some(TokenTree::Group(g)) if g.delimiter()==proc_macro2::Delimiter::Parenthesis)
+            || prelude::capitalized(&path)
         {
             out.push((path, Single::Glob))
         }
