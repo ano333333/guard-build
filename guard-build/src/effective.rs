@@ -155,11 +155,11 @@ impl Analysis {
             return vec![];
         }
         let mut items = HashMap::<&str, Vec<(&str, Option<Kind>)>>::new();
-        for (module, item, kind) in &self.definitions {
+        for definition in &self.definitions {
             items
-                .entry(module.as_str())
+                .entry(definition.module.as_str())
                 .or_default()
-                .push((item.as_str(), *kind));
+                .push((definition.item.as_str(), definition.kind));
         }
         let groups = self.external_classes();
         let mut pairs = vec![];

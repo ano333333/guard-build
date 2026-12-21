@@ -6,6 +6,7 @@ use syn::{
     punctuated::Punctuated,
 };
 
+use crate::Definition;
 use crate::model::{Action, Direction, Domain, Kind, Operation, Target};
 use crate::path::{is_external, parent, within};
 
@@ -414,17 +415,19 @@ fn shared_definition(
     allow: &Target,
     forbid: &Target,
     owner: &str,
-    definitions: &[crate::Definition],
+    definitions: &[Definition],
 ) -> Option<String> {
     if !(allow.exact || forbid.exact) || allow.external() || forbid.external() {
         return None;
     }
-    definitions.iter().find_map(|(module, item, _)| {
-        (!within(module, owner)
-            && hits(allow, Some(module), item)
-            && hits(forbid, Some(module), item))
-        .then(|| item.clone())
-    })
+    definitions
+        .iter()
+        .find_map(|Definition { module, item, .. }| {
+            (!within(module, owner)
+                && hits(allow, Some(module), item)
+                && hits(forbid, Some(module), item))
+            .then(|| item.clone())
+        })
 }
 
 struct Denial {
@@ -571,7 +574,7 @@ impl Layer {
         owner: &str,
         dir: Direction,
         ancestor: (&str, &Layer),
-        definitions: &[crate::Definition],
+        definitions: &[Definition],
         errors: &mut Vec<String>,
     ) {
         let (at, other) = ancestor;

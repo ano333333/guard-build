@@ -150,8 +150,11 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
             if let Some(call) = ast::MethodCallExpr::cast(node.clone()) {
                 if let Some(function) = sem.resolve_method_call(&call)
                     && let Some(scope) = sem.scope(&node)
-                    && let Some((target, item, kind)) =
-                        definition(&db, ModuleDef::Function(function))
+                    && let Some(Definition {
+                        module: target,
+                        item,
+                        kind,
+                    }) = definition(&db, ModuleDef::Function(function))
                 {
                     let source = name(&db, scope.module());
                     if source != target {
@@ -193,7 +196,11 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                 continue;
             };
             let source = name(&db, scope.module());
-            let (target, item, kind) = match sem.resolve_path(&p) {
+            let Definition {
+                module: target,
+                item,
+                kind,
+            } = match sem.resolve_path(&p) {
                 Some(PathResolution::Def(def)) => {
                     // Type::member explicitly names a type as well as an operation.
                     // Keep that classification separate from outgoing item matching.
@@ -201,7 +208,11 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                         && let Some(prefix) = p.qualifier()
                         && let Some(PathResolution::Def(ty @ ModuleDef::Adt(_))) =
                             sem.resolve_path(&prefix)
-                        && let Some((target, item, kind)) = definition(&db, ty)
+                        && let Some(Definition {
+                            module: target,
+                            item,
+                            kind,
+                        }) = definition(&db, ty)
                         && target != source
                     {
                         qualifiers.push(Edge {
@@ -212,13 +223,13 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                             loc: location(&node),
                         });
                     }
-                    let Some(pair) = definition(&db, def) else {
+                    let Some(found) = definition(&db, def) else {
                         continue;
                     };
-                    if pair.0 == source {
+                    if found.module == source {
                         continue;
                     }
-                    pair
+                    found
                 }
                 None => {
                     for path in imports.resolve(&p) {
@@ -251,7 +262,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
     let definitions = definitions(&db, &modules);
     let kinds: HashMap<_, _> = definitions
         .iter()
-        .filter_map(|(_, item, kind)| Some((item.as_str(), (*kind)?)))
+        .filter_map(|d| Some((d.item.as_str(), d.kind?)))
         .collect();
     for edge in &mut edges {
         if edge.kind.is_none() && edge.target.is_some() {
@@ -271,7 +282,11 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
 fn definition(db: &RootDatabase, def: ModuleDef) -> Option<Definition> {
     if let ModuleDef::Module(m) = def {
         let path = name(db, m);
-        return Some((path.clone(), path, None));
+        return Some(Definition {
+            module: path.clone(),
+            item: path,
+            kind: None,
+        });
     }
     let mut module = def.module(db)?;
     let mut suffix = def.name(db)?.as_str().to_owned();
@@ -306,10 +321,14 @@ fn definition(db: &RootDatabase, def: ModuleDef) -> Option<Definition> {
         suffix = format!("{}::{suffix}", parent.name(db)?.as_str());
     }
     let path = name(db, module);
-    Some((path.clone(), format!("{path}::{suffix}"), kind))
+    Some(Definition {
+        item: format!("{path}::{suffix}"),
+        module: path,
+        kind,
+    })
 }
 
-// Every named definition except modules, as (module, item path, kind).
+// Every named definition except modules, sorted and deduplicated.
 fn definitions(db: &RootDatabase, modules: &[Module]) -> Vec<Definition> {
     let mut found = vec![];
     let mut record = |def| {

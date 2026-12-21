@@ -90,7 +90,7 @@ pub fn warnings(analysis: &Analysis) -> Vec<String> {
                     .definitions
                     .iter()
                     .filter(|_| !incoming)
-                    .map(|(_, item, _)| item.as_str()),
+                    .map(|d| d.item.as_str()),
             );
             if candidates.any(|c| matches_path(&target.path, c, target.exact)) {
                 continue;

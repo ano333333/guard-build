@@ -161,7 +161,17 @@ pub struct PathViolation {
     pub message: String,
 }
 
-type Definition = (String, String, Option<Kind>);
+/// A named definition of the crate. Ordered by module, then item, then kind.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Definition {
+    /// The module the definition belongs to, the trait's or type's for an associated
+    /// item and the enum's for a variant.
+    pub module: String,
+    /// The full path, such as `crate::a::Type::method`. A module's own path for a module.
+    pub item: String,
+    /// None for modules and kinds that rules cannot name.
+    pub kind: Option<Kind>,
+}
 
 /// Structured results shared by `check` and visualization tools.
 pub struct Analysis {
