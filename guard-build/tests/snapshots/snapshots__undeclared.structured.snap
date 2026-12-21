@@ -1,0 +1,34 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/undeclared/lib.rs) with the default cfg
+---
+valid: true
+errors: 0, warnings: 1
+
+modules: 2
+  crate
+  crate::model
+
+blocks: 0
+
+rules: 0
+
+references: 0
+
+path violations: 0
+
+external groups: 0
+
+effective(all kinds): 2
+  crate -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::model -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+
+effective(trait): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+
+effective(impl): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
+
+effective(fn): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
+
+effective(struct): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+
+effective(enum): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:

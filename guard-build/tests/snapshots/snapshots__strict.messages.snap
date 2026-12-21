@@ -1,0 +1,7 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/strict/lib.rs) with the default cfg
+---
+errors: 0
+warnings: 1
+  unused_allow: tests/strict/lib.rs:1: unused allow(::unused) in crate

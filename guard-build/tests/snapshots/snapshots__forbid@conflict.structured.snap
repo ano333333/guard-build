@@ -1,0 +1,127 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/forbid/lib.rs) with cfg variant conflict
+---
+valid: false
+errors: 5, warnings: 0
+
+modules: 17
+  crate
+  crate::app
+  crate::app::core
+  crate::app::vault
+  crate::app::vault::secret
+  crate::clash
+  crate::clash::kid
+  crate::model
+  crate::outer
+  crate::outer::secret
+  crate::parent
+  crate::parent::child
+  crate::plugins
+  crate::sibling
+  crate::store
+  crate::store::cache
+  crate::ui
+
+blocks: 8
+  tests/forbid/lib.rs:17 in crate::app::core
+    selected: [crate::app::core]
+  tests/forbid/lib.rs:39 in crate::parent
+    selected: [crate::parent]
+  tests/forbid/lib.rs:41 in crate::parent::child
+    selected: [crate::parent::child]
+  tests/forbid/lib.rs:47 in crate::sibling
+    selected: [crate::sibling]
+  tests/forbid/lib.rs:59 in crate::clash
+    selected: [crate::clash]
+  tests/forbid/lib.rs:59 in crate::clash for(kid)
+    selected: [crate::clash::kid]
+  tests/forbid/lib.rs:65 in crate::clash::kid
+    selected: [crate::clash::kid]
+  tests/forbid/lib.rs:8 in crate::app
+    selected: [crate::app]
+
+rules: 17
+  #0 crate::app incoming forbid(crate::plugins) @ tests/forbid/lib.rs:8 in crate::app
+    op=forbid directions=[incoming] targets=[crate::plugins] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #1 crate::app incoming(fn) forbid(crate::ui) @ tests/forbid/lib.rs:8 in crate::app
+    op=forbid directions=[incoming(fn)] targets=[crate::ui] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #2 crate::app outgoing forbid(crate::store, ::std::fs, crate::**::secret) @ tests/forbid/lib.rs:8 in crate::app
+    op=forbid directions=[outgoing] targets=[crate::store, ::std::fs, crate::**::secret] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #3 crate::app::core outgoing allow(crate::app::**) @ tests/forbid/lib.rs:17 in crate::app::core
+    op=allow directions=[outgoing] targets=[crate::app::**] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #4 crate::app::core outgoing default(allow) @ tests/forbid/lib.rs:17 in crate::app::core
+    op=default(allow) directions=[outgoing] targets=[] domains=[local, external] default_action=allow
+    decisions=0 violations=0 matched=false
+  #5 crate::app::core outgoing deny(crate::model) @ tests/forbid/lib.rs:17 in crate::app::core
+    op=deny directions=[outgoing] targets=[crate::model] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #6 crate::app::core outgoing forbid(::std::fs::read) @ tests/forbid/lib.rs:17 in crate::app::core
+    op=forbid directions=[outgoing] targets=[::std::fs::read] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #7 crate::clash incoming forbid(crate::plugins::*) @ tests/forbid/lib.rs:59 in crate::clash
+    op=forbid directions=[incoming] targets=[crate::plugins::*] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #8 crate::clash outgoing allow(crate::store::cache) @ tests/forbid/lib.rs:59 in crate::clash
+    op=allow directions=[outgoing] targets=[crate::store::cache] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #9 crate::clash outgoing forbid(crate::store, ::std::fs) @ tests/forbid/lib.rs:59 in crate::clash
+    op=forbid directions=[outgoing] targets=[crate::store, ::std::fs] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #10 crate::clash::kid incoming allow(crate::**::extra) @ tests/forbid/lib.rs:65 in crate::clash::kid
+    op=allow directions=[incoming] targets=[crate::**::extra] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #11 crate::clash::kid incoming(struct) allow(crate::plugins) @ tests/forbid/lib.rs:65 in crate::clash::kid
+    op=allow directions=[incoming(struct)] targets=[crate::plugins] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #12 crate::clash::kid outgoing allow(crate::store::cache, ::std) @ tests/forbid/lib.rs:59 in crate::clash for(kid)
+    op=allow directions=[outgoing] targets=[crate::store::cache, ::std] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #13 crate::clash::kid outgoing allow_only(crate::store) @ tests/forbid/lib.rs:65 in crate::clash::kid
+    op=allow_only directions=[outgoing] targets=[crate::store] domains=[local] default_action=deny
+    decisions=0 violations=0 matched=false
+  #14 crate::parent outgoing allow(crate::store) @ tests/forbid/lib.rs:39 in crate::parent
+    op=allow directions=[outgoing] targets=[crate::store] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #15 crate::parent::child outgoing forbid(crate::store::cache) @ tests/forbid/lib.rs:41 in crate::parent::child
+    op=forbid directions=[outgoing] targets=[crate::store::cache] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #16 crate::sibling outgoing allow(crate::store) @ tests/forbid/lib.rs:47 in crate::sibling
+    op=allow directions=[outgoing] targets=[crate::store] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+
+references: 11
+  tests/forbid/lib.rs:27 crate::app::core -> crate::store::Db target=crate::store kind=struct
+  tests/forbid/lib.rs:28 crate::app::core -> crate::model::M target=crate::model kind=struct
+  tests/forbid/lib.rs:29 crate::app::core -> crate::outer::secret::Q target=crate::outer::secret kind=struct
+  tests/forbid/lib.rs:30 crate::app::core -> crate::app::vault::secret::K target=crate::app::vault::secret kind=struct
+  tests/forbid/lib.rs:31 crate::app::core -> ::std::fs::read target=<external> kind=-
+  tests/forbid/lib.rs:32 crate::app::core -> ::std::fmt target=<external> kind=-
+  tests/forbid/lib.rs:35 crate::plugins -> crate::app::S target=crate::app kind=struct
+  tests/forbid/lib.rs:36 crate::ui -> crate::app::run target=crate::app kind=fn
+  tests/forbid/lib.rs:42 crate::parent::child -> crate::store::cache::Hot target=crate::store::cache kind=struct
+  tests/forbid/lib.rs:43 crate::parent::child -> crate::store::Db target=crate::store kind=struct
+  tests/forbid/lib.rs:48 crate::sibling -> crate::store::Db target=crate::store kind=struct
+
+path violations: 0
+
+external groups: 2
+  ::std::fmt => ::std
+  ::std::fs::read => ::std::fs::read
+
+effective(all kinds): 0
+
+effective(trait): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+
+effective(impl): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
+
+effective(fn): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
+
+effective(struct): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+
+effective(enum): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:

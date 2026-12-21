@@ -1,0 +1,13 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/forbid/lib.rs) with the default cfg
+---
+errors: 7
+  tests/forbid/lib.rs:27: crate::app::core -> crate::store::Db violates outgoing forbid at tests/forbid/lib.rs:8
+  tests/forbid/lib.rs:28: crate::app::core -> crate::model::M violates outgoing at tests/forbid/lib.rs:17
+  tests/forbid/lib.rs:29: crate::app::core -> crate::outer::secret::Q violates outgoing forbid at tests/forbid/lib.rs:8
+  tests/forbid/lib.rs:31: crate::app::core -> ::std::fs::read violates outgoing forbid at tests/forbid/lib.rs:17
+  tests/forbid/lib.rs:35: crate::plugins -> crate::app::S violates incoming forbid at tests/forbid/lib.rs:8
+  tests/forbid/lib.rs:36: crate::ui -> crate::app::run violates incoming(fn) forbid at tests/forbid/lib.rs:8
+  tests/forbid/lib.rs:42: crate::parent::child -> crate::store::cache::Hot violates outgoing forbid at tests/forbid/lib.rs:41
+warnings: 0

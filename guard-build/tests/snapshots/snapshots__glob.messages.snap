@@ -1,0 +1,13 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/glob/lib.rs) with the default cfg
+---
+errors: 5
+  tests/glob/lib.rs:15: crate::ui::widget -> ::println violates outgoing at tests/glob/lib.rs:2
+  tests/glob/lib.rs:21: crate::ui::page::widget -> ::dbg violates outgoing at tests/glob/lib.rs:2
+  tests/glob/lib.rs:21: crate::ui::page::widget -> ::println violates outgoing at tests/glob/lib.rs:2
+  tests/glob/lib.rs:25: crate::ui::page::focus_state -> crate::ui::page::widget::A::new violates outgoing at tests/glob/lib.rs:2
+  tests/glob/lib.rs:30: crate::ui -> ::image::Decoder violates outgoing at tests/glob/lib.rs:2
+warnings: 2
+  unknown_target: tests/glob/lib.rs:2: crate::domain in outgoing allow_only(crate::domain) of crate::ui matches no active module or definition
+  unused_allow: tests/glob/lib.rs:2: unused allow(::unused) in crate::ui

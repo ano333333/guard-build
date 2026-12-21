@@ -1,0 +1,11 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/forbid/lib.rs) with cfg variant conflict
+---
+errors: 5
+  crate::clash outgoing: allow(crate::store::cache) at tests/forbid/lib.rs:59 overlaps forbid(crate::store) of crate::clash at tests/forbid/lib.rs:59, which cannot be overridden; forbidden path: crate::store::cache
+  crate::clash::kid incoming: allow(crate::**::extra) at tests/forbid/lib.rs:65 overlaps forbid(crate::plugins::*) of crate::clash at tests/forbid/lib.rs:59, which cannot be overridden; forbidden path: crate::plugins::extra
+  crate::clash::kid outgoing: allow(::std) at tests/forbid/lib.rs:59 overlaps forbid(::std::fs) of crate::clash at tests/forbid/lib.rs:59, which cannot be overridden; forbidden path: ::std::fs
+  crate::clash::kid outgoing: allow(crate::store::cache) at tests/forbid/lib.rs:59 overlaps forbid(crate::store) of crate::clash at tests/forbid/lib.rs:59, which cannot be overridden; forbidden path: crate::store::cache
+  crate::clash::kid outgoing: allow_only(crate::store) at tests/forbid/lib.rs:65 overlaps forbid(crate::store) of crate::clash at tests/forbid/lib.rs:59, which cannot be overridden; forbidden path: crate::store
+warnings: 0

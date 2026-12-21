@@ -1,0 +1,9 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/transitive/lib.rs) with the default cfg
+---
+errors: 1
+  crate::entities::child -> crate::vos -> crate::clients::api violates deny_transitive(crate::clients::api::Client) at tests/transitive/lib.rs:1
+  tests/transitive/lib.rs:7: crate::entities::child -> crate::vos
+  tests/transitive/lib.rs:20: crate::vos -> crate::clients::api
+warnings: 0

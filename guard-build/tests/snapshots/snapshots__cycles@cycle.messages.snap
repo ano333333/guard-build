@@ -1,0 +1,10 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/cycles/lib.rs) with cfg variant cycle
+---
+errors: 1
+  crate::ui::app -> crate::ui::issue -> crate::ui::request -> crate::ui::app violates acyclic() at tests/cycles/lib.rs:1
+  tests/cycles/lib.rs:5: crate::ui::app -> crate::ui::issue
+  tests/cycles/lib.rs:10: crate::ui::issue -> crate::ui::request
+  tests/cycles/lib.rs:15: crate::ui::request -> crate::ui::app
+warnings: 0

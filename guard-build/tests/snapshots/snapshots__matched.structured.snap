@@ -1,0 +1,59 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/matched/lib.rs) with the default cfg
+---
+valid: true
+errors: 0, warnings: 0
+
+modules: 2
+  crate
+  crate::ui
+
+blocks: 1
+  tests/matched/lib.rs:2 in crate::ui
+    selected: [crate::ui]
+
+rules: 4
+  #0 crate::ui outgoing allow(::std::fs) @ tests/matched/lib.rs:2 in crate::ui
+    op=allow directions=[outgoing] targets=[::std::fs] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+  #1 crate::ui outgoing allow(::std::fs::read) @ tests/matched/lib.rs:2 in crate::ui
+    op=allow directions=[outgoing] targets=[::std::fs::read] domains=[] default_action=-
+    decisions=0 violations=0 matched=true
+  #2 crate::ui outgoing deny(::std) @ tests/matched/lib.rs:2 in crate::ui
+    op=deny directions=[outgoing] targets=[::std] domains=[] default_action=-
+    decisions=0 violations=0 matched=true
+  #3 crate::ui outgoing deny(::std::fs::write) @ tests/matched/lib.rs:2 in crate::ui
+    op=deny directions=[outgoing] targets=[::std::fs::write] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+
+references: 1
+  tests/matched/lib.rs:11 crate::ui -> ::std::fs::read target=<external> kind=-
+    outgoing: allowed #0
+
+path violations: 0
+
+external groups: 1
+  ::std::fs::read => ::std::fs::read
+
+effective(all kinds): 10
+  crate -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate -> ::std::fs::write (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::ui -> ::std (external): denied items=2 out=denied [#2] in=unconstrained
+  crate::ui -> ::std::fs (external): allowed items=2 out=allowed [#0] in=unconstrained
+  crate::ui -> ::std::fs::read (external): allowed items=3 out=allowed [#0] in=unconstrained
+  crate::ui -> ::std::fs::write (external): denied items=2 out=denied [#3] in=unconstrained
+  crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+
+effective(trait): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+
+effective(impl): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
+
+effective(fn): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
+
+effective(struct): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+
+effective(enum): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:

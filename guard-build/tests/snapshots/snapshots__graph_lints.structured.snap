@@ -1,0 +1,132 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/graph_lints/lib.rs) with the default cfg
+---
+valid: true
+errors: 2, warnings: 3
+
+modules: 7
+  crate
+  crate::db
+  crate::leaf
+  crate::leaf::inner
+  crate::ui
+  crate::ui::a
+  crate::ui::b
+
+blocks: 3
+  tests/graph_lints/lib.rs:3 in crate::ui
+    selected: [crate::ui]
+  tests/graph_lints/lib.rs:4 in crate::ui
+    selected: [crate::ui]
+  tests/graph_lints/lib.rs:9 in crate::leaf
+    selected: [crate::leaf]
+
+rules: 5
+  #0 crate::leaf outgoing deny_transitive(crate::leaf::inner, crate::missing) @ tests/graph_lints/lib.rs:9 in crate::leaf
+    op=deny_transitive directions=[outgoing] targets=[crate::leaf::inner, crate::missing] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #1 crate::ui acyclic() @ tests/graph_lints/lib.rs:3 in crate::ui
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=1 matched=false
+  #2 crate::ui acyclic() @ tests/graph_lints/lib.rs:4 in crate::ui
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=1 matched=false
+  #3 crate::ui outgoing deny_transitive(crate::db) @ tests/graph_lints/lib.rs:4 in crate::ui
+    op=deny_transitive directions=[outgoing] targets=[crate::db] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #4 crate::ui outgoing deny_transitive(crate::db) @ tests/graph_lints/lib.rs:4 in crate::ui (duplicate 2)
+    op=deny_transitive directions=[outgoing] targets=[crate::db] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+
+references: 2
+  tests/graph_lints/lib.rs:5 crate::ui::a -> crate::ui::b::B target=crate::ui::b kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    incoming(struct): unconstrained
+  tests/graph_lints/lib.rs:6 crate::ui::b -> crate::ui::a::A target=crate::ui::a kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    incoming(struct): unconstrained
+
+path violations: 2
+  crate::ui::a -> crate::ui::b -> crate::ui::a by #1
+    at [tests/graph_lints/lib.rs:5, tests/graph_lints/lib.rs:6]
+  crate::ui::a -> crate::ui::b -> crate::ui::a by #2
+    at [tests/graph_lints/lib.rs:5, tests/graph_lints/lib.rs:6]
+
+external groups: 0
+
+effective(all kinds): 42
+  crate -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::ui::a: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate -> crate::ui::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::db -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::db -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::db -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::db -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::db -> crate::ui::a: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::db -> crate::ui::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::leaf -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained transitive=[#0]
+  crate::leaf -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::ui::a: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::leaf -> crate::ui::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::leaf::inner -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf::inner -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf::inner -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf::inner -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf::inner -> crate::ui::a: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::leaf::inner -> crate::ui::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained transitive=[#3, #4]
+  crate::ui -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::ui::a: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::ui -> crate::ui::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::ui::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui::a -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained transitive=[#3, #4]
+  crate::ui::a -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui::a -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui::a -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui::a -> crate::ui::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::ui::b -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui::b -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained transitive=[#3, #4]
+  crate::ui::b -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui::b -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui::b -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui::b -> crate::ui::a: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+
+effective(trait): 42 pairs, 4 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+  crate::leaf -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained transitive=[#0]
+  crate::ui -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained transitive=[#3, #4]
+  crate::ui::a -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained transitive=[#3, #4]
+  crate::ui::b -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained transitive=[#3, #4]
+
+effective(impl): 42 pairs, 4 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
+  crate::leaf -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#0]
+  crate::ui -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#3, #4]
+  crate::ui::a -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#3, #4]
+  crate::ui::b -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#3, #4]
+
+effective(fn): 42 pairs, 4 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
+  crate::leaf -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained transitive=[#0]
+  crate::ui -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained transitive=[#3, #4]
+  crate::ui::a -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained transitive=[#3, #4]
+  crate::ui::b -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained transitive=[#3, #4]
+
+effective(struct): 42 pairs, 4 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+  crate::leaf -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
+  crate::ui -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained transitive=[#3, #4]
+  crate::ui::a -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained transitive=[#3, #4]
+  crate::ui::b -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained transitive=[#3, #4]
+
+effective(enum): 42 pairs, 4 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
+  crate::leaf -> crate::leaf::inner: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained transitive=[#0]
+  crate::ui -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained transitive=[#3, #4]
+  crate::ui::a -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained transitive=[#3, #4]
+  crate::ui::b -> crate::db: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained transitive=[#3, #4]

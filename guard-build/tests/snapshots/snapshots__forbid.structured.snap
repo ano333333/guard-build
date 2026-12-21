@@ -1,0 +1,566 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/forbid/lib.rs) with the default cfg
+---
+valid: true
+errors: 7, warnings: 0
+
+modules: 15
+  crate
+  crate::app
+  crate::app::core
+  crate::app::vault
+  crate::app::vault::secret
+  crate::model
+  crate::outer
+  crate::outer::secret
+  crate::parent
+  crate::parent::child
+  crate::plugins
+  crate::sibling
+  crate::store
+  crate::store::cache
+  crate::ui
+
+blocks: 5
+  tests/forbid/lib.rs:17 in crate::app::core
+    selected: [crate::app::core]
+  tests/forbid/lib.rs:39 in crate::parent
+    selected: [crate::parent]
+  tests/forbid/lib.rs:41 in crate::parent::child
+    selected: [crate::parent::child]
+  tests/forbid/lib.rs:47 in crate::sibling
+    selected: [crate::sibling]
+  tests/forbid/lib.rs:8 in crate::app
+    selected: [crate::app]
+
+rules: 10
+  #0 crate::app incoming forbid(crate::plugins) @ tests/forbid/lib.rs:8 in crate::app
+    op=forbid directions=[incoming] targets=[crate::plugins] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #1 crate::app incoming(fn) forbid(crate::ui) @ tests/forbid/lib.rs:8 in crate::app
+    op=forbid directions=[incoming(fn)] targets=[crate::ui] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #2 crate::app outgoing forbid(crate::store, ::std::fs, crate::**::secret) @ tests/forbid/lib.rs:8 in crate::app
+    op=forbid directions=[outgoing] targets=[crate::store, ::std::fs, crate::**::secret] domains=[] default_action=-
+    decisions=2 violations=2 matched=true
+  #3 crate::app::core outgoing allow(crate::app::**) @ tests/forbid/lib.rs:17 in crate::app::core
+    op=allow directions=[outgoing] targets=[crate::app::**] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+  #4 crate::app::core outgoing default(allow) @ tests/forbid/lib.rs:17 in crate::app::core
+    op=default(allow) directions=[outgoing] targets=[] domains=[local, external] default_action=allow
+    decisions=1 violations=0 matched=true
+  #5 crate::app::core outgoing deny(crate::model) @ tests/forbid/lib.rs:17 in crate::app::core
+    op=deny directions=[outgoing] targets=[crate::model] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #6 crate::app::core outgoing forbid(::std::fs::read) @ tests/forbid/lib.rs:17 in crate::app::core
+    op=forbid directions=[outgoing] targets=[::std::fs::read] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #7 crate::parent outgoing allow(crate::store) @ tests/forbid/lib.rs:39 in crate::parent
+    op=allow directions=[outgoing] targets=[crate::store] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+  #8 crate::parent::child outgoing forbid(crate::store::cache) @ tests/forbid/lib.rs:41 in crate::parent::child
+    op=forbid directions=[outgoing] targets=[crate::store::cache] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #9 crate::sibling outgoing allow(crate::store) @ tests/forbid/lib.rs:47 in crate::sibling
+    op=allow directions=[outgoing] targets=[crate::store] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+
+references: 11
+  tests/forbid/lib.rs:27 crate::app::core -> crate::store::Db target=crate::store kind=struct VIOLATES
+    outgoing: denied #2
+    incoming: unconstrained
+    incoming(struct): unconstrained
+  tests/forbid/lib.rs:28 crate::app::core -> crate::model::M target=crate::model kind=struct VIOLATES
+    outgoing: denied #5
+    incoming: unconstrained
+    incoming(struct): unconstrained
+  tests/forbid/lib.rs:29 crate::app::core -> crate::outer::secret::Q target=crate::outer::secret kind=struct VIOLATES
+    outgoing: denied #2
+    incoming: unconstrained
+    incoming(struct): unconstrained
+  tests/forbid/lib.rs:30 crate::app::core -> crate::app::vault::secret::K target=crate::app::vault::secret kind=struct
+    outgoing: allowed #3
+    incoming: unconstrained
+    incoming(struct): unconstrained
+  tests/forbid/lib.rs:31 crate::app::core -> ::std::fs::read target=<external> kind=- VIOLATES
+    outgoing: denied #6
+  tests/forbid/lib.rs:32 crate::app::core -> ::std::fmt target=<external> kind=-
+    outgoing: allowed #4
+  tests/forbid/lib.rs:35 crate::plugins -> crate::app::S target=crate::app kind=struct VIOLATES
+    outgoing: unconstrained
+    incoming: denied #0
+    incoming(struct): unconstrained
+  tests/forbid/lib.rs:36 crate::ui -> crate::app::run target=crate::app kind=fn VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    incoming(fn): denied #1
+  tests/forbid/lib.rs:42 crate::parent::child -> crate::store::cache::Hot target=crate::store::cache kind=struct VIOLATES
+    outgoing: denied #8
+    incoming: unconstrained
+    incoming(struct): unconstrained
+  tests/forbid/lib.rs:43 crate::parent::child -> crate::store::Db target=crate::store kind=struct
+    outgoing: allowed #7
+    incoming: unconstrained
+    incoming(struct): unconstrained
+  tests/forbid/lib.rs:48 crate::sibling -> crate::store::Db target=crate::store kind=struct
+    outgoing: allowed #9
+    incoming: unconstrained
+    incoming(struct): unconstrained
+
+path violations: 0
+
+external groups: 2
+  ::std::fmt => ::std
+  ::std::fs::read => ::std::fs::read
+
+effective(all kinds): 270
+  crate -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::outer::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate -> crate::store::cache: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::app -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::app -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::app -> ::std::fs (external): denied items=2 out=denied [#2] in=unconstrained
+  crate::app -> ::std::fs::read (external): denied items=3 out=denied [#2] in=unconstrained
+  crate::app -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::app -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::app -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::outer::secret: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::store: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app -> crate::store::cache: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::app::core -> ::* (external): allowed items=2 out=allowed [#4] in=unconstrained
+  crate::app::core -> ::std (external): allowed items=3 out=allowed [#4] in=unconstrained
+  crate::app::core -> ::std::fs (external): denied items=2 out=denied [#2] in=unconstrained
+  crate::app::core -> ::std::fs::read (external): denied items=3 out=denied [#6] in=unconstrained
+  crate::app::core -> crate: allowed items=1 out=allowed [#4] in=unconstrained
+  crate::app::core -> crate::app: allowed items=3 out=allowed [#3] in=unconstrained fn=unconstrained struct=unconstrained
+  crate::app::core -> crate::app::vault: allowed items=1 out=allowed [#3] in=unconstrained
+  crate::app::core -> crate::app::vault::secret: allowed items=2 out=allowed [#3] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::model: denied items=2 out=denied [#5] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::outer: allowed items=1 out=allowed [#4] in=unconstrained
+  crate::app::core -> crate::outer::secret: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::parent: allowed items=1 out=allowed [#4] in=unconstrained
+  crate::app::core -> crate::parent::child: allowed items=1 out=allowed [#4] in=unconstrained
+  crate::app::core -> crate::plugins: allowed items=1 out=allowed [#4] in=unconstrained
+  crate::app::core -> crate::sibling: allowed items=1 out=allowed [#4] in=unconstrained
+  crate::app::core -> crate::store: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::store::cache: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::ui: allowed items=2 out=allowed [#4] in=unconstrained fn=unconstrained
+  crate::app::vault -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::app::vault -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::app::vault -> ::std::fs (external): denied items=2 out=denied [#2] in=unconstrained
+  crate::app::vault -> ::std::fs::read (external): denied items=3 out=denied [#2] in=unconstrained
+  crate::app::vault -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::app::vault -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::app::vault -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::app::vault -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault -> crate::outer::secret: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault -> crate::store: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault -> crate::store::cache: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::app::vault::secret -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::app::vault::secret -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::app::vault::secret -> ::std::fs (external): denied items=2 out=denied [#2] in=unconstrained
+  crate::app::vault::secret -> ::std::fs::read (external): denied items=3 out=denied [#2] in=unconstrained
+  crate::app::vault::secret -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault::secret -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::app::vault::secret -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault::secret -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault::secret -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::app::vault::secret -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault::secret -> crate::outer::secret: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault::secret -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault::secret -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault::secret -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault::secret -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app::vault::secret -> crate::store: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault::secret -> crate::store::cache: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault::secret -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::model -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::model -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::model -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::model -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::model -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::model -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::model -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::model -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::model -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::model -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::model -> crate::outer::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::model -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::model -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::model -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::model -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::model -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::model -> crate::store::cache: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::model -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::outer -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::outer -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::outer -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::outer -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::outer -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::outer -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::outer -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::outer -> crate::outer::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::outer -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::outer -> crate::store::cache: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::outer -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::outer::secret -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::outer::secret -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::outer::secret -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::outer::secret -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::outer::secret -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer::secret -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::outer::secret -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer::secret -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer::secret -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::outer::secret -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::outer::secret -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer::secret -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer::secret -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer::secret -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer::secret -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::outer::secret -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::outer::secret -> crate::store::cache: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::outer::secret -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::parent -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::parent -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::parent -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::parent -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::parent -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::parent -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::parent -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::parent -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent -> crate::outer::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::parent -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent -> crate::store: allowed items=2 out=allowed [#7] in=unconstrained struct=unconstrained
+  crate::parent -> crate::store::cache: allowed items=2 out=allowed [#7] in=unconstrained struct=unconstrained
+  crate::parent -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::parent::child -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::parent::child -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::parent::child -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::parent::child -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::parent::child -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::child -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::parent::child -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::child -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::child -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::parent::child -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::parent::child -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::child -> crate::outer::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::parent::child -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::child -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::child -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::child -> crate::store: allowed items=2 out=allowed [#7] in=unconstrained struct=unconstrained
+  crate::parent::child -> crate::store::cache: denied items=2 out=denied [#8] in=unconstrained struct=unconstrained
+  crate::parent::child -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::plugins -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::plugins -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::plugins -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::plugins -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::plugins -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::plugins -> crate::app: denied items=3 out=unconstrained in=denied [#0] fn=unconstrained struct=unconstrained
+  crate::plugins -> crate::app::core: denied items=1 out=unconstrained in=denied [#0]
+  crate::plugins -> crate::app::vault: denied items=1 out=unconstrained in=denied [#0]
+  crate::plugins -> crate::app::vault::secret: denied items=2 out=unconstrained in=denied [#0] struct=unconstrained
+  crate::plugins -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::plugins -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::plugins -> crate::outer::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::plugins -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::plugins -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::plugins -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::plugins -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::plugins -> crate::store::cache: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::plugins -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::sibling -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::sibling -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::sibling -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::sibling -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::sibling -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::sibling -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::sibling -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::sibling -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::sibling -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::sibling -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::sibling -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::sibling -> crate::outer::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::sibling -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::sibling -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::sibling -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::sibling -> crate::store: allowed items=2 out=allowed [#9] in=unconstrained struct=unconstrained
+  crate::sibling -> crate::store::cache: allowed items=2 out=allowed [#9] in=unconstrained struct=unconstrained
+  crate::sibling -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::store -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::store -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::store -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::store -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::store -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::store -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::store -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::store -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store -> crate::outer::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::store -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store -> crate::store::cache: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::store -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::store::cache -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::store::cache -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::store::cache -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::store::cache -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::store::cache -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store::cache -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::store::cache -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store::cache -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store::cache -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::store::cache -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::store::cache -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store::cache -> crate::outer::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::store::cache -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store::cache -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store::cache -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store::cache -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::store::cache -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::store::cache -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::ui -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::ui -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::ui -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::ui -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::app: mixed items=3 out=unconstrained in=unconstrained fn=denied [#1] struct=unconstrained
+  crate::ui -> crate::app::core: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::app::vault: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::app::vault::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::ui -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::ui -> crate::outer: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::outer::secret: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::ui -> crate::parent: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::plugins: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::sibling: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::ui -> crate::store::cache: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+
+effective(trait): 210 pairs, 33 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+  crate::app -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app -> crate::store: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app::core -> crate: allowed items=1 out=allowed [#4] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::app: allowed items=1 out=allowed [#3] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::app::vault: allowed items=1 out=allowed [#3] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::app::vault::secret: allowed items=1 out=allowed [#3] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::model: denied items=1 out=denied [#5] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::outer: allowed items=1 out=allowed [#4] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::parent: allowed items=1 out=allowed [#4] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::parent::child: allowed items=1 out=allowed [#4] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::plugins: allowed items=1 out=allowed [#4] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::sibling: allowed items=1 out=allowed [#4] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::store: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app::core -> crate::ui: allowed items=1 out=allowed [#4] in=unconstrained trait=unconstrained
+  crate::app::vault -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app::vault -> crate::store: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app::vault -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app::vault::secret -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app::vault::secret -> crate::store: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::app::vault::secret -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained
+  crate::parent -> crate::store: allowed items=1 out=allowed [#7] in=unconstrained trait=unconstrained
+  crate::parent -> crate::store::cache: allowed items=1 out=allowed [#7] in=unconstrained trait=unconstrained
+  crate::parent::child -> crate::store: allowed items=1 out=allowed [#7] in=unconstrained trait=unconstrained
+  crate::parent::child -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained trait=unconstrained
+  crate::plugins -> crate::app: denied items=1 out=unconstrained in=denied [#0] trait=unconstrained
+  crate::plugins -> crate::app::core: denied items=1 out=unconstrained in=denied [#0] trait=unconstrained
+  crate::plugins -> crate::app::vault: denied items=1 out=unconstrained in=denied [#0] trait=unconstrained
+  crate::plugins -> crate::app::vault::secret: denied items=1 out=unconstrained in=denied [#0] trait=unconstrained
+  crate::sibling -> crate::store: allowed items=1 out=allowed [#9] in=unconstrained trait=unconstrained
+  crate::sibling -> crate::store::cache: allowed items=1 out=allowed [#9] in=unconstrained trait=unconstrained
+
+effective(impl): 210 pairs, 33 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
+  crate::app -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app -> crate::store: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app::core -> crate: allowed items=1 out=allowed [#4] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::app: allowed items=1 out=allowed [#3] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::app::vault: allowed items=1 out=allowed [#3] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::app::vault::secret: allowed items=1 out=allowed [#3] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::model: denied items=1 out=denied [#5] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::outer: allowed items=1 out=allowed [#4] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::parent: allowed items=1 out=allowed [#4] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::parent::child: allowed items=1 out=allowed [#4] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::plugins: allowed items=1 out=allowed [#4] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::sibling: allowed items=1 out=allowed [#4] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::store: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app::core -> crate::ui: allowed items=1 out=allowed [#4] in=unconstrained impl=unconstrained
+  crate::app::vault -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app::vault -> crate::store: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app::vault -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app::vault::secret -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app::vault::secret -> crate::store: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::app::vault::secret -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
+  crate::parent -> crate::store: allowed items=1 out=allowed [#7] in=unconstrained impl=unconstrained
+  crate::parent -> crate::store::cache: allowed items=1 out=allowed [#7] in=unconstrained impl=unconstrained
+  crate::parent::child -> crate::store: allowed items=1 out=allowed [#7] in=unconstrained impl=unconstrained
+  crate::parent::child -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
+  crate::plugins -> crate::app: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
+  crate::plugins -> crate::app::core: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
+  crate::plugins -> crate::app::vault: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
+  crate::plugins -> crate::app::vault::secret: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
+  crate::sibling -> crate::store: allowed items=1 out=allowed [#9] in=unconstrained impl=unconstrained
+  crate::sibling -> crate::store::cache: allowed items=1 out=allowed [#9] in=unconstrained impl=unconstrained
+
+effective(fn): 210 pairs, 37 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
+  crate::app -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app -> crate::store: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app::core -> crate: allowed items=1 out=allowed [#4] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::app: allowed items=1 out=allowed [#3] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::app::vault: allowed items=1 out=allowed [#3] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::app::vault::secret: allowed items=1 out=allowed [#3] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::model: denied items=1 out=denied [#5] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::outer: allowed items=1 out=allowed [#4] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::parent: allowed items=1 out=allowed [#4] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::parent::child: allowed items=1 out=allowed [#4] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::plugins: allowed items=1 out=allowed [#4] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::sibling: allowed items=1 out=allowed [#4] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::store: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app::core -> crate::ui: allowed items=1 out=allowed [#4] in=unconstrained fn=unconstrained
+  crate::app::vault -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app::vault -> crate::store: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app::vault -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app::vault::secret -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app::vault::secret -> crate::store: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::app::vault::secret -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained
+  crate::parent -> crate::store: allowed items=1 out=allowed [#7] in=unconstrained fn=unconstrained
+  crate::parent -> crate::store::cache: allowed items=1 out=allowed [#7] in=unconstrained fn=unconstrained
+  crate::parent::child -> crate::store: allowed items=1 out=allowed [#7] in=unconstrained fn=unconstrained
+  crate::parent::child -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained fn=unconstrained
+  crate::plugins -> crate::app: denied items=1 out=unconstrained in=denied [#0] fn=unconstrained
+  crate::plugins -> crate::app::core: denied items=1 out=unconstrained in=denied [#0] fn=unconstrained
+  crate::plugins -> crate::app::vault: denied items=1 out=unconstrained in=denied [#0] fn=unconstrained
+  crate::plugins -> crate::app::vault::secret: denied items=1 out=unconstrained in=denied [#0] fn=unconstrained
+  crate::sibling -> crate::store: allowed items=1 out=allowed [#9] in=unconstrained fn=unconstrained
+  crate::sibling -> crate::store::cache: allowed items=1 out=allowed [#9] in=unconstrained fn=unconstrained
+  crate::ui -> crate::app: denied items=1 out=unconstrained in=unconstrained fn=denied [#1]
+  crate::ui -> crate::app::core: denied items=1 out=unconstrained in=unconstrained fn=denied [#1]
+  crate::ui -> crate::app::vault: denied items=1 out=unconstrained in=unconstrained fn=denied [#1]
+  crate::ui -> crate::app::vault::secret: denied items=1 out=unconstrained in=unconstrained fn=denied [#1]
+
+effective(struct): 210 pairs, 33 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+  crate::app -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app -> crate::store: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::core -> crate: allowed items=1 out=allowed [#4] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::app: allowed items=1 out=allowed [#3] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::app::vault: allowed items=1 out=allowed [#3] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::app::vault::secret: allowed items=1 out=allowed [#3] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::model: denied items=1 out=denied [#5] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::outer: allowed items=1 out=allowed [#4] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::parent: allowed items=1 out=allowed [#4] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::parent::child: allowed items=1 out=allowed [#4] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::plugins: allowed items=1 out=allowed [#4] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::sibling: allowed items=1 out=allowed [#4] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::store: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::core -> crate::ui: allowed items=1 out=allowed [#4] in=unconstrained struct=unconstrained
+  crate::app::vault -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault -> crate::store: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault::secret -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault::secret -> crate::store: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::app::vault::secret -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained
+  crate::parent -> crate::store: allowed items=1 out=allowed [#7] in=unconstrained struct=unconstrained
+  crate::parent -> crate::store::cache: allowed items=1 out=allowed [#7] in=unconstrained struct=unconstrained
+  crate::parent::child -> crate::store: allowed items=1 out=allowed [#7] in=unconstrained struct=unconstrained
+  crate::parent::child -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained
+  crate::plugins -> crate::app: denied items=1 out=unconstrained in=denied [#0] struct=unconstrained
+  crate::plugins -> crate::app::core: denied items=1 out=unconstrained in=denied [#0] struct=unconstrained
+  crate::plugins -> crate::app::vault: denied items=1 out=unconstrained in=denied [#0] struct=unconstrained
+  crate::plugins -> crate::app::vault::secret: denied items=1 out=unconstrained in=denied [#0] struct=unconstrained
+  crate::sibling -> crate::store: allowed items=1 out=allowed [#9] in=unconstrained struct=unconstrained
+  crate::sibling -> crate::store::cache: allowed items=1 out=allowed [#9] in=unconstrained struct=unconstrained
+
+effective(enum): 210 pairs, 33 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
+  crate::app -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app -> crate::store: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app::core -> crate: allowed items=1 out=allowed [#4] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::app: allowed items=1 out=allowed [#3] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::app::vault: allowed items=1 out=allowed [#3] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::app::vault::secret: allowed items=1 out=allowed [#3] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::model: denied items=1 out=denied [#5] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::outer: allowed items=1 out=allowed [#4] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::parent: allowed items=1 out=allowed [#4] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::parent::child: allowed items=1 out=allowed [#4] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::plugins: allowed items=1 out=allowed [#4] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::sibling: allowed items=1 out=allowed [#4] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::store: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app::core -> crate::ui: allowed items=1 out=allowed [#4] in=unconstrained enum=unconstrained
+  crate::app::vault -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app::vault -> crate::store: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app::vault -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app::vault::secret -> crate::outer::secret: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app::vault::secret -> crate::store: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::app::vault::secret -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
+  crate::parent -> crate::store: allowed items=1 out=allowed [#7] in=unconstrained enum=unconstrained
+  crate::parent -> crate::store::cache: allowed items=1 out=allowed [#7] in=unconstrained enum=unconstrained
+  crate::parent::child -> crate::store: allowed items=1 out=allowed [#7] in=unconstrained enum=unconstrained
+  crate::parent::child -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained enum=unconstrained
+  crate::plugins -> crate::app: denied items=1 out=unconstrained in=denied [#0] enum=unconstrained
+  crate::plugins -> crate::app::core: denied items=1 out=unconstrained in=denied [#0] enum=unconstrained
+  crate::plugins -> crate::app::vault: denied items=1 out=unconstrained in=denied [#0] enum=unconstrained
+  crate::plugins -> crate::app::vault::secret: denied items=1 out=unconstrained in=denied [#0] enum=unconstrained
+  crate::sibling -> crate::store: allowed items=1 out=allowed [#9] in=unconstrained enum=unconstrained
+  crate::sibling -> crate::store::cache: allowed items=1 out=allowed [#9] in=unconstrained enum=unconstrained

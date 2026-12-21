@@ -1,0 +1,30 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/declaration_errors/lib.rs) with the default cfg
+---
+errors: 24
+  tests/declaration_errors/lib.rs:10: unexpected end of input, expected default(allow|deny) or default(local|external, allow|deny)
+  tests/declaration_errors/lib.rs:11: expected default(allow|deny) or default(local|external, allow|deny)
+  tests/declaration_errors/lib.rs:12: expected allow or deny
+  tests/declaration_errors/lib.rs:13: default(external, ...) requires outgoing; incoming rules match local modules only
+  tests/declaration_errors/lib.rs:14: expected local or external
+  tests/declaration_errors/lib.rs:15: expected one relative glob
+  tests/declaration_errors/lib.rs:16: nested for is not supported
+  tests/declaration_errors/lib.rs:17: acyclic takes no arguments
+  tests/declaration_errors/lib.rs:18: reexport was removed; incoming now covers both use and pub use
+  tests/declaration_errors/lib.rs:19: expected acyclic(), outgoing or incoming
+  tests/declaration_errors/lib.rs:1: super above crate root
+  tests/declaration_errors/lib.rs:20: deny_transitive requires outgoing
+  tests/declaration_errors/lib.rs:21: unexpected end of input, forbid requires at least one path
+  tests/declaration_errors/lib.rs:22: unexpected end of input, deny_transitive requires local crate paths
+  tests/declaration_errors/lib.rs:23: unexpected end of input, deny_transitive requires local crate paths
+  tests/declaration_errors/lib.rs:24: expected allow, allow_only, deny, deny_transitive, forbid or default
+  tests/declaration_errors/lib.rs:25: expected `;`
+  tests/declaration_errors/lib.rs:27: super above crate root
+  tests/declaration_errors/lib.rs:4: unexpected end of input, expected at least one incoming item kind
+  tests/declaration_errors/lib.rs:5: expected trait, impl, fn, struct or enum
+  tests/declaration_errors/lib.rs:6: duplicate incoming item kind
+  tests/declaration_errors/lib.rs:7: unexpected end of input, expected at least one module name
+  tests/declaration_errors/lib.rs:8: unexpected end of input, expected crate::, self::, super:: or ::
+  tests/declaration_errors/lib.rs:9: expected one path
+warnings: 0
