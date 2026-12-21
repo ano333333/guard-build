@@ -11,6 +11,9 @@ build.rs の main で次のように呼び出します。
 import_guard_build::check("src/lib.rs");
 ```
 
+build.rs を使わずに、`cargo import-guard check` で `cargo check` と一緒に検査することもできます
+（[cargo check で検査する](#cargo-check-で検査するcargo-import-guard-check)を参照）。
+
 各モジュールの冒頭に宣言を置きます。
 
 ```rust
@@ -334,6 +337,27 @@ let cfg = import_guard_build::cargo_cfg([
 let issues = import_guard_build::analyze(std::path::Path::new("src/main.rs"), &cfg);
 ```
 
+外部パスとみなす範囲は呼び出し方で変わります。
+
+| 呼び出し方 | cfg | 外部クレート名 | 未解決のパスの扱い |
+|---|---|---|---|
+| build.rs の `check`、`check_strict` | build.rs の `CARGO_CFG_*` | 不明（Cargo は build.rs に渡しません） | 先頭が自クレートの名前でなければ外部パスとして照合 |
+| `analyze`、`inspect` | 引数の `CfgOptions` | 不明 | 同上 |
+| `inspect_with` の `Options::externs` | 引数の `CfgOptions` | 呼び出し側が指定 | 下記の絞り込みを適用 |
+| `cargo import-guard check` | rustc の実際のコマンドライン | rustc の `--extern` | 下記の絞り込みを適用 |
+| `cargo import-guard graph` | `rustc --print cfg` と feature | `cargo metadata` の依存関係 | 下記の絞り込みを適用 |
+
+外部クレート名が分かる場合、未解決のパスは use の展開、自クレートの名前、prelude とマクロの表、glob の候補を
+調べた後、先頭がリンクするクレートの名前であるときだけ外部パスとして照合します。リンクするクレートは
+`--extern` の名前（`alias = { package = "..." }` なら別名）、`core`、`alloc`、`proc_macro`、`test`、
+`#![no_std]` でなければ `std`、およびクレートルートの `extern crate` です。
+例えば derive が生成した型（`ConfigBuilder::new`）、自クレートのモジュールから glob import した名前、
+`use std::*;` の後の `fs::metadata` の `::fs::metadata` は外部依存とみなしません。
+glob の候補も同じく、先頭がクレートでない候補を除きます（`use std::collections::*;` の候補は `std` から始まるので残ります）。
+例外が2つあります。`::name::...` と絶対パスで書いたパスは、クレートを指定する意図とみなし、
+知らない名前でも外部パスとして照合します。1段だけのマクロ名・属性名（`legacy!` など）は
+`#[macro_use]` で読み込んだマクロの可能性があり、クレート名を持たないため、従来どおり `::name` として照合します。
+
 ルートの親ディレクトリ以下の Rust ファイルを単一の Edition 2024 クレートとして読み込みます。
 専用の src ディレクトリにルートを置いてください。宣言マクロ単体では検査しません。
 
@@ -487,6 +511,7 @@ mod domain {
 prelude の型・トレイト・列挙子（`Vec`、`None` など）は呼び出しでなくても照合します。
 先頭がプリミティブ型、またはマクロの呼び出し位置から見えるジェネリック引数や自クレートの定義であるパスは外部依存とみなしません。
 `name!` はマクロ名として、std のマクロなら `::std::name`、それ以外は `::name` を照合します。
+外部クレート名が分かる場合も、1段だけのマクロ名は `::name` のまま照合します。
 serde 属性の `with`、`serialize_with`、`deserialize_with`、`default`、
 `skip_serializing_if`、`getter` はパスとして、`from`、`try_from`、`into`、
 `remote` は型として文字列を解析します。`with` の1段だけの名前（`with = "serde_bytes"`）は
@@ -537,6 +562,70 @@ import_guard::architecture! {
 - 起点は宣言範囲内の全モジュールです。再公開を含め、禁止先のモジュールごとに最短経路を1つ、各参照位置とともに報告します。
 - 通常の直接依存の規則とは独立しています。子の `allow(crate::vos)` で経由先を許可しても、到達禁止は解除されません。
 - モジュール単位で経路を調べます。実際に呼び出される関数や外部クレートの内部は追跡しません。
+
+## cargo check で検査する（cargo import-guard check）
+
+build.rs の `check` の代わりに、Cargo の rustc 呼び出しに割り込んで検査します。
+build.rs やビルド依存の import-guard-build は不要です（通常の依存の import-guard は宣言マクロに必要です）。
+
+```sh
+cargo install --path cargo-import-guard
+cargo import-guard check                       # cargo check と同時に検査
+cargo import-guard check --strict              # 警告もエラーにする（check_strict 相当）
+cargo import-guard check -- --workspace --features native
+cargo import-guard check -p app --release --offline
+```
+
+`--strict` と `-h` 以外の引数（`--` の後は全て）はそのまま `cargo check` に渡します。
+`--manifest-path`、`-p`、`--workspace`、`--features`、`--all-features`、`--no-default-features`、
+`--target`、`--release`、`--profile`、`--offline`、`--locked`、`--frozen`、`--message-format` などが使えます。
+終了コードは `cargo check` のものです。
+
+`cargo check` を `RUSTC_WORKSPACE_WRAPPER` に自身を指定して実行し、ワークスペースのメンバーをコンパイルする
+rustc 呼び出しを受け取ります。各呼び出しでは次のように動きます。
+
+- 解析するのはワークスペースのメンバーのライブラリとバイナリだけです。`--test` のテストハーネス、
+  examples、benches、結合テスト、ビルドスクリプト、proc-macro クレート、`-vV` や `--print` などの問い合わせは
+  引数と入出力を変えずに rustc を実行するだけです。build.rs の `check` と同じく test は除外します。
+- まず本物の rustc を同じ引数で実行します。コンパイルに失敗したら解析せず、その終了コードで終わります。
+- 成功したら、コマンドラインの入力ファイル、`--crate-name`、`--crate-type`、`--cfg`（`feature="..."` を含む）、
+  `--extern`、`--target`、`-C opt-level` などから解析の入力を決めます。ターゲットの cfg は同じオプションで
+  `rustc --print cfg` を実行して求めるため、`--release` での `debug_assertions` の有無も反映します。
+  応答ファイル（`@path`）も読みます。
+- 違反は rustc と同じ JSON 形式の `error`、警告は `warning`（`--strict` では `error`）として出力します。
+  Cargo が通常のコンパイラの診断と同じく表示・集計し、エディタは `spans` の位置に移動できます。
+  違反があればその rustc 呼び出しを失敗させるので、`cargo check` も失敗します。
+- 宣言のないクレートは正常なメンバーとして扱い、`no_declarations` を報告しません。
+  クレートのディレクトリ以下のどの `.rs` にも `architecture` という文字列がなければ解析を省きます（1クレートあたり 1 ms 未満）。
+
+`IMPORT_GUARD_TIMINGS=1` を付けると、クレートごとの解析時間を出力します。
+
+### キャッシュと再実行
+
+- Cargo は更新のないクレートで rustc を呼び直さず、保存した診断を再表示します。
+  警告は2回目以降の `cargo import-guard check` でも表示されます。
+  違反のあるクレートはコンパイル失敗として扱われるため、変更がなくても毎回検査し直します。
+- ソースを変更すると、そのクレートを再コンパイルして検査し直します。
+- `--strict` の有無と import-guard の実行ファイル（版と更新時刻）は、rustc が書く dep-info に
+  `env!` と同じ環境変数の依存として追記します。Cargo はこれを比較するため、`--strict` を付け外ししたときや
+  import-guard を更新したときは自動で検査し直します。
+- Cargo はワークスペースラッパーのパスをメンバーの成果物のハッシュに含めます。
+  そのため `cargo import-guard check` の成果物は通常の `cargo check` や `cargo build`、`cargo clippy` とは別に保存され、
+  互いに再コンパイルを起こしません（依存クレートの成果物は共有します）。初回はメンバーを別にコンパイルします。
+
+### 限界
+
+- `cargo check` だけを実行します。`cargo build` や `cargo test` では検査しません。
+- `cargo clippy` も `RUSTC_WORKSPACE_WRAPPER` を使うため、clippy と同時には実行できません。
+  既に `RUSTC_WORKSPACE_WRAPPER` が設定されている場合は警告して置き換えます。
+- `RUSTC_WRAPPER`（sccache など）は外側で import-guard を rustc として呼び出します。
+  sccache がキャッシュから結果を返すと検査も診断も再現されないことがあるため、併用は避けてください。
+- rust-analyzer の保存時チェックは通常の `cargo check` なので検査しません。
+  `rust-analyzer.check.overrideCommand` に `["cargo", "import-guard", "check", "--message-format=json"]` を指定すると検査できます。
+- 解析は rustc の入力を使いますが、読み込み方は build.rs の `check` と同じです（ルートのディレクトリ以下を
+  Edition 2024 の単一クレートとして読み込み、外部クレートやマクロ展開は読み込みません）。
+  コマンドラインの `--edition` は解析に使いません。
+- 動作を確認したのは Linux です。Windows では rustc を子プロセスとして実行し、終了コードを引き継ぎます。
 
 ## 規則と依存を可視化する（cargo import-guard graph）
 
@@ -597,9 +686,17 @@ JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": 
 cfg は `rustc --print cfg`（`--target TRIPLE` で変更可）と、`--features`、`--all-features`、`--no-default-features` から求めた
 パッケージ内の feature で決めます。build.rs から呼ぶ `check` と同じく test は除外します。
 
+外部クレート名は、`cargo metadata --offline --locked`（指定した feature 付き）で解決した依存関係の
+`resolve.nodes[].deps[].name`（別名を含む、コード中で使う名前）から、通常の依存だけを取ります。
+ネットワークに接続せず Cargo.lock も書き換えません。Cargo.lock がない、更新が必要、
+依存のソースが未取得などで解決できない場合は、宣言した依存の名前（別名、または `-` を `_` にしたパッケージ名）を使い、
+その旨を標準エラーに出力します。この場合、パッケージ名とライブラリ名が異なる依存は外部クレートとみなされません。
+バイナリを解析する場合は同じパッケージのライブラリも加えます。解決のための `cargo metadata` は数百 ms かかります。
+
 ### 限界
 
 - 解析範囲と精度は `check` と同じです（単一クレートとして読み込む、外部クレートは読み込まない、マクロ展開を網羅しない等）。
+  ただし外部クレート名を使って外部パスを絞り込むため、外部パスは `cargo import-guard check` と一致し、build.rs の `check` より少なくなることがあります。
 - feature は対象パッケージの `[features]` 内の含意だけを解決します。依存先の feature や `dep:` の有効化は cfg に影響しません。
   プロファイル（`--release` 相当）は選べず、`debug_assertions` などは `rustc --print cfg` の既定値に従います。
 - 宣言にエラーや競合がある場合、判定は表示できません。rules と dependencies は描きますが、判定と未使用の表示は省き、エラーを標準エラーに出力します。
