@@ -1,5 +1,8 @@
 //! `cargo import-guard graph`: render import-guard rules, references and decisions.
 mod cargo;
+mod json;
+mod model;
+mod presentation;
 mod render;
 mod views;
 
@@ -194,15 +197,16 @@ fn run(options: Options) -> Result<(), String> {
     for warning in &analysis.warnings {
         eprintln!("warning: {warning}");
     }
-    let graph = match options.view {
+    let model = match options.view {
         View::Rules => views::rules(&analysis, &options.filters),
         View::Dependencies => views::dependencies(&analysis, &options.filters),
         View::Effective => views::effective(&analysis, &options.filters),
     };
+    let graph = presentation::graph(&analysis, model);
     let text = match options.format {
         Format::Mermaid => render::mermaid(&graph),
         Format::Dot => render::dot(&graph),
-        Format::Json => render::json(&graph, &analysis, options.view),
+        Format::Json => json::document(&graph, &analysis, options.view),
     };
     match options.output {
         Some(path) => std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display())),
