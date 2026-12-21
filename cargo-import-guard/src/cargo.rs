@@ -25,12 +25,33 @@ pub struct CrateTarget {
     pub name: String,
     pub root: PathBuf,
     pub cfg: CfgOptions,
+    /// The extern crate names paths can use, without the sysroot crates.
+    pub externs: BTreeSet<String>,
+    pub extern_source: ExternSource,
 }
 
-fn metadata(selection: &Selection) -> Result<Value, String> {
+/// `cargo metadata` of the workspace packages only, or with the resolved dependency graph
+/// when `resolve` is set. Resolving runs `--offline --locked` with the selected features:
+/// it reads the existing Cargo.lock and downloaded sources, never the network, and fails
+/// rather than update the lock file.
+fn metadata(selection: &Selection, resolve: bool) -> Result<Value, String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let mut command = Command::new(cargo);
-    command.args(["metadata", "--format-version", "1", "--no-deps"]);
+    command.args(["metadata", "--format-version", "1"]);
+    if resolve {
+        command.args(["--offline", "--locked"]);
+        if selection.all_features {
+            command.arg("--all-features");
+        }
+        if selection.no_default_features {
+            command.arg("--no-default-features");
+        }
+        if !selection.features.is_empty() {
+            command.arg("--features").arg(selection.features.join(","));
+        }
+    } else {
+        command.arg("--no-deps");
+    }
     if let Some(path) = &selection.manifest_path {
         command.arg("--manifest-path").arg(path);
     }
@@ -189,8 +210,95 @@ fn features(package: &Value, selection: &Selection) -> Result<BTreeSet<String>, 
     Ok(enabled)
 }
 
+/// Where [`CrateTarget::externs`] came from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExternSource {
+    /// The resolved dependency graph: exact names, for the selected features.
+    Resolved,
+    /// The declared dependencies, when the graph cannot be resolved offline.
+    Declared,
+}
+
+/// Whether a dependency entry of `cargo metadata` links into the library and binaries.
+fn normal(kind: &Value) -> bool {
+    kind.is_null() || kind.as_str() == Some("normal")
+}
+
+/// The extern crate names of the package's normal dependencies, from the resolved graph.
+fn resolved_externs(metadata: &Value, id: &str) -> Option<BTreeSet<String>> {
+    let node = metadata["resolve"]["nodes"]
+        .as_array()?
+        .iter()
+        .find(|n| n["id"].as_str() == Some(id))?;
+    Some(
+        node["deps"]
+            .as_array()?
+            .iter()
+            .filter(|d| {
+                d["dep_kinds"]
+                    .as_array()
+                    .is_some_and(|kinds| kinds.iter().any(|k| normal(&k["kind"])))
+            })
+            .filter_map(|d| d["name"].as_str().map(str::to_owned))
+            .collect(),
+    )
+}
+
+/// The extern crate names of the declared normal dependencies: the rename, else the
+/// package name with `-` as `_`. A library whose target name differs from its package
+/// name is missed, and optional dependencies count whether enabled or not.
+fn declared_externs(package: &Value) -> BTreeSet<String> {
+    package["dependencies"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|d| normal(&d["kind"]))
+        .filter_map(|d| d["rename"].as_str().or(d["name"].as_str()))
+        .map(|name| name.replace('-', "_"))
+        .collect()
+}
+
+/// The extern crates of the target's compilation, and where they came from. A binary
+/// also links its package's library.
+fn externs(
+    selection: &Selection,
+    package: &Value,
+    target: &Value,
+) -> (BTreeSet<String>, ExternSource) {
+    let id = package["id"].as_str().unwrap_or_default();
+    let (mut names, source) = match metadata(selection, true)
+        .ok()
+        .and_then(|m| resolved_externs(&m, id))
+    {
+        Some(names) => (names, ExternSource::Resolved),
+        None => (declared_externs(package), ExternSource::Declared),
+    };
+    let is_lib = |t: &Value| {
+        t["kind"].as_array().is_some_and(|k| {
+            k.iter()
+                .any(|k| LIB_KINDS.contains(&k.as_str().unwrap_or("")))
+        })
+    };
+    if !is_lib(target)
+        && let Some(lib) = package["targets"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|t| {
+                is_lib(t)
+                    && !t["kind"]
+                        .as_array()
+                        .is_some_and(|k| k.iter().any(|k| k == "proc-macro"))
+            })
+        && let Some(name) = lib["name"].as_str()
+    {
+        names.insert(name.replace('-', "_"));
+    }
+    (names, source)
+}
+
 pub fn resolve(selection: &Selection) -> Result<CrateTarget, String> {
-    let metadata = metadata(selection)?;
+    let metadata = metadata(selection, false)?;
     let package = package(&metadata, selection)?;
     let target = target(package, selection)?;
     let root = PathBuf::from(
@@ -208,17 +316,43 @@ pub fn resolve(selection: &Selection) -> Result<CrateTarget, String> {
         .lines()
         .map(str::to_owned)
         .chain(features.iter().map(|f| format!("feature=\"{f}\"")));
+    let cfg = cfg::options(specs);
+    let (externs, extern_source) = externs(selection, package, target);
     Ok(CrateTarget {
         package: package["name"].as_str().unwrap_or_default().to_owned(),
         name: target["name"].as_str().unwrap_or_default().to_owned(),
         root,
-        cfg: cfg::options(specs),
+        cfg,
+        externs,
+        extern_source,
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn externs_come_from_normal_dependencies() {
+        let metadata = serde_json::json!({"resolve": {"nodes": [{
+            "id": "app",
+            "deps": [
+                {"name": "alias", "dep_kinds": [{"kind": null, "target": null}]},
+                {"name": "both", "dep_kinds": [{"kind": "dev"}, {"kind": null}]},
+                {"name": "tester", "dep_kinds": [{"kind": "dev"}]},
+                {"name": "builder", "dep_kinds": [{"kind": "build"}]}
+            ]
+        }]}});
+        let names = resolved_externs(&metadata, "app").unwrap();
+        assert_eq!(names.into_iter().collect::<Vec<_>>(), ["alias", "both"]);
+        let package = serde_json::json!({"dependencies": [
+            {"name": "my-dep", "rename": null, "kind": null},
+            {"name": "real-name", "rename": "alias", "kind": null},
+            {"name": "insta", "rename": null, "kind": "dev"}
+        ]});
+        let names = declared_externs(&package);
+        assert_eq!(names.into_iter().collect::<Vec<_>>(), ["alias", "my_dep"]);
+    }
 
     #[test]
     fn features_follow_local_implications_only() {

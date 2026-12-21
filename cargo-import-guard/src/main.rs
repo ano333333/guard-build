@@ -197,7 +197,20 @@ fn run(options: Options) -> Result<(), String> {
         crate_target.name,
         crate_target.root.display()
     );
-    let analysis = import_guard_build::inspect(&crate_target.root, &crate_target.cfg);
+    if crate_target.extern_source == cargo::ExternSource::Declared {
+        eprintln!(
+            "import-guard: the dependency graph cannot be resolved offline from Cargo.lock; \
+             extern crate names come from the declared dependencies"
+        );
+    }
+    let analysis = import_guard_build::inspect_with(
+        &crate_target.root,
+        &crate_target.cfg,
+        &import_guard_build::Options {
+            externs: Some(crate_target.externs),
+            ..Default::default()
+        },
+    );
     if !analysis.valid {
         eprintln!("import-guard: declarations are invalid; decisions are unavailable");
     }

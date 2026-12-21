@@ -590,6 +590,21 @@ fn check_matches_rules_on_extern_crates_and_their_aliases() {
     // A derive-generated name is not a crate: only the build.rs API reports it.
     assert!(!stderr.contains("ConfigBuilder::new"), "{stderr}");
     assert!(stderr.contains("due to 2 previous errors"), "{stderr}");
+    // graph resolves the same extern crate names from cargo metadata and agrees.
+    let graph = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+        .args(["import-guard", "graph", "-p", "app", "--format", "json"])
+        .current_dir(&dir)
+        .env("CARGO_NET_OFFLINE", "true")
+        .output()
+        .unwrap();
+    let graph = String::from_utf8(graph.stderr).unwrap();
+    for expected in ["::engine::run violates", "::alias::help violates"] {
+        assert!(graph.contains(expected), "{graph}");
+    }
+    assert!(
+        !graph.contains("ConfigBuilder") && !graph.contains("declared dependencies"),
+        "{graph}"
+    );
     let errors = import_guard_build::analyze(
         &dir.join("app/src/lib.rs"),
         &import_guard_build::CfgOptions::default(),
