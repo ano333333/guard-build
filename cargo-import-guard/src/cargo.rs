@@ -1,4 +1,5 @@
 //! Choose a crate root and its cfg the way a build script of that target would see them.
+use crate::cfg;
 use import_guard_build::CfgOptions;
 use serde_json::Value;
 use std::{
@@ -188,49 +189,6 @@ fn features(package: &Value, selection: &Selection) -> Result<BTreeSet<String>, 
     Ok(enabled)
 }
 
-/// Read `rustc --print cfg`, the source of most CARGO_CFG_* variables.
-fn rustc_cfg(triple: Option<&str>) -> Result<Vec<(String, String)>, String> {
-    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
-    let mut command = Command::new(rustc);
-    command.args(["--print", "cfg"]);
-    if let Some(triple) = triple {
-        command.args(["--target", triple]);
-    }
-    let output = command
-        .output()
-        .map_err(|e| format!("cannot run rustc: {e}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "rustc --print cfg failed:\n{}",
-            String::from_utf8_lossy(&output.stderr)
-        ));
-    }
-    Ok(parse_cfg(&String::from_utf8_lossy(&output.stdout)))
-}
-
-pub fn parse_cfg(text: &str) -> Vec<(String, String)> {
-    let mut values = BTreeMap::<String, Vec<String>>::new();
-    for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
-        let (key, value) = match line.split_once('=') {
-            Some((k, v)) => (k, v.trim_matches('"')),
-            None => (line, ""),
-        };
-        let entry = values.entry(key.to_owned()).or_default();
-        if !value.is_empty() {
-            entry.push(value.to_owned());
-        }
-    }
-    values
-        .into_iter()
-        .map(|(key, vals)| {
-            (
-                format!("CARGO_CFG_{}", key.to_ascii_uppercase()),
-                vals.join(","),
-            )
-        })
-        .collect()
-}
-
 pub fn resolve(selection: &Selection) -> Result<CrateTarget, String> {
     let metadata = metadata(selection)?;
     let package = package(&metadata, selection)?;
@@ -240,35 +198,27 @@ pub fn resolve(selection: &Selection) -> Result<CrateTarget, String> {
             .as_str()
             .ok_or("target has no src_path")?,
     );
-    let mut vars = rustc_cfg(selection.triple.as_deref())?;
-    let features = features(package, selection)?;
-    if !features.is_empty() {
-        vars.push((
-            "CARGO_CFG_FEATURE".into(),
-            features.into_iter().collect::<Vec<_>>().join(","),
-        ));
+    let mut args = vec![];
+    if let Some(triple) = &selection.triple {
+        args.extend(["--target".into(), triple.into()]);
     }
+    let printed = cfg::print(&cfg::default_rustc(), &args)?;
+    let features = features(package, selection)?;
+    let specs = printed
+        .lines()
+        .map(str::to_owned)
+        .chain(features.iter().map(|f| format!("feature=\"{f}\"")));
     Ok(CrateTarget {
         package: package["name"].as_str().unwrap_or_default().to_owned(),
         name: target["name"].as_str().unwrap_or_default().to_owned(),
         root,
-        cfg: import_guard_build::cargo_cfg(vars),
+        cfg: cfg::options(specs),
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn cfg_lines_become_cargo_variables() {
-        let vars = parse_cfg(
-            "debug_assertions\ntarget_os=\"linux\"\ntarget_feature=\"sse\"\ntarget_feature=\"sse2\"\n",
-        );
-        assert!(vars.contains(&("CARGO_CFG_DEBUG_ASSERTIONS".into(), String::new())));
-        assert!(vars.contains(&("CARGO_CFG_TARGET_OS".into(), "linux".into())));
-        assert!(vars.contains(&("CARGO_CFG_TARGET_FEATURE".into(), "sse,sse2".into())));
-    }
 
     #[test]
     fn features_follow_local_implications_only() {

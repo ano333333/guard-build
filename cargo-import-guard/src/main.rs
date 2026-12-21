@@ -1,5 +1,6 @@
 //! `cargo import-guard graph`: render import-guard rules, references and decisions.
 mod cargo;
+mod cfg;
 mod json;
 mod model;
 mod presentation;
