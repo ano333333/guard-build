@@ -1,5 +1,25 @@
 //! Compare the languages of two segment globs, independently of observed imports.
+use crate::model::Target;
 use std::collections::{BTreeSet, HashSet, VecDeque};
+
+/// A rule target as a path and its `exact` flag.
+pub trait Pattern {
+    fn parts(&self) -> (&str, bool);
+}
+
+impl Pattern for Target {
+    fn parts(&self) -> (&str, bool) {
+        (&self.path, self.exact)
+    }
+}
+
+// The unit tests below spell targets as tuples.
+#[cfg(test)]
+impl Pattern for (String, bool) {
+    fn parts(&self) -> (&str, bool) {
+        (&self.0, self.1)
+    }
+}
 
 #[derive(Debug, PartialEq)]
 pub enum Relation {
@@ -97,12 +117,13 @@ fn explore(patterns: &[Vec<&str>], external: bool, mut visit: impl FnMut(&[bool]
     }
 }
 
-pub fn compare(left: &(String, bool), right: &(String, bool)) -> Relation {
+pub fn compare(left: &impl Pattern, right: &impl Pattern) -> Relation {
+    let (left, right) = (left.parts(), right.parts());
     let external = left.0.starts_with("::");
     if external != right.0.starts_with("::") {
         return Relation::Disjoint;
     }
-    let patterns = [segments(&left.0, left.1), segments(&right.0, right.1)];
+    let patterns = [segments(left.0, left.1), segments(right.0, right.1)];
     let (mut a_only, mut b_only, mut overlap) = (false, false, None);
     explore(&patterns, external, |accepts, path| {
         match (accepts[0], accepts[1]) {
@@ -130,16 +151,13 @@ pub fn compare(left: &(String, bool), right: &(String, bool)) -> Relation {
 
 /// A shortest path both patterns denote outside the subtree of the local module `owner`,
 /// or None when they meet only inside it or not at all.
-pub fn overlap_outside(
-    left: &(String, bool),
-    right: &(String, bool),
-    owner: &str,
-) -> Option<String> {
+pub fn overlap_outside(left: &impl Pattern, right: &impl Pattern, owner: &str) -> Option<String> {
+    let (left, right) = (left.parts(), right.parts());
     let external = left.0.starts_with("::");
     if external != right.0.starts_with("::") {
         return None;
     }
-    let mut patterns = vec![segments(&left.0, left.1), segments(&right.0, right.1)];
+    let mut patterns = vec![segments(left.0, left.1), segments(right.0, right.1)];
     // External paths never lie inside a local subtree.
     if !external {
         patterns.push(segments(owner, false));

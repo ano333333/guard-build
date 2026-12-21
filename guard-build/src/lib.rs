@@ -8,10 +8,11 @@ mod db;
 mod effective;
 mod graph;
 mod lint;
+mod model;
 mod policy;
 mod specificity;
 pub use effective::{EffectivePair, Facet, OTHER_CRATES, Status};
-pub use policy::{Action, Direction, Domain, Kind};
+pub use model::{Action, Direction, Domain, Kind, Operation, Target};
 use policy::{Hit, Policy};
 use ra_ap_hir::{Crate, Module, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
@@ -94,87 +95,6 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
     (analysis.errors, analysis.warnings)
 }
 
-/// What a declared rule does. `deny_transitive` and `acyclic` are graph constraints.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Operation {
-    Allow,
-    /// Allows its targets and denies by default in [`RuleInfo::domains`].
-    AllowOnly,
-    Deny,
-    /// Denies its targets in the owner and every descendant, ahead of any allow or default.
-    Forbid,
-    DenyTransitive,
-    Acyclic,
-    /// `default(...)`: decides paths of [`RuleInfo::domains`] no explicit rule matches.
-    Default(Action),
-}
-
-impl Operation {
-    pub fn keyword(self) -> &'static str {
-        match self {
-            Self::Allow => "allow",
-            Self::AllowOnly => "allow_only",
-            Self::Deny => "deny",
-            Self::Forbid => "forbid",
-            Self::DenyTransitive => "deny_transitive",
-            Self::Acyclic => "acyclic",
-            Self::Default(_) => "default",
-        }
-    }
-
-    /// The default this rule sets in its domains, if any.
-    pub fn default_action(self) -> Option<Action> {
-        match self {
-            Self::AllowOnly => Some(Action::Deny),
-            Self::Default(action) => Some(action),
-            _ => None,
-        }
-    }
-}
-
-impl Direction {
-    /// Spelling used in declarations, such as `incoming(trait)`.
-    pub fn keyword(self) -> String {
-        match self {
-            Self::Outgoing => "outgoing".into(),
-            Self::Incoming => "incoming".into(),
-            Self::Classified(kind) => format!("incoming({})", kind.keyword()),
-        }
-    }
-}
-
-impl Kind {
-    pub const ALL: [Kind; 5] = [
-        Kind::Trait,
-        Kind::Impl,
-        Kind::Function,
-        Kind::Struct,
-        Kind::Enum,
-    ];
-
-    /// Parse the keyword accepted by `incoming(...)`.
-    pub fn parse(keyword: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|k| k.keyword() == keyword)
-    }
-}
-
-/// One rule target after `self` and `super` are resolved.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Target {
-    pub path: String,
-    pub exact: bool,
-}
-
-impl std::fmt::Display for Target {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.exact {
-            write!(f, "exact({})", self.path)
-        } else {
-            f.write_str(&self.path)
-        }
-    }
-}
-
 /// One plain or `for(...)` section of an `architecture!` invocation.
 #[derive(Clone, Debug)]
 pub struct Block {
@@ -215,18 +135,18 @@ impl RuleInfo {
     /// The parenthesized arguments as declared, such as `crate::a, ::std` or
     /// `local, deny`. A default covering every domain of its direction is `deny`.
     pub fn arguments(&self) -> String {
-        match self.operation {
-            Operation::Default(action) if self.domains.len() == 2 => action.keyword().into(),
-            Operation::Default(action) => {
-                format!("{}, {}", self.domains[0].keyword(), action.keyword())
-            }
-            _ => self
-                .targets
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join(", "),
-        }
+        model::arguments(self.operation, &self.domains, &self.targets)
+    }
+
+    /// The rule as declared, with its directions but without a `for(...)` selector, such
+    /// as `incoming(struct, enum) allow(crate::a)` or `acyclic()`.
+    pub fn declaration(&self) -> String {
+        model::declaration(
+            &self.directions,
+            self.operation,
+            &self.domains,
+            &self.targets,
+        )
     }
 }
 
@@ -679,10 +599,7 @@ fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<Rule
             owner: owner.to_owned(),
             operation,
             directions,
-            targets: targets
-                .into_iter()
-                .map(|(path, exact)| Target { path, exact })
-                .collect(),
+            targets,
             domains,
             decisions: 0,
             violations: 0,
@@ -690,18 +607,8 @@ fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<Rule
         });
         rules.len() - 1
     };
-    for rule in &mut policy.rules {
-        let operation = match rule.operation {
-            policy::Operation::Allow => Operation::Allow,
-            policy::Operation::Only => Operation::AllowOnly,
-            policy::Operation::Deny => Operation::Deny,
-            policy::Operation::Forbid => Operation::Forbid,
-            policy::Operation::Default(action) => Operation::Default(action),
-        };
-        rule.id = push(operation, Some(&*rule));
-    }
-    for rule in &mut policy.transitive {
-        rule.id = push(Operation::DenyTransitive, Some(&*rule));
+    for rule in policy.rules.iter_mut().chain(&mut policy.transitive) {
+        rule.id = push(rule.operation, Some(&*rule));
     }
     if policy.acyclic {
         policy.id = push(Operation::Acyclic, None);

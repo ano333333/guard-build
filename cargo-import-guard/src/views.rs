@@ -62,16 +62,12 @@ fn focused(filters: &Filters, ends: &[&str]) -> bool {
 
 fn describe(analysis: &Analysis, id: usize) -> String {
     let rule = &analysis.rules[id];
-    let block = &analysis.blocks[rule.block];
-    let directions = directions(rule);
     format!(
-        "{}: {}{directions}{}{}({}) at {}",
+        "{}: {}{} at {}",
         rule.owner,
         selector(analysis, rule),
-        if directions.is_empty() { "" } else { " " },
-        rule.operation.keyword(),
-        rule.arguments(),
-        block.site
+        rule.declaration(),
+        analysis.blocks[rule.block].site
     )
 }
 
@@ -81,26 +77,6 @@ fn selector(analysis: &Analysis, rule: &RuleInfo) -> String {
         .as_ref()
         .map(|s| format!("for({s}) "))
         .unwrap_or_default()
-}
-
-/// `outgoing`, `incoming` or `incoming(struct, enum)`, as declared.
-fn directions(rule: &RuleInfo) -> String {
-    let kinds: Vec<_> = rule
-        .directions
-        .iter()
-        .filter_map(|d| match d {
-            Direction::Classified(k) => Some(k.keyword()),
-            _ => None,
-        })
-        .collect();
-    if !kinds.is_empty() {
-        return format!("incoming({})", kinds.join(", "));
-    }
-    rule.directions
-        .iter()
-        .map(|d| d.keyword())
-        .collect::<Vec<_>>()
-        .join(", ")
 }
 
 fn wanted(reference: &Reference, filters: &Filters) -> bool {
@@ -203,7 +179,7 @@ pub fn rules(analysis: &Analysis, filters: &Filters) -> Graph {
         let label = format!(
             "{}{} {}",
             selector(analysis, rule),
-            directions(rule),
+            Direction::spelling(&rule.directions),
             rule.operation.keyword()
         );
         // A default covers whatever no explicit rule names, drawn per domain. allow_only()

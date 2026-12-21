@@ -1,12 +1,12 @@
 //! Warnings for rules that cannot do what they say. They are judged from the declarations,
 //! modules and definitions of the active configuration, never from observed references.
-use super::{Analysis, Direction, Domain, Operation, RuleInfo, Target};
+use super::{Analysis, Direction, Domain, Operation, RuleInfo, Target, model};
 use crate::policy::{matches_path, within};
 use crate::specificity::{Relation, compare};
 use std::collections::HashSet;
 
 fn local(target: &Target) -> bool {
-    !target.path.starts_with("::")
+    !target.external()
 }
 
 // incoming rules match the module that uses the owner, never an item or external path.
@@ -17,28 +17,7 @@ fn incoming(rule: &RuleInfo) -> bool {
 }
 
 fn text<'a>(rule: &RuleInfo, targets: impl IntoIterator<Item = &'a Target>) -> String {
-    let targets = match rule.operation {
-        Operation::Default(_) => rule.arguments(),
-        _ => targets
-            .into_iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join(", "),
-    };
-    let op = rule.operation.keyword();
-    let kinds = rule
-        .directions
-        .iter()
-        .filter_map(|d| match d {
-            Direction::Classified(kind) => Some(kind.keyword()),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    match rule.directions.first() {
-        None => format!("{op}()"),
-        Some(Direction::Classified(_)) => format!("incoming({}) {op}({targets})", kinds.join(", ")),
-        Some(dir) => format!("{} {op}({targets})", dir.keyword()),
-    }
+    model::declaration(&rule.directions, rule.operation, &rule.domains, targets)
 }
 
 // Every path the target denotes lies in the owner's subtree, where the owner's own
@@ -46,8 +25,11 @@ fn text<'a>(rule: &RuleInfo, targets: impl IntoIterator<Item = &'a Target>) -> S
 fn inside(target: &Target, owner: &str) -> bool {
     matches!(
         compare(
-            &(target.path.clone(), target.exact),
-            &(owner.to_owned(), false)
+            target,
+            &Target {
+                path: owner.to_owned(),
+                exact: false
+            }
         ),
         Relation::Narrower
             | Relation::Ambiguous {
@@ -60,7 +42,7 @@ fn inside(target: &Target, owner: &str) -> bool {
 fn equivalent(a: &Target, b: &Target) -> bool {
     a == b
         || matches!(
-            compare(&(a.path.clone(), a.exact), &(b.path.clone(), b.exact)),
+            compare(a, b),
             Relation::Ambiguous {
                 equivalent: true,
                 ..

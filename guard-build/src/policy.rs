@@ -6,33 +6,7 @@ use syn::{
     punctuated::Punctuated,
 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub enum Direction {
-    Outgoing,
-    Incoming,
-    Classified(Kind),
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub enum Kind {
-    Trait,
-    Impl,
-    Function,
-    Struct,
-    Enum,
-}
-
-impl Kind {
-    pub fn keyword(self) -> &'static str {
-        match self {
-            Self::Trait => "trait",
-            Self::Impl => "impl",
-            Self::Function => "fn",
-            Self::Struct => "struct",
-            Self::Enum => "enum",
-        }
-    }
-}
+use crate::model::{Action, Direction, Domain, Kind, Operation, Target};
 
 fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
     if !input.peek(syn::token::Paren) {
@@ -46,18 +20,11 @@ fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
     }
     let mut dirs = vec![];
     for ident in kinds {
-        let kind = match ident.to_string().as_str() {
-            "trait" => Kind::Trait,
-            "impl" => Kind::Impl,
-            "fn" => Kind::Function,
-            "struct" => Kind::Struct,
-            "enum" => Kind::Enum,
-            _ => {
-                return Err(syn::Error::new(
-                    ident.span(),
-                    "expected trait, impl, fn, struct or enum",
-                ));
-            }
+        let Some(kind) = Kind::parse(&ident.to_string()) else {
+            return Err(syn::Error::new(
+                ident.span(),
+                "expected trait, impl, fn, struct or enum",
+            ));
         };
         let dir = Direction::Classified(kind);
         if dirs.contains(&dir) {
@@ -71,79 +38,17 @@ fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
     Ok(dirs)
 }
 
-/// The kind of path a `default(...)` covers. Incoming rules only have local paths.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub enum Domain {
-    Local,
-    External,
-}
-
-impl Domain {
-    pub fn of(item: &str) -> Self {
-        if item.starts_with("::") {
-            Self::External
-        } else {
-            Self::Local
-        }
-    }
-
-    pub fn keyword(self) -> &'static str {
-        match self {
-            Self::Local => "local",
-            Self::External => "external",
-        }
-    }
-}
-
-/// The decision of a `default(...)`, used when no explicit rule of the layer matches.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum Action {
-    Allow,
-    Deny,
-}
-
-impl Action {
-    pub fn keyword(self) -> &'static str {
-        match self {
-            Self::Allow => "allow",
-            Self::Deny => "deny",
-        }
-    }
-}
-
 #[derive(Clone)]
 pub struct Rule {
     pub directions: Vec<Direction>,
     pub operation: Operation,
-    pub targets: Vec<(String, bool)>,
+    pub targets: Vec<Target>,
     /// Domains whose default this rule sets: those of `default(...)`, or the domains
     /// `allow_only` denies by default. Empty for every other rule.
     pub domains: Vec<Domain>,
     used: std::cell::Cell<bool>,
     /// Index into the analysis rule list, assigned after selector expansion.
     pub id: usize,
-}
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Operation {
-    Allow,
-    Deny,
-    /// `allow_only(...)`: allow the targets and deny by default in `domains`.
-    Only,
-    /// `forbid(...)`: deny the targets in the owner and every descendant. No allow may
-    /// overlap them outside the owner's subtree.
-    Forbid,
-    Default(Action),
-}
-
-impl Operation {
-    /// The default this rule sets in its domains, if any.
-    fn default(self) -> Option<Action> {
-        match self {
-            Self::Only | Self::Default(Action::Deny) => Some(Action::Deny),
-            Self::Default(Action::Allow) => Some(Action::Allow),
-            Self::Allow | Self::Deny | Self::Forbid => None,
-        }
-    }
 }
 
 pub fn within(path: &str, root: &str) -> bool {
@@ -160,10 +65,7 @@ impl Rule {
         if hit {
             self.used.set(true);
         }
-        hit.then_some(!matches!(
-            self.operation,
-            Operation::Deny | Operation::Forbid
-        ))
+        hit.then_some(!self.operation.denies())
     }
 }
 #[derive(Clone)]
@@ -258,7 +160,7 @@ fn pattern(input: ParseStream, relative: bool) -> syn::Result<String> {
     Ok(parts.join("::"))
 }
 
-fn target(input: ParseStream) -> syn::Result<(String, bool)> {
+fn target(input: ParseStream) -> syn::Result<Target> {
     if input.peek(Ident) && input.fork().parse::<Ident>()? == "exact" {
         input.parse::<Ident>()?;
         let inner;
@@ -267,9 +169,12 @@ fn target(input: ParseStream) -> syn::Result<(String, bool)> {
         if !inner.is_empty() {
             return Err(inner.error("expected one path"));
         }
-        Ok((path, true))
+        Ok(Target { path, exact: true })
     } else {
-        Ok((pattern(input, false)?, false))
+        Ok(Target {
+            path: pattern(input, false)?,
+            exact: false,
+        })
     }
 }
 
@@ -290,10 +195,8 @@ fn default(input: ParseStream, outgoing: bool) -> syn::Result<(Action, Vec<Domai
     if !input.is_empty() {
         return Err(input.error(USAGE));
     }
-    let action = match action.to_string().as_str() {
-        "allow" => Action::Allow,
-        "deny" => Action::Deny,
-        _ => return Err(syn::Error::new(action.span(), "expected allow or deny")),
+    let Some(action) = Action::parse(&action.to_string()) else {
+        return Err(syn::Error::new(action.span(), "expected allow or deny"));
     };
     let domains = match domain.as_ref().map(|d| (d, d.to_string())) {
         None if outgoing => vec![Domain::Local, Domain::External],
@@ -359,7 +262,7 @@ impl Rule {
         (matches!(self.operation, Operation::Allow) && !self.used.get()).then(|| {
             self.targets
                 .iter()
-                .map(|(name, _)| name.as_str())
+                .map(|t| t.path.as_str())
                 .collect::<Vec<_>>()
                 .join(", ")
         })
@@ -368,11 +271,12 @@ impl Rule {
 
 impl Policy {
     pub fn resolve(&mut self, owner: &str) -> Result<(), &'static str> {
-        for (target, _) in self
+        for target in self
             .rules
             .iter_mut()
             .chain(&mut self.transitive)
             .flat_map(|r| &mut r.targets)
+            .map(|t| &mut t.path)
         {
             let mut parts = target.split("::").peekable();
             if !matches!(parts.peek(), Some(&"self" | &"super")) {
@@ -443,13 +347,14 @@ impl Parse for Policy {
                     });
                     continue;
                 }
-                let indirect = operation == "deny_transitive";
                 let operation = match operation.to_string().as_str() {
-                    "allow_only" => Operation::Only,
+                    "allow_only" => Operation::AllowOnly,
                     "allow" => Operation::Allow,
                     "deny" => Operation::Deny,
                     "forbid" => Operation::Forbid,
-                    "deny_transitive" if directions == [Direction::Outgoing] => Operation::Deny,
+                    "deny_transitive" if directions == [Direction::Outgoing] => {
+                        Operation::DenyTransitive
+                    }
                     "deny_transitive" => {
                         return Err(syn::Error::new(
                             operation.span(),
@@ -476,18 +381,16 @@ impl Parse for Policy {
                 // allow_only() in every domain, like default(deny). incoming has no
                 // external domain.
                 let mut domains = vec![];
-                if operation == Operation::Only {
-                    if targets.is_empty() || targets.iter().any(|(p, _)| !p.starts_with("::")) {
+                if operation == Operation::AllowOnly {
+                    if targets.is_empty() || targets.iter().any(|t| !t.external()) {
                         domains.push(Domain::Local);
                     }
-                    if outgoing
-                        && (targets.is_empty() || targets.iter().any(|(p, _)| p.starts_with("::")))
-                    {
+                    if outgoing && (targets.is_empty() || targets.iter().any(Target::external)) {
                         domains.push(Domain::External);
                     }
                 }
-                let destination = if indirect {
-                    if targets.is_empty() || targets.iter().any(|(p, _)| p.starts_with("::")) {
+                let destination = if operation == Operation::DenyTransitive {
+                    if targets.is_empty() || targets.iter().any(Target::external) {
                         return Err(args.error("deny_transitive requires local crate paths"));
                     }
                     &mut transitive
@@ -513,13 +416,11 @@ impl Parse for Policy {
     }
 }
 
-type Target = (String, bool);
-
 pub fn hits(target: &Target, module: &str, item: &str) -> bool {
-    let (pattern, exact) = target;
-    pattern.starts_with("::") == item.starts_with("::")
-        && ((!module.is_empty() && matches_path(pattern, module, true))
-            || matches_path(pattern, item, *exact))
+    let Target { path, exact } = target;
+    target.external() == item.starts_with("::")
+        && ((!module.is_empty() && matches_path(path, module, true))
+            || matches_path(path, item, *exact))
 }
 
 // An exact module and an item can match the same definition despite disjoint paths.
@@ -529,21 +430,13 @@ fn shared_definition(
     owner: &str,
     definitions: &[crate::Definition],
 ) -> Option<String> {
-    if !(allow.1 || forbid.1) || allow.0.starts_with("::") || forbid.0.starts_with("::") {
+    if !(allow.exact || forbid.exact) || allow.external() || forbid.external() {
         return None;
     }
     definitions.iter().find_map(|(module, item, _)| {
         (!within(module, owner) && hits(allow, module, item) && hits(forbid, module, item))
             .then(|| item.clone())
     })
-}
-
-fn describe((path, exact): &Target) -> String {
-    if *exact {
-        format!("exact({path})")
-    } else {
-        path.clone()
-    }
 }
 
 struct Denial<'a> {
@@ -572,29 +465,12 @@ pub struct Layer<'a> {
 
 // How a rule is spelled in diagnostics, such as allow_only(crate::a) or default(local, deny).
 fn spelling(rule: &Rule) -> String {
-    match rule.operation {
-        Operation::Default(action) if rule.domains.len() == 2 => {
-            format!("default({})", action.keyword())
-        }
-        Operation::Default(action) => format!(
-            "default({}, {})",
-            rule.domains[0].keyword(),
-            action.keyword()
-        ),
-        _ => {
-            let targets = rule.targets.iter().map(describe).collect::<Vec<_>>();
-            format!("{}({})", keyword(rule), targets.join(", "))
-        }
-    }
+    crate::model::call(rule.operation, &rule.domains, &rule.targets)
 }
 
-fn keyword(rule: &Rule) -> &'static str {
-    match rule.operation {
-        Operation::Only => "allow_only",
-        Operation::Deny => "deny",
-        Operation::Forbid => "forbid",
-        _ => "allow",
-    }
+// One target of a rule, such as allow(exact(crate::a)).
+fn spelling_of(rule: &Rule, target: &Target) -> String {
+    crate::model::call(rule.operation, &rule.domains, [target])
 }
 
 impl<'a> Layer<'a> {
@@ -609,7 +485,7 @@ impl<'a> Layer<'a> {
         for (block, site) in blocks {
             for rule in block.rules.iter().filter(|r| r.directions.contains(&dir)) {
                 // Equal defaults merge, so allow_only rules form a union in any order.
-                if let Some(action) = rule.operation.default() {
+                if let Some(action) = rule.operation.default_action() {
                     for &domain in &rule.domains {
                         match layer.defaults.iter().find(|d| d.0 == domain) {
                             Some(&(_, other, first, at)) if other != action => {
@@ -628,7 +504,8 @@ impl<'a> Layer<'a> {
                     }
                 }
                 match rule.operation {
-                    Operation::Default(_) => {}
+                    // Graph constraints live outside the layers.
+                    Operation::Default(_) | Operation::DenyTransitive | Operation::Acyclic => {}
                     Operation::Deny => {
                         for target in &rule.targets {
                             layer.negative.push(Denial {
@@ -644,7 +521,7 @@ impl<'a> Layer<'a> {
                             layer.forbidden.push((target, rule, site));
                         }
                     }
-                    Operation::Allow | Operation::Only => layer.positive.push((rule, site)),
+                    Operation::Allow | Operation::AllowOnly => layer.positive.push((rule, site)),
                 }
             }
         }
@@ -662,12 +539,14 @@ impl<'a> Layer<'a> {
                             } else {
                                 "incomparable"
                             };
+                            // The direction is printed with Debug (`Incoming`, `Classified(Trait)`)
+                            // unlike every other diagnostic. Kept deliberately so the output
+                            // does not change.
                             errors.push(format!(
                                 "{owner} {dir:?}: ambiguous architecture rules ({kind}): \
-                                 {}({}) at {site} and deny({}) at {}; overlapping path: {witness}",
-                                keyword(rule),
-                                describe(allow),
-                                describe(deny.target),
+                                 {} at {site} and deny({}) at {}; overlapping path: {witness}",
+                                spelling_of(rule, allow),
+                                deny.target,
                                 deny.site
                             ));
                         }
@@ -702,12 +581,10 @@ impl<'a> Layer<'a> {
                         .or_else(|| shared_definition(allow, forbid, at, items))
                     {
                         errors.push(format!(
-                            "{owner} {}: {}({}) at {site} overlaps forbid({}) of {at} at \
+                            "{owner} {}: {} at {site} overlaps forbid({forbid}) of {at} at \
                              {forbid_site}, which cannot be overridden; forbidden path: {path}",
                             dir.keyword(),
-                            keyword(rule),
-                            describe(allow),
-                            describe(forbid),
+                            spelling_of(rule, allow),
                         ));
                     }
                 }
