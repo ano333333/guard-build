@@ -68,7 +68,7 @@ fn name(db: &RootDatabase, module: Module) -> String {
 }
 
 pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
-    let (db, paths) = db::load(root, cfg);
+    let (db, files) = db::load(root, cfg);
     let sem = Semantics::new(&db);
     let mut declarations = vec![];
     let mut edges = vec![];
@@ -81,7 +81,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
         let Some(file) = module.as_source_file_id(&db) else {
             continue;
         };
-        let path = &paths[file.file_id(&db).index() as usize];
+        let path = files.path(file.file_id(&db));
         let source = sem.parse(file);
         let text = source.syntax().text().to_string();
         let newlines: Vec<_> = text.match_indices('\n').map(|(offset, _)| offset).collect();
