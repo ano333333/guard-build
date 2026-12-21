@@ -23,9 +23,13 @@ mod service {
     fn run() { let _ = User::new(); std::fs::read("x"); }
 }
 mod ui {
+    import_guard::architecture! { outgoing { forbid(crate::clients); } }
     use crate::domain::{User, Repo};
     fn show(_: &User) { let _ = User::new(); }
     mod editor { use crate::domain::Repo; }
+}
+mod open {
+    import_guard::architecture! { outgoing { default(local, deny); default(external, allow); } }
 }
 mod entities { use crate::vos::Id; }
 mod vos { pub struct Id; pub use crate::clients::Client; }
@@ -57,19 +61,34 @@ fn manifest() -> &'static PathBuf {
     })
 }
 
-fn run(args: &str) -> String {
+fn output(args: &str) -> (String, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
         .args(["import-guard", "graph", "--manifest-path"])
         .arg(manifest())
         .args(args.split_whitespace())
         .output()
         .unwrap();
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(output.status.success(), "{args}: {stderr}");
+    (String::from_utf8(output.stdout).unwrap(), stderr)
+}
+
+fn run(args: &str) -> String {
+    output(args).0
+}
+
+#[test]
+fn lint_warnings_are_printed_without_failing() {
+    let (_, stderr) = output("");
     assert!(
-        output.status.success(),
-        "{args}: {}",
-        String::from_utf8_lossy(&output.stderr)
+        stderr.contains("warning: unmatched_selector: ")
+            && stderr.contains("for(nothing) in crate selects no module"),
+        "{stderr}"
     );
-    String::from_utf8(output.stdout).unwrap()
+    assert!(
+        stderr.contains("warning: unused_allow: ") && stderr.contains("unused allow(::unused)"),
+        "{stderr}"
+    );
 }
 
 fn json(args: &str) -> Value {
@@ -111,6 +130,30 @@ fn rules_view_keeps_declared_intent() {
     assert!(edge(&deny_only, "crate::service", "::unused", "allow").is_none());
     let kinds = run("--kind trait");
     assert!(kinds.contains("incoming(trait) deny") && !kinds.contains("incoming(impl)"));
+}
+
+#[test]
+fn forbid_is_drawn_apart_from_deny_and_decides_unused_pairs() {
+    let doc = json("--deny-only");
+    let forbid = edge(&doc, "crate::ui", "crate::clients", "forbid").expect("forbid edge");
+    assert_eq!(forbid["labels"][0], "outgoing forbid (未使用)", "{forbid}");
+    assert!(edge(&doc, "crate::ui", "crate::clients", "deny").is_none());
+    let rule = doc["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["operation"] == "forbid")
+        .unwrap();
+    assert_eq!(rule["owner"], "crate::ui");
+    assert!(rule["default"].is_null(), "{rule}");
+    // The child editor has no reference to clients, yet the inherited forbid decides it.
+    let effective = json("--view effective --deny-only");
+    let pair = edge(&effective, "crate::ui::editor", "crate::clients", "deny").expect("pair");
+    let description = pair["details"][0]["facets"][0]["rules"][0]["description"].as_str();
+    assert!(
+        description.is_some_and(|d| d.contains("outgoing forbid(crate::clients)")),
+        "{pair}"
+    );
 }
 
 #[test]
@@ -220,14 +263,85 @@ fn effective_violations_include_cycles_apart_from_direct_decisions() {
 #[test]
 fn empty_allow_only_is_drawn_as_a_denial() {
     let doc = json("");
-    let e = edge(&doc, "crate::domain", "(境界外の自クレート)", "deny").expect("denial");
+    // Outgoing allow_only() denies local and external paths by default.
+    for others in ["(境界外の自クレート)", "(外部クレート)"] {
+        let e = edge(&doc, "crate::domain", others, "deny").expect("denial");
+        assert!(
+            e["labels"][0]
+                .as_str()
+                .unwrap()
+                .contains("outgoing allow_only() で禁止"),
+            "{e}"
+        );
+    }
+    let rule = doc["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| {
+            r["owner"] == "crate::domain"
+                && r["operation"] == "allow_only"
+                && r["targets"].as_array().unwrap().is_empty()
+        })
+        .unwrap();
+    assert_eq!(
+        rule["default"],
+        serde_json::json!({"action": "deny", "domains": ["local", "external"]})
+    );
+    // --local-only keeps the local denial and drops the external one.
+    let local = json("--local-only");
+    assert!(edge(&local, "crate::domain", "(境界外の自クレート)", "deny").is_some());
+    assert!(edge(&local, "crate::domain", "(外部クレート)", "deny").is_none());
+}
+
+#[test]
+fn defaults_are_drawn_per_domain_and_decide_unused_pairs() {
+    let doc = json("");
+    let local = edge(&doc, "crate::open", "(境界外の自クレート)", "deny").expect("local");
     assert!(
-        e["labels"][0]
+        local["labels"][0]
             .as_str()
             .unwrap()
-            .contains("allow_only() で禁止"),
-        "{e}"
+            .contains("outgoing default(local, deny)"),
+        "{local}"
     );
+    let external = edge(&doc, "crate::open", "(外部クレート)", "allow").expect("external");
+    assert!(
+        external["labels"][0]
+            .as_str()
+            .unwrap()
+            .contains("outgoing default(external, allow)"),
+        "{external}"
+    );
+    let rule = |operation: &str, owner: &str| {
+        doc["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["operation"] == operation && r["owner"] == owner)
+            .map(|r| r["default"].clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        rule("default", "crate::open"),
+        [
+            serde_json::json!({"action": "deny", "domains": ["local"]}),
+            serde_json::json!({"action": "allow", "domains": ["external"]}),
+        ]
+    );
+    // allow_only keeps its name and reports the default it implies.
+    assert_eq!(
+        rule("allow_only", "crate::domain")[0],
+        serde_json::json!({"action": "deny", "domains": ["local"]})
+    );
+    assert_eq!(rule("deny", "crate::service")[0], Value::Null);
+    let deny_only = json("--deny-only");
+    assert!(edge(&deny_only, "crate::open", "(境界外の自クレート)", "deny").is_some());
+    assert!(edge(&deny_only, "crate::open", "(外部クレート)", "allow").is_none());
+    // open references nothing, yet its defaults decide every target.
+    let effective = json("--view effective");
+    assert!(edge(&effective, "crate::open", "crate::clients", "deny").is_some());
+    assert!(edge(&effective, "crate::open", "::*", "allow").is_some());
 }
 
 #[test]

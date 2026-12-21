@@ -5,11 +5,14 @@ use crate::{
     Filters,
     render::{Graph, Shape, Style},
 };
-use import_guard_build::{Analysis, Direction, Operation, Reference, RuleInfo, Status, Verdict};
+use import_guard_build::{
+    Action, Analysis, Direction, Domain, Operation, Reference, RuleInfo, Status, Verdict,
+};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
 const OUTSIDE: &str = "(境界外の自クレート)";
+const EXTERNAL: &str = "(外部クレート)";
 
 fn within(path: &str, root: &str) -> bool {
     path == root
@@ -48,26 +51,26 @@ fn focused(filters: &Filters, ends: &[&str]) -> bool {
     let Some(focus) = &filters.focus else {
         return true;
     };
-    ends.iter()
-        .any(|id| within(id, focus) || (is_glob(id) && Analysis::matches(id, focus)))
+    // A glob only matches paths of its own kind, local or external.
+    ends.iter().any(|id| {
+        within(id, focus)
+            || (is_glob(id)
+                && id.starts_with("::") == focus.starts_with("::")
+                && Analysis::matches(id, focus))
+    })
 }
 
 fn describe(analysis: &Analysis, id: usize) -> String {
     let rule = &analysis.rules[id];
     let block = &analysis.blocks[rule.block];
     let directions = directions(rule);
-    let targets = rule
-        .targets
-        .iter()
-        .map(ToString::to_string)
-        .collect::<Vec<_>>()
-        .join(", ");
     format!(
-        "{}: {}{directions}{}{}({targets}) at {}",
+        "{}: {}{directions}{}{}({}) at {}",
         rule.owner,
         selector(analysis, rule),
         if directions.is_empty() { "" } else { " " },
         rule.operation.keyword(),
+        rule.arguments(),
         block.site
     )
 }
@@ -135,8 +138,12 @@ pub fn rules(analysis: &Analysis, filters: &Filters) -> Graph {
                 Direction::Classified(k) => filters.kinds.contains(k),
                 _ => true,
             });
+        let allows = matches!(
+            rule.operation,
+            Operation::Allow | Operation::Default(Action::Allow)
+        );
         kind_ok
-            && !(filters.deny_only && rule.operation == Operation::Allow)
+            && !(filters.deny_only && allows)
             && (!filters.violations || violations.contains_key(&rule.id))
     };
     for (index, block) in analysis.blocks.iter().enumerate() {
@@ -186,9 +193,10 @@ pub fn rules(analysis: &Analysis, filters: &Filters) -> Graph {
             ""
         };
         let style = match rule.operation {
-            Operation::Allow => Style::Allow,
+            Operation::Allow | Operation::Default(Action::Allow) => Style::Allow,
             Operation::AllowOnly => Style::AllowOnly,
-            Operation::Deny => Style::Deny,
+            Operation::Deny | Operation::Default(Action::Deny) => Style::Deny,
+            Operation::Forbid => Style::Forbid,
             _ => Style::Transitive,
         };
         let outgoing = rule.directions.contains(&Direction::Outgoing);
@@ -198,18 +206,30 @@ pub fn rules(analysis: &Analysis, filters: &Filters) -> Graph {
             directions(rule),
             rule.operation.keyword()
         );
-        if rule.targets.is_empty() {
-            // allow_only() permits nothing outside the owner: draw it as a denial.
-            if focused(filters, &[&rule.owner]) {
-                graph.node(&owner, Shape::Module);
-                graph.node(OUTSIDE, Shape::Placeholder);
-                let label = format!("{label}() で禁止{unused}");
-                let (from, to) = if outgoing {
-                    (owner.as_str(), OUTSIDE)
-                } else {
-                    (OUTSIDE, owner.as_str())
+        // A default covers whatever no explicit rule names, drawn per domain. allow_only()
+        // permits nothing outside the owner, so it is drawn as the denials it implies.
+        if matches!(rule.operation, Operation::Default(_)) || rule.targets.is_empty() {
+            let (label, style) = match rule.operation {
+                Operation::Default(_) => (format!("{label}({}){unused}", rule.arguments()), style),
+                _ => (format!("{label}() で禁止{unused}"), Style::Deny),
+            };
+            for domain in &rule.domains {
+                let others = match domain {
+                    Domain::Local => OUTSIDE,
+                    Domain::External if filters.local_only => continue,
+                    Domain::External => EXTERNAL,
                 };
-                graph.edge(from, to, Style::Deny, label, details.clone());
+                if !focused(filters, &[&rule.owner]) {
+                    continue;
+                }
+                graph.node(&owner, Shape::Module);
+                graph.node(others, Shape::Placeholder);
+                let (from, to) = if outgoing {
+                    (owner.as_str(), others)
+                } else {
+                    (others, owner.as_str())
+                };
+                graph.edge(from, to, style, label.clone(), details.clone());
             }
             continue;
         }

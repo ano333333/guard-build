@@ -1,0 +1,229 @@
+//! Warnings for rules that cannot do what they say. They are judged from the declarations,
+//! modules and definitions of the active configuration, never from observed references.
+use super::{Analysis, Direction, Domain, Operation, RuleInfo, Target};
+use crate::policy::{matches_path, within};
+use crate::specificity::{Relation, compare};
+use std::collections::HashSet;
+
+fn local(target: &Target) -> bool {
+    !target.path.starts_with("::")
+}
+
+// incoming rules match the module that uses the owner, never an item or external path.
+fn incoming(rule: &RuleInfo) -> bool {
+    rule.directions
+        .first()
+        .is_some_and(|d| *d != Direction::Outgoing)
+}
+
+fn text<'a>(rule: &RuleInfo, targets: impl IntoIterator<Item = &'a Target>) -> String {
+    let targets = match rule.operation {
+        Operation::Default(_) => rule.arguments(),
+        _ => targets
+            .into_iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", "),
+    };
+    let op = rule.operation.keyword();
+    let kinds = rule
+        .directions
+        .iter()
+        .filter_map(|d| match d {
+            Direction::Classified(kind) => Some(kind.keyword()),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    match rule.directions.first() {
+        None => format!("{op}()"),
+        Some(Direction::Classified(_)) => format!("incoming({}) {op}({targets})", kinds.join(", ")),
+        Some(dir) => format!("{} {op}({targets})", dir.keyword()),
+    }
+}
+
+// Every path the target denotes lies in the owner's subtree, where the owner's own
+// direct rules never apply.
+fn inside(target: &Target, owner: &str) -> bool {
+    matches!(
+        compare(
+            &(target.path.clone(), target.exact),
+            &(owner.to_owned(), false)
+        ),
+        Relation::Narrower
+            | Relation::Ambiguous {
+                equivalent: true,
+                ..
+            }
+    )
+}
+
+fn equivalent(a: &Target, b: &Target) -> bool {
+    a == b
+        || matches!(
+            compare(&(a.path.clone(), a.exact), &(b.path.clone(), b.exact)),
+            Relation::Ambiguous {
+                equivalent: true,
+                ..
+            }
+        )
+}
+
+fn same_targets(a: &[Target], b: &[Target]) -> bool {
+    a.iter().all(|x| b.iter().any(|y| equivalent(x, y)))
+        && b.iter().all(|y| a.iter().any(|x| equivalent(x, y)))
+}
+
+fn same_directions(a: &RuleInfo, b: &RuleInfo) -> bool {
+    let mut x = a.directions.clone();
+    let mut y = b.directions.clone();
+    x.sort();
+    y.sort();
+    x == y
+}
+
+pub fn warnings(analysis: &Analysis) -> Vec<String> {
+    let mut out = vec![];
+    let site = |rule: &RuleInfo| analysis.blocks[rule.block].site.as_str();
+
+    for block in &analysis.blocks {
+        if let Some(glob) = &block.selector
+            && block.selected.is_empty()
+        {
+            out.push(format!(
+                "unmatched_selector: {}: for({glob}) in {} selects no module",
+                block.site, block.module
+            ));
+        }
+    }
+
+    // Rules already explained by one warning are left out of the later checks.
+    let mut flagged = HashSet::new();
+    let mut seen = HashSet::new();
+    for rule in &analysis.rules {
+        let incoming = incoming(rule);
+        for target in rule.targets.iter().filter(|t| local(t)) {
+            let mut candidates = analysis.modules.iter().map(String::as_str).chain(
+                analysis
+                    .definitions
+                    .iter()
+                    .filter(|_| !incoming)
+                    .map(|(_, item, _)| item.as_str()),
+            );
+            if candidates.any(|c| matches_path(&target.path, c, target.exact)) {
+                continue;
+            }
+            flagged.insert(rule.id);
+            if seen.insert((site(rule), target.to_string(), incoming)) {
+                let what = if incoming {
+                    "module (incoming targets name the using module)"
+                } else {
+                    "module or definition"
+                };
+                out.push(format!(
+                    "unknown_target: {}: {target} in {} of {} matches no active {what}",
+                    site(rule),
+                    text(rule, &rule.targets),
+                    rule.owner
+                ));
+            }
+        }
+    }
+
+    for rule in &analysis.rules {
+        if flagged.contains(&rule.id) {
+            continue;
+        }
+        let owner = rule.owner.as_str();
+        let incoming = incoming(rule);
+        let (dead, has_local, has_external) = match rule.operation {
+            Operation::Allow | Operation::Deny | Operation::Forbid => {
+                let dead = rule
+                    .targets
+                    .iter()
+                    .filter(|t| if local(t) { inside(t, owner) } else { incoming })
+                    .collect::<Vec<_>>();
+                if dead.is_empty() {
+                    continue;
+                }
+                let has_local = dead.iter().any(|t| local(t));
+                let has_external = dead.iter().any(|t| !local(t));
+                (text(rule, dead), has_local, has_external)
+            }
+            // A default decides every path of its domains that leaves the owner, so only
+            // the domains matter, not whether the targets can match. Nothing local leaves
+            // the crate root, while external paths always do.
+            Operation::AllowOnly | Operation::Default(_) => {
+                let has_local = rule.domains.contains(&Domain::Local);
+                if rule.domains.contains(&Domain::External) || (has_local && owner != "crate") {
+                    continue;
+                }
+                // allow_only(::x) in incoming sets no default at all.
+                let has_external = rule.targets.iter().any(|t| !local(t));
+                (text(rule, &rule.targets), has_local, has_external)
+            }
+            // A cycle needs two modules inside the owner.
+            Operation::Acyclic => {
+                if analysis
+                    .modules
+                    .iter()
+                    .any(|m| m != owner && within(m, owner))
+                {
+                    continue;
+                }
+                flagged.insert(rule.id);
+                out.push(format!(
+                    "ineffective_rule: {}: acyclic() in {owner} never applies: it has no submodules",
+                    site(rule)
+                ));
+                continue;
+            }
+            // Paths may leave and re-enter the owner, so no target is out of reach.
+            Operation::DenyTransitive => continue,
+        };
+        let mut reasons = vec![];
+        if has_local {
+            reasons.push(format!(
+                "{owner} does not check references within its own subtree"
+            ));
+        }
+        if has_external {
+            reasons.push("incoming rules match local modules, never external paths".into());
+        }
+        flagged.insert(rule.id);
+        out.push(format!(
+            "ineffective_rule: {}: {dead} in {owner} never applies: {}",
+            site(rule),
+            reasons.join("; ")
+        ));
+    }
+
+    let mut pairs = HashSet::new();
+    for (index, b) in analysis.rules.iter().enumerate() {
+        if flagged.contains(&b.id) {
+            continue;
+        }
+        for a in &analysis.rules[..index] {
+            if a.owner != b.owner || flagged.contains(&a.id) {
+                continue;
+            }
+            // Only when both rules reach the same modules is one of them removable.
+            if a.operation == b.operation
+                && a.domains == b.domains
+                && analysis.blocks[a.block].selected == analysis.blocks[b.block].selected
+                && same_directions(a, b)
+                && same_targets(&a.targets, &b.targets)
+            {
+                let (x, y) = (text(a, &a.targets), text(b, &b.targets));
+                if pairs.insert((a.block, b.block, x.clone(), y.clone())) {
+                    out.push(format!(
+                        "redundant_rule: {}: {y} in {} repeats {x} at {}",
+                        site(b),
+                        b.owner,
+                        site(a)
+                    ));
+                }
+            }
+        }
+    }
+    out
+}

@@ -3,8 +3,11 @@
 //! Each pair is evaluated with the same layers as `check`, once per definition in the
 //! target module (and the module itself), so item-level rules and incoming(kind) rules
 //! show up as mixed results instead of being hidden by a module-level summary.
-use super::{Analysis, Direction, Kind, Layers, Verdict, compile, policy, verdict};
+use super::{Analysis, Direction, Domain, Kind, Layers, Verdict, compile, policy, verdict};
 use std::collections::{BTreeSet, HashMap};
+
+/// The external group standing for crates that no rule target or reference names.
+pub const OTHER_CRATES: &str = "::*";
 
 /// Hypothetical references to evaluate: item path and the kind of its definition.
 type Classes = Vec<(String, Option<Kind>)>;
@@ -101,7 +104,8 @@ impl Facet {
 #[derive(Clone, Debug)]
 pub struct EffectivePair {
     pub source: String,
-    /// A local module, or an external path group starting with `::`.
+    /// A local module, or an external path group starting with `::`. [`OTHER_CRATES`]
+    /// stands for unnamed crates when a rule sets an external default.
     pub target: String,
     pub external: bool,
     /// Overall result for direct references, combining every applicable check.
@@ -210,6 +214,14 @@ impl Analysis {
         let mut groups = HashMap::<String, BTreeSet<String>>::new();
         for pattern in self.external_patterns() {
             groups.entry(self.external_group(&pattern)).or_default();
+        }
+        // An external default also decides crates no rule or reference names.
+        if self
+            .rules
+            .iter()
+            .any(|r| r.domains.contains(&Domain::External))
+        {
+            groups.entry(OTHER_CRATES.to_owned()).or_default();
         }
         for reference in &self.references {
             if reference.target.is_none() {

@@ -7,10 +7,11 @@ use ra_ap_hir::{Adt, AsAssocItem};
 mod db;
 mod effective;
 mod graph;
+mod lint;
 mod policy;
 mod specificity;
-pub use effective::{EffectivePair, Facet, Status};
-pub use policy::{Direction, Kind};
+pub use effective::{EffectivePair, Facet, OTHER_CRATES, Status};
+pub use policy::{Action, Direction, Domain, Kind};
 use policy::{Hit, Policy};
 use ra_ap_hir::{Crate, Module, ModuleDef, PathResolution, Semantics};
 use ra_ap_ide_db::RootDatabase;
@@ -23,6 +24,23 @@ struct Edge {
     item: String,
     loc: String,
     kind: Option<Kind>,
+}
+
+// `architecture!`, any path ending in it, or a name that a `use` in the same module
+// renames from `import_guard::architecture`.
+fn is_architecture(call: &ast::MacroCall, imports: &external::Imports) -> bool {
+    let Some(path) = call.path() else {
+        return false;
+    };
+    if path
+        .segment()
+        .is_some_and(|s| s.to_string() == "architecture")
+    {
+        return true;
+    }
+    path.qualifier().is_none()
+        && imports.expand(call.syntax(), &path.to_string(), false, true, false)
+            == ["::import_guard::architecture"]
 }
 
 fn name(db: &RootDatabase, module: Module) -> String {
@@ -41,7 +59,7 @@ pub fn check(root: impl AsRef<Path>) {
     build_check(root.as_ref(), false)
 }
 
-/// Like check, but fail the build on unused allow rules as well.
+/// Like check, but fail the build on every warning as well.
 pub fn check_strict(root: impl AsRef<Path>) {
     build_check(root.as_ref(), true)
 }
@@ -69,7 +87,8 @@ pub fn analyze(root: &Path, cfg: &CfgOptions) -> Vec<String> {
     analyze_with_warnings(root, cfg).0
 }
 
-/// Return violations and non-fatal unused allow diagnostics separately.
+/// Return violations and non-fatal warnings separately. Each warning starts with its lint
+/// name, such as `unused_allow:` or `unknown_target:`, followed by the declaration site.
 pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec<String>) {
     let analysis = inspect(root, cfg);
     (analysis.errors, analysis.warnings)
@@ -79,10 +98,15 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Operation {
     Allow,
+    /// Allows its targets and denies by default in [`RuleInfo::domains`].
     AllowOnly,
     Deny,
+    /// Denies its targets in the owner and every descendant, ahead of any allow or default.
+    Forbid,
     DenyTransitive,
     Acyclic,
+    /// `default(...)`: decides paths of [`RuleInfo::domains`] no explicit rule matches.
+    Default(Action),
 }
 
 impl Operation {
@@ -91,8 +115,19 @@ impl Operation {
             Self::Allow => "allow",
             Self::AllowOnly => "allow_only",
             Self::Deny => "deny",
+            Self::Forbid => "forbid",
             Self::DenyTransitive => "deny_transitive",
             Self::Acyclic => "acyclic",
+            Self::Default(_) => "default",
+        }
+    }
+
+    /// The default this rule sets in its domains, if any.
+    pub fn default_action(self) -> Option<Action> {
+        match self {
+            Self::AllowOnly => Some(Action::Deny),
+            Self::Default(action) => Some(action),
+            _ => None,
         }
     }
 }
@@ -162,7 +197,11 @@ pub struct RuleInfo {
     pub operation: Operation,
     /// Empty for `acyclic()`.
     pub directions: Vec<Direction>,
+    /// Empty for `default(...)`.
     pub targets: Vec<Target>,
+    /// Domains whose default this rule sets, with [`Operation::default_action`]: those of
+    /// `default(...)` and those `allow_only` denies by default. Empty for other rules.
+    pub domains: Vec<Domain>,
     /// References whose direct check this rule decided, allowed or denied.
     pub decisions: usize,
     /// Rejected references and reported graph paths.
@@ -170,6 +209,25 @@ pub struct RuleInfo {
     /// Whether a checked reference matched a target or this rule decided one, even when
     /// another rule decided first. False for every rule when the declarations are invalid.
     pub matched: bool,
+}
+
+impl RuleInfo {
+    /// The parenthesized arguments as declared, such as `crate::a, ::std` or
+    /// `local, deny`. A default covering every domain of its direction is `deny`.
+    pub fn arguments(&self) -> String {
+        match self.operation {
+            Operation::Default(action) if self.domains.len() == 2 => action.keyword().into(),
+            Operation::Default(action) => {
+                format!("{}, {}", self.domains[0].keyword(), action.keyword())
+            }
+            _ => self
+                .targets
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join(", "),
+        }
+    }
 }
 
 /// The result of one direction's check. The rule ids index [`Analysis::rules`].
@@ -218,6 +276,8 @@ pub struct PathViolation {
     pub message: String,
 }
 
+type Definition = (String, String, Option<Kind>);
+
 /// Structured results shared by `check` and visualization tools.
 pub struct Analysis {
     pub modules: Vec<String>,
@@ -230,7 +290,7 @@ pub struct Analysis {
     pub warnings: Vec<String>,
     /// Whether every declaration parsed and compiled without conflicts.
     pub valid: bool,
-    definitions: Vec<(String, String, Option<Kind>)>,
+    definitions: Vec<Definition>,
     policies: Policies,
 }
 
@@ -244,6 +304,7 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
     let mut edges = vec![];
     let mut qualifiers = vec![];
     let mut errors = vec![];
+    let mut declared = false;
     let krate = Crate::all(&db)[0];
     let modules = krate.modules(&db);
     let names = modules.iter().map(|m| name(&db, *m)).collect::<Vec<_>>();
@@ -273,13 +334,12 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
         }
         for node in nodes {
             if let Some(call) = ast::MacroCall::cast(node.clone())
-                && call
-                    .path()
-                    .and_then(|p| p.segment())
-                    .is_some_and(|s| s.to_string() == "architecture")
-                && let Some(tokens) = call.token_tree()
-                && let Some(scope) = sem.scope(&node)
+                && is_architecture(&call, &imports)
             {
+                declared = true;
+                let (Some(tokens), Some(scope)) = (call.token_tree(), sem.scope(&node)) else {
+                    continue;
+                };
                 let body = tokens.to_string();
                 match syn::parse_str::<policy::Declaration>(&body[1..body.len() - 1]) {
                     Ok(declaration) => {
@@ -385,8 +445,10 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
                     continue;
                 }
             }
-            if node.parent().and_then(ast::MacroCall::cast).is_some()
-                && p.segment().is_some_and(|s| s.to_string() == "architecture")
+            if node
+                .parent()
+                .and_then(ast::MacroCall::cast)
+                .is_some_and(|call| is_architecture(&call, &imports))
             {
                 continue;
             }
@@ -423,7 +485,8 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
                 }
                 None => {
                     for path in imports.resolve(&p) {
-                        if path.starts_with("::") {
+                        // Importing the declaration macro to rename it is not a dependency.
+                        if path.starts_with("::") && path != "::import_guard::architecture" {
                             edges.push(Edge {
                                 source: source.clone(),
                                 target: String::new(),
@@ -480,6 +543,7 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
         checks: vec![],
     };
     let layers = compile(&policies, &mut errors);
+    check_forbidden(&layers, &analysis.definitions, &mut errors);
     // Invalid declarations have no reliable edge decisions or usage counts.
     if !errors.is_empty() {
         errors.sort();
@@ -528,8 +592,11 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
             checks.push((dir, verdict(&layers, target, dir, source, source)));
         }
         for (dir, result) in checks {
-            if let Some(Err(Hit { site, .. })) = result {
-                let rule = dir.keyword();
+            if let Some(Err(Hit { site, rule })) = result {
+                let rule = match analysis.rules[rule].operation {
+                    Operation::Forbid => format!("{} forbid", dir.keyword()),
+                    _ => dir.keyword(),
+                };
                 errors.push(format!(
                     "{loc}: {source} -> {item} violates {rule} at {site}"
                 ));
@@ -553,12 +620,19 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
         for (block, site) in blocks {
             for rule in &block.rules {
                 if let Some(paths) = rule.unused_allow() {
-                    warnings.push(format!("{site}: unused allow({paths}) in {owner}"));
+                    warnings.push(format!(
+                        "unused_allow: {site}: unused allow({paths}) in {owner}"
+                    ));
                 }
             }
         }
     }
-    warnings.sort();
+    if !declared {
+        warnings.push(format!(
+            "no_declarations: {}: no active architecture! invocation in the crate",
+            root.display()
+        ));
+    }
     for reference in &references {
         for check in &reference.checks {
             match check.verdict {
@@ -584,6 +658,9 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
     }
     analysis.references = references;
     analysis.errors = errors;
+    warnings.extend(lint::warnings(&analysis));
+    warnings.sort();
+    warnings.dedup();
     analysis.warnings = warnings;
     analysis.valid = true;
     analysis.policies = policies;
@@ -592,7 +669,10 @@ pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
 
 // Give every rule instance an id and a public description.
 fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<RuleInfo>) {
-    let mut push = |operation, directions: Vec<Direction>, targets: &[(String, bool)]| {
+    let mut push = |operation, rule: Option<&policy::Rule>| {
+        let (directions, targets, domains) = rule.map_or_else(Default::default, |r| {
+            (r.directions.clone(), r.targets.clone(), r.domains.clone())
+        });
         rules.push(RuleInfo {
             id: rules.len(),
             block,
@@ -600,12 +680,10 @@ fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<Rule
             operation,
             directions,
             targets: targets
-                .iter()
-                .map(|(path, exact)| Target {
-                    path: path.clone(),
-                    exact: *exact,
-                })
+                .into_iter()
+                .map(|(path, exact)| Target { path, exact })
                 .collect(),
+            domains,
             decisions: 0,
             violations: 0,
             matched: false,
@@ -617,18 +695,16 @@ fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<Rule
             policy::Operation::Allow => Operation::Allow,
             policy::Operation::Only => Operation::AllowOnly,
             policy::Operation::Deny => Operation::Deny,
+            policy::Operation::Forbid => Operation::Forbid,
+            policy::Operation::Default(action) => Operation::Default(action),
         };
-        rule.id = push(operation, rule.directions.clone(), &rule.targets);
+        rule.id = push(operation, Some(&*rule));
     }
     for rule in &mut policy.transitive {
-        rule.id = push(
-            Operation::DenyTransitive,
-            rule.directions.clone(),
-            &rule.targets,
-        );
+        rule.id = push(Operation::DenyTransitive, Some(&*rule));
     }
     if policy.acyclic {
-        policy.id = push(Operation::Acyclic, vec![], &[]);
+        policy.id = push(Operation::Acyclic, None);
     }
 }
 
@@ -652,29 +728,51 @@ fn compile<'a>(policies: &'a Policies, errors: &mut Vec<String>) -> Layers<'a> {
     layers
 }
 
-// Walk from the owner to the crate root and take the first layer with a decision.
+fn check_forbidden(layers: &Layers, definitions: &[Definition], errors: &mut Vec<String>) {
+    for (&(owner, dir), layer) in layers {
+        let mut at = owner;
+        loop {
+            if let Some(ancestor) = layers.get(&(at, dir)) {
+                layer.check_forbidden(owner, dir, (at, ancestor), definitions, errors);
+            }
+            let Some((parent, _)) = at.rsplit_once("::") else {
+                break;
+            };
+            at = parent;
+        }
+    }
+}
+
+// A forbid of the owner or an ancestor wins. Otherwise walk from the owner to the crate
+// root and take the first layer with a decision. A layer never applies inside its subtree.
 fn verdict<'a>(
     layers: &Layers<'a>,
-    mut owner: &str,
+    owner: &str,
     dir: Direction,
     module: &str,
     item: &str,
 ) -> Option<Result<Hit<'a>, Hit<'a>>> {
-    loop {
-        if policy::within(module, owner) {
-            return None;
+    let (mut forbidden, mut decided) = (None, None);
+    let mut at = owner;
+    while !policy::within(module, at) {
+        if let Some(layer) = layers.get(&(at, dir)) {
+            // Keep matching forbids above the nearest one, so each is recorded as matched.
+            if let Some(hit) = layer.forbid(module, item) {
+                forbidden.get_or_insert(hit);
+            }
+            if decided.is_none() {
+                decided = layer.decide(module, item);
+            }
         }
-        if let Some(result) = layers
-            .get(&(owner, dir))
-            .and_then(|layer| layer.decide(module, item))
-        {
-            return Some(result);
-        }
-        owner = owner.rsplit_once("::")?.0;
+        let Some((parent, _)) = at.rsplit_once("::") else {
+            break;
+        };
+        at = parent;
     }
+    forbidden.map(Err).or(decided)
 }
 
-fn definition(db: &RootDatabase, def: ModuleDef) -> Option<(String, String, Option<Kind>)> {
+fn definition(db: &RootDatabase, def: ModuleDef) -> Option<Definition> {
     if let ModuleDef::Module(m) = def {
         let path = name(db, m);
         return Some((path.clone(), path, None));
@@ -716,7 +814,7 @@ fn definition(db: &RootDatabase, def: ModuleDef) -> Option<(String, String, Opti
 }
 
 // Every named definition except modules, as (module, item path, kind).
-fn definitions(db: &RootDatabase, modules: &[Module]) -> Vec<(String, String, Option<Kind>)> {
+fn definitions(db: &RootDatabase, modules: &[Module]) -> Vec<Definition> {
     let mut found = vec![];
     let mut record = |def| {
         if !matches!(def, ModuleDef::Module(_))

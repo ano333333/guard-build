@@ -45,17 +45,14 @@ fn step(pattern: &[&str], positions: &[usize], symbol: &str) -> Vec<usize> {
     )
 }
 
-pub fn compare(left: &(String, bool), right: &(String, bool)) -> Relation {
-    let external = left.0.starts_with("::");
-    if external != right.0.starts_with("::") {
-        return Relation::Disjoint;
-    }
-    let a = segments(&left.0, left.1);
-    let b = segments(&right.0, right.1);
+// Breadth-first over the product of the patterns' position sets, so paths come shortest
+// first. `visit` sees each reachable state once, with whether each pattern accepts its
+// path, and returns true to stop.
+fn explore(patterns: &[Vec<&str>], external: bool, mut visit: impl FnMut(&[bool], &str) -> bool) {
     // Every name not spelled in the patterns induces the same transitions.
-    let mut alphabet: BTreeSet<_> = a
+    let mut alphabet: BTreeSet<_> = patterns
         .iter()
-        .chain(&b)
+        .flatten()
         .copied()
         .filter(|s| !matches!(*s, "*" | "**"))
         .collect();
@@ -65,41 +62,59 @@ pub fn compare(left: &(String, bool), right: &(String, bool)) -> Relation {
     }
     alphabet.insert(&other);
 
-    let mut queue = VecDeque::from([(closure(&a, [0]), closure(&b, [0]), String::new())]);
+    let start = patterns.iter().map(|p| closure(p, [0])).collect::<Vec<_>>();
+    let mut queue = VecDeque::from([(start, String::new())]);
     let mut visited = HashSet::new();
-    let (mut a_only, mut b_only, mut overlap) = (false, false, None);
-    while let Some((x, y, path)) = queue.pop_front() {
+    while let Some((states, path)) = queue.pop_front() {
         // The empty word is not a path, even when ** accepts it.
         if !path.is_empty() {
-            if !visited.insert((x.clone(), y.clone())) {
+            if !visited.insert(states.clone()) {
                 continue;
             }
-            match (x.last() == Some(&a.len()), y.last() == Some(&b.len())) {
-                (true, true) => {
-                    overlap.get_or_insert(path.clone());
-                }
-                (true, false) => a_only = true,
-                (false, true) => b_only = true,
-                _ => {}
-            }
-            if a_only && b_only && overlap.is_some() {
-                break;
+            let accepts = states
+                .iter()
+                .zip(patterns)
+                .map(|(x, p)| x.last() == Some(&p.len()))
+                .collect::<Vec<_>>();
+            if visit(&accepts, &path) {
+                return;
             }
         }
-        for &symbol in &alphabet {
-            let next_a = step(&a, &x, symbol);
-            let next_b = step(&b, &y, symbol);
-            if next_a.is_empty() && next_b.is_empty() {
+        // `crate` is a keyword, so it only starts a local path.
+        let first = path.is_empty() && !external;
+        for &symbol in alphabet.iter().filter(|&&s| (s == "crate") == first) {
+            let next = states
+                .iter()
+                .zip(patterns)
+                .map(|(x, p)| step(p, x, symbol))
+                .collect::<Vec<_>>();
+            if next.iter().all(Vec::is_empty) {
                 continue;
             }
-            let sep = if path.is_empty() && !external {
-                ""
-            } else {
-                "::"
-            };
-            queue.push_back((next_a, next_b, format!("{path}{sep}{symbol}")));
+            let sep = if first { "" } else { "::" };
+            queue.push_back((next, format!("{path}{sep}{symbol}")));
         }
     }
+}
+
+pub fn compare(left: &(String, bool), right: &(String, bool)) -> Relation {
+    let external = left.0.starts_with("::");
+    if external != right.0.starts_with("::") {
+        return Relation::Disjoint;
+    }
+    let patterns = [segments(&left.0, left.1), segments(&right.0, right.1)];
+    let (mut a_only, mut b_only, mut overlap) = (false, false, None);
+    explore(&patterns, external, |accepts, path| {
+        match (accepts[0], accepts[1]) {
+            (true, true) => {
+                overlap.get_or_insert(path.to_owned());
+            }
+            (true, false) => a_only = true,
+            (false, true) => b_only = true,
+            _ => {}
+        }
+        a_only && b_only && overlap.is_some()
+    });
     let Some(witness) = overlap else {
         return Relation::Disjoint;
     };
@@ -113,9 +128,66 @@ pub fn compare(left: &(String, bool), right: &(String, bool)) -> Relation {
     }
 }
 
+/// A shortest path both patterns denote outside the subtree of the local module `owner`,
+/// or None when they meet only inside it or not at all.
+pub fn overlap_outside(
+    left: &(String, bool),
+    right: &(String, bool),
+    owner: &str,
+) -> Option<String> {
+    let external = left.0.starts_with("::");
+    if external != right.0.starts_with("::") {
+        return None;
+    }
+    let mut patterns = vec![segments(&left.0, left.1), segments(&right.0, right.1)];
+    // External paths never lie inside a local subtree.
+    if !external {
+        patterns.push(segments(owner, false));
+    }
+    let mut witness = None;
+    explore(&patterns, external, |accepts, path| {
+        let found = accepts[0] && accepts[1] && !accepts.get(2).copied().unwrap_or(false);
+        if found {
+            witness = Some(path.to_owned());
+        }
+        found
+    });
+    witness
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Relation, compare};
+    use super::{Relation, compare, overlap_outside};
+
+    #[test]
+    fn overlaps_skip_the_owner_subtree() {
+        let t = |p: &str, exact| (p.to_owned(), exact);
+        for (allow, forbid, witness) in [
+            // Broader, narrower and partial overlaps all count.
+            ("crate::a", "crate::a::b", Some("crate::a::b")),
+            ("crate::a::b", "crate::a", Some("crate::a::b")),
+            (
+                "crate::**::widget",
+                "crate::ui::**",
+                Some("crate::ui::widget"),
+            ),
+            ("::std::fs", "::std", Some("::std::fs")),
+            ("crate::b", "crate::a", None),
+            // Wildcards that meet only inside the owner are exempt, until they leave it.
+            ("crate::p::**", "crate::**::x", None),
+            ("crate::*::x", "crate::**::x", Some("crate::example::x")),
+        ] {
+            assert_eq!(
+                overlap_outside(&t(allow, false), &t(forbid, false), "crate::p").as_deref(),
+                witness,
+                "{allow} {forbid}"
+            );
+        }
+        assert_eq!(
+            overlap_outside(&t("crate::a", true), &t("crate::a::*", false), "crate::p"),
+            None
+        );
+    }
     #[test]
     fn glob_inclusion_is_strict_and_directional() {
         for (narrow, wide) in [

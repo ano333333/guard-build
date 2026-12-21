@@ -12,7 +12,7 @@ pub enum Shape {
     Pattern,
     /// A `for(...)` selector.
     Selector,
-    /// A placeholder, such as everything outside an empty allow_only().
+    /// A placeholder, such as the paths an empty allow_only() or a default(...) covers.
     Placeholder,
 }
 
@@ -33,6 +33,7 @@ pub enum Style {
     Allow,
     AllowOnly,
     Deny,
+    Forbid,
     Transitive,
     Selects,
     Reference,
@@ -48,6 +49,7 @@ impl Style {
             Self::Allow => "allow",
             Self::AllowOnly => "allow-only",
             Self::Deny => "deny",
+            Self::Forbid => "forbid",
             Self::Transitive => "transitive",
             Self::Selects => "selects",
             Self::Reference => "reference",
@@ -64,6 +66,7 @@ impl Style {
             Self::AllowOnly => "#1565c0",
             Self::PartlyAllowed => "#66bb6a",
             Self::Deny | Self::Violation => "#c62828",
+            Self::Forbid => "#7f0000",
             Self::Mixed => "#ef6c00",
             Self::Transitive => "#6a1b9a",
             Self::Selects | Self::Unconstrained => "#9e9e9e",
@@ -73,12 +76,12 @@ impl Style {
     fn dashed(self) -> bool {
         matches!(
             self,
-            Self::Deny | Self::Transitive | Self::Selects | Self::Unconstrained
+            Self::Deny | Self::Forbid | Self::Transitive | Self::Selects | Self::Unconstrained
         )
     }
 
     fn thick(self) -> bool {
-        matches!(self, Self::Violation | Self::Transitive)
+        matches!(self, Self::Violation | Self::Forbid | Self::Transitive)
     }
 }
 
@@ -303,6 +306,11 @@ pub fn json(graph: &Graph, analysis: &Analysis, view: View) -> String {
                 "operation": r.operation.keyword(),
                 "directions": r.directions.iter().map(|d| d.keyword()).collect::<Vec<_>>(),
                 "targets": r.targets.iter().map(ToString::to_string).collect::<Vec<_>>(),
+                // default(...) and the deny default implied by allow_only.
+                "default": r.operation.default_action().filter(|_| !r.domains.is_empty()).map(|action| json!({
+                    "action": action.keyword(),
+                    "domains": r.domains.iter().map(|d| d.keyword()).collect::<Vec<_>>(),
+                })),
                 "declared_in": block.module,
                 "site": block.site,
                 "selector": block.selector,

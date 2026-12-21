@@ -1,7 +1,7 @@
 //! The structured API used by cargo-import-guard shares decisions with `analyze`.
 use import_guard_build::{
-    Analysis, Direction, EffectivePair, Kind, Operation, Status, Verdict, analyze_with_warnings,
-    inspect,
+    Action, Analysis, Direction, Domain, EffectivePair, Kind, OTHER_CRATES, Operation, Status,
+    Verdict, analyze_with_warnings, inspect,
 };
 use std::path::Path;
 
@@ -24,6 +24,8 @@ fn structured_results_match_string_diagnostics() {
         "tests/glob/lib.rs",
         "tests/transitive/lib.rs",
         "tests/conflicts/lib.rs",
+        "tests/defaults/lib.rs",
+        "tests/forbid/lib.rs",
     ] {
         let analysis = load(root);
         let (errors, warnings) = analyze_with_warnings(Path::new(root), &Default::default());
@@ -133,10 +135,74 @@ fn effective_external_groups_follow_specificity() {
     assert_eq!(limited.incoming.status, Status::Unconstrained);
     // allow(::lib::*::widget) is narrower than deny(::lib::**::widget).
     assert_eq!(pair(&pairs, "crate::glob", "::lib").status, Status::Mixed);
+    for group in ["::std", "::image", "::tokio"] {
+        assert_eq!(
+            pair(&pairs, "crate::combined", group).status,
+            Status::Allowed
+        );
+    }
+    // allow_only(::std, ...) denies other external crates by default.
     assert_eq!(
-        pair(&pairs, "crate::intersection", "::std").status,
-        Status::Allowed
+        pair(&pairs, "crate::combined", OTHER_CRATES).status,
+        Status::Denied
     );
+}
+
+#[test]
+fn defaults_are_public_rules_and_decide_unreferenced_pairs() {
+    let analysis = load("tests/defaults/lib.rs");
+    assert!(analysis.valid, "{:?}", analysis.errors);
+    let default = |owner: &str| {
+        analysis
+            .rules
+            .iter()
+            .find(|r| r.owner == owner && matches!(r.operation, Operation::Default(_)))
+            .unwrap()
+    };
+    let parent = default("crate::parent");
+    assert_eq!(parent.operation, Operation::Default(Action::Deny));
+    assert_eq!(parent.domains, [Domain::Local, Domain::External]);
+    assert_eq!(parent.arguments(), "deny");
+    assert!(parent.targets.is_empty());
+    // incoming has no external domain.
+    let guarded = default("crate::guarded");
+    assert_eq!(guarded.domains, [Domain::Local]);
+    assert_eq!(guarded.arguments(), "local, deny");
+    // allow_only keeps its identity and reports the default it implies.
+    let either = analysis
+        .references
+        .iter()
+        .find(|r| r.source == "crate::either" && r.item == "crate::c::C")
+        .unwrap();
+    let Verdict::Denied(id) = either.checks[0].verdict else {
+        panic!("{either:?}")
+    };
+    assert_eq!(analysis.rules[id].operation, Operation::AllowOnly);
+    assert_eq!(analysis.rules[id].domains, [Domain::Local]);
+    // Empty allow_only() covers both domains outgoing, and only the local one incoming.
+    let empty = |owner: &str| {
+        let rule = analysis
+            .rules
+            .iter()
+            .find(|r| r.owner == owner && r.operation == Operation::AllowOnly)
+            .unwrap();
+        assert!(rule.targets.is_empty());
+        rule.domains.clone()
+    };
+    assert_eq!(empty("crate::sealed"), [Domain::Local, Domain::External]);
+    assert_eq!(empty("crate::closed"), [Domain::Local]);
+
+    let pairs = analysis.effective(&[]);
+    let status = |source, target| pair(&pairs, source, target).status;
+    // No reference exists for any of these pairs.
+    assert_eq!(status("crate::open", "crate::c"), Status::Denied);
+    assert_eq!(status("crate::open", OTHER_CRATES), Status::Allowed);
+    assert_eq!(status("crate::parent::child", OTHER_CRATES), Status::Denied);
+    assert_eq!(status("crate::parent::free", OTHER_CRATES), Status::Allowed);
+    assert_eq!(status("crate::either", OTHER_CRATES), Status::Unconstrained);
+    assert_eq!(status("crate::c", "crate::guarded"), Status::Denied);
+    assert_eq!(status("crate::sealed", OTHER_CRATES), Status::Denied);
+    assert_eq!(status("crate::sealed", "crate::c"), Status::Denied);
 }
 
 #[test]
@@ -198,6 +264,72 @@ fn every_rule_matching_a_reference_counts_as_matched() {
     // The broad deny matched but was overridden; the write deny never matched.
     assert!(matched("::std") && !matched("::std::fs::write"));
     assert!(analysis.warnings.is_empty(), "{:?}", analysis.warnings);
+}
+
+#[test]
+fn forbid_is_a_public_rule_that_decides_ahead_of_defaults() {
+    let analysis = load("tests/forbid/lib.rs");
+    assert!(analysis.valid, "{:?}", analysis.errors);
+    let forbid = |owner: &str, dir: Direction| {
+        analysis
+            .rules
+            .iter()
+            .find(|r| r.owner == owner && r.operation == Operation::Forbid && r.directions == [dir])
+            .unwrap()
+    };
+    let app = forbid("crate::app", Direction::Outgoing);
+    assert_eq!(app.operation.keyword(), "forbid");
+    assert_eq!(
+        app.arguments(),
+        "crate::store, ::std::fs, crate::**::secret"
+    );
+    assert!(app.domains.is_empty() && app.operation.default_action().is_none());
+    // Db and Q. read is decided by core's own nearer forbid, yet app's still matched it.
+    assert_eq!((app.decisions, app.violations), (2, 2));
+    let core = forbid("crate::app::core", Direction::Outgoing);
+    assert_eq!(
+        (core.decisions, core.violations, core.matched),
+        (1, 1, true)
+    );
+    assert!(app.matched);
+    let check = |source: &str, item: &str| {
+        analysis
+            .references
+            .iter()
+            .find(|r| r.source == source && r.item == item)
+            .unwrap()
+            .checks[0]
+            .verdict
+    };
+    assert_eq!(
+        check("crate::app::core", "crate::store::Db"),
+        Verdict::Denied(app.id)
+    );
+    assert_eq!(
+        check("crate::app::core", "::std::fs::read"),
+        Verdict::Denied(core.id)
+    );
+    let fn_forbid = forbid("crate::app", Direction::Classified(Kind::Function));
+    assert_eq!(fn_forbid.violations, 1);
+
+    let pairs = analysis.effective(&[]);
+    let core_store = pair(&pairs, "crate::app::core", "crate::store");
+    assert_eq!(core_store.status, Status::Denied);
+    assert_eq!(core_store.outgoing.rules, [app.id]);
+    // No reference exists for this pair: the forbid still beats core's default(allow).
+    assert_eq!(
+        pair(&pairs, "crate::app::core", "crate::store::cache").status,
+        Status::Denied
+    );
+    // Inside app's subtree the forbid never applies.
+    assert_eq!(
+        pair(&pairs, "crate::app::core", "crate::app::vault::secret").status,
+        Status::Allowed
+    );
+    assert_eq!(
+        pair(&pairs, "crate::parent::child", "crate::store").status,
+        Status::Allowed
+    );
 }
 
 #[test]

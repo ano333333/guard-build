@@ -27,7 +27,7 @@ mod glob {
     use lib::ui::widget::Allowed;
     use lib::ui::sub::widget::Denied;
 }
-mod intersection {
+mod combined {
     architecture! { outgoing {
         allow_only(::std, ::image);
         allow_only(::std, ::tokio);
