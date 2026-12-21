@@ -17,35 +17,35 @@ modules: 9
   crate::tokens::inner
 
 blocks: 1
-  tests/references/lib.rs:1 in crate for(**)
+  tests/references/lib.rs:4 in crate for(**)
     selected: [crate, crate::store, crate::store::cache, crate::codec, crate::modules, crate::methods, crate::tokens, crate::tokens::inner, crate::serde_attrs]
 
 rules: 9
-  #0 crate outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:1 in crate for(**)
+  #0 crate outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:4 in crate for(**)
     op=deny directions=[outgoing] targets=[crate::store, ::std::fs, crate::codec] domains=[] default_action=-
     decisions=0 violations=0 matched=false
-  #1 crate::codec outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:1 in crate for(**)
+  #1 crate::codec outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:4 in crate for(**)
     op=deny directions=[outgoing] targets=[crate::store, ::std::fs, crate::codec] domains=[] default_action=-
     decisions=0 violations=0 matched=false
-  #2 crate::methods outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:1 in crate for(**)
+  #2 crate::methods outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:4 in crate for(**)
     op=deny directions=[outgoing] targets=[crate::store, ::std::fs, crate::codec] domains=[] default_action=-
     decisions=2 violations=2 matched=true
-  #3 crate::modules outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:1 in crate for(**)
+  #3 crate::modules outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:4 in crate for(**)
     op=deny directions=[outgoing] targets=[crate::store, ::std::fs, crate::codec] domains=[] default_action=-
     decisions=4 violations=4 matched=true
-  #4 crate::serde_attrs outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:1 in crate for(**)
+  #4 crate::serde_attrs outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:4 in crate for(**)
     op=deny directions=[outgoing] targets=[crate::store, ::std::fs, crate::codec] domains=[] default_action=-
     decisions=4 violations=4 matched=true
-  #5 crate::store outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:1 in crate for(**)
+  #5 crate::store outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:4 in crate for(**)
     op=deny directions=[outgoing] targets=[crate::store, ::std::fs, crate::codec] domains=[] default_action=-
     decisions=0 violations=0 matched=false
-  #6 crate::store::cache outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:1 in crate for(**)
+  #6 crate::store::cache outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:4 in crate for(**)
     op=deny directions=[outgoing] targets=[crate::store, ::std::fs, crate::codec] domains=[] default_action=-
     decisions=0 violations=0 matched=false
-  #7 crate::tokens outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:1 in crate for(**)
+  #7 crate::tokens outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:4 in crate for(**)
     op=deny directions=[outgoing] targets=[crate::store, ::std::fs, crate::codec] domains=[] default_action=-
     decisions=5 violations=5 matched=true
-  #8 crate::tokens::inner outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:1 in crate for(**)
+  #8 crate::tokens::inner outgoing deny(crate::store, ::std::fs, crate::codec) @ tests/references/lib.rs:4 in crate for(**)
     op=deny directions=[outgoing] targets=[crate::store, ::std::fs, crate::codec] domains=[] default_action=-
     decisions=1 violations=1 matched=true
 

@@ -10,11 +10,11 @@ modules: 2
   crate::model
 
 blocks: 1
-  tests/undeclared/lib.rs:1 in crate
+  tests/undeclared/lib.rs:2 in crate
     selected: [crate]
 
 rules: 1
-  #0 crate outgoing deny(::std::process) @ tests/undeclared/lib.rs:1 in crate
+  #0 crate outgoing deny(::std::process) @ tests/undeclared/lib.rs:2 in crate
     op=deny directions=[outgoing] targets=[::std::process] domains=[] default_action=-
     decisions=0 violations=0 matched=false
 

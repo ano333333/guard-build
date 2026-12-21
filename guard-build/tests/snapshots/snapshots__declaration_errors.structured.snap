@@ -36,9 +36,9 @@ modules: 28
   crate::valid
 
 blocks: 3
-  tests/declaration_errors/lib.rs:1 in crate
+  tests/declaration_errors/lib.rs:28 in crate::selector_super for(*)
     selected: []
-  tests/declaration_errors/lib.rs:27 in crate::selector_super for(*)
+  tests/declaration_errors/lib.rs:3 in crate
     selected: []
   tests/declaration_errors/lib.rs:32 in crate::valid
     selected: [crate::valid]

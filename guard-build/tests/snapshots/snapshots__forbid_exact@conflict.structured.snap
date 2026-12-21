@@ -19,7 +19,7 @@ blocks: 5
     selected: [crate::domain]
   tests/forbid_exact/lib.rs:20 in crate::domain::child
     selected: [crate::domain::child]
-  tests/forbid_exact/lib.rs:21 in crate::domain::child
+  tests/forbid_exact/lib.rs:22 in crate::domain::child
     selected: [crate::domain::child]
   tests/forbid_exact/lib.rs:27 in crate::separate
     selected: [crate::separate]
@@ -36,7 +36,7 @@ rules: 9
   #2 crate::domain outgoing forbid(exact(crate::infra)) @ tests/forbid_exact/lib.rs:15 in crate::domain
     op=forbid directions=[outgoing] targets=[exact(crate::infra)] domains=[] default_action=-
     decisions=0 violations=0 matched=false
-  #3 crate::domain::child outgoing allow(crate::infra::query) @ tests/forbid_exact/lib.rs:21 in crate::domain::child
+  #3 crate::domain::child outgoing allow(crate::infra::query) @ tests/forbid_exact/lib.rs:22 in crate::domain::child
     op=allow directions=[outgoing] targets=[crate::infra::query] domains=[] default_action=-
     decisions=0 violations=0 matched=false
   #4 crate::domain::child outgoing allow(crate::infra::sub) @ tests/forbid_exact/lib.rs:20 in crate::domain::child

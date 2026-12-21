@@ -90,13 +90,13 @@ references: 11
   tests/lints/lib.rs:25 crate::domain -> crate::nowhere target=crate kind=- VIOLATES
     outgoing: denied #12
     incoming: unconstrained
-  tests/lints/lib.rs:28 crate::ui -> ::deny target=<external> kind=- VIOLATES
+  tests/lints/lib.rs:29 crate::ui -> ::deny target=<external> kind=- VIOLATES
     outgoing: denied #2
-  tests/lints/lib.rs:28 crate::ui -> crate::elsewhere target=crate kind=-
-    outgoing: unconstrained
-    incoming: unconstrained
   tests/lints/lib.rs:29 crate::ui -> ::guard target=<external> kind=- VIOLATES
     outgoing: denied #2
+  tests/lints/lib.rs:29 crate::ui -> crate::elsewhere target=crate kind=-
+    outgoing: unconstrained
+    incoming: unconstrained
   tests/lints/lib.rs:35 crate::app -> ::foreign::architecture target=<external> kind=- VIOLATES
     outgoing: denied #2
   tests/lints/lib.rs:36 crate::app -> ::deny target=<external> kind=- VIOLATES

@@ -85,8 +85,17 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
         let source = sem.parse(file);
         let text = source.syntax().text().to_string();
         let newlines: Vec<_> = text.match_indices('\n').map(|(offset, _)| offset).collect();
+        // Comments directly above an item belong to its node, so report the line of the
+        // first token that is neither whitespace nor a comment.
         let location = |node: &SyntaxNode| {
-            let offset = usize::from(node.text_range().start());
+            let start = node
+                .descendants_with_tokens()
+                .filter_map(|element| element.into_token())
+                .find(|token| !token.kind().is_trivia())
+                .map_or(node.text_range().start(), |token| {
+                    token.text_range().start()
+                });
+            let offset = usize::from(start);
             format!(
                 "{}:{}",
                 path.display(),
@@ -109,9 +118,13 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
                 let (Some(tokens), Some(scope)) = (call.token_tree(), sem.scope(&node)) else {
                     continue;
                 };
+                // The site is the macro path itself, after any attributes.
+                let site = call
+                    .path()
+                    .map_or_else(|| location(&node), |p| location(p.syntax()));
                 declarations.push(RawDeclaration {
                     owner: name(&db, scope.module()),
-                    site: location(&node),
+                    site,
                     tokens: tokens.to_string(),
                 });
                 continue;

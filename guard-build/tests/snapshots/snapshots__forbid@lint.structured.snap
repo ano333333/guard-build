@@ -25,7 +25,7 @@ modules: 17
   crate::ui
 
 blocks: 6
-  tests/forbid/lib.rs:17 in crate::app::core
+  tests/forbid/lib.rs:19 in crate::app::core
     selected: [crate::app::core]
   tests/forbid/lib.rs:39 in crate::parent
     selected: [crate::parent]
@@ -48,16 +48,16 @@ rules: 12
   #2 crate::app outgoing forbid(crate::store, ::std::fs, crate::**::secret) @ tests/forbid/lib.rs:8 in crate::app
     op=forbid directions=[outgoing] targets=[crate::store, ::std::fs, crate::**::secret] domains=[] default_action=-
     decisions=2 violations=2 matched=true
-  #3 crate::app::core outgoing allow(crate::app::**) @ tests/forbid/lib.rs:17 in crate::app::core
+  #3 crate::app::core outgoing allow(crate::app::**) @ tests/forbid/lib.rs:19 in crate::app::core
     op=allow directions=[outgoing] targets=[crate::app::**] domains=[] default_action=-
     decisions=1 violations=0 matched=true
-  #4 crate::app::core outgoing default(allow) @ tests/forbid/lib.rs:17 in crate::app::core
+  #4 crate::app::core outgoing default(allow) @ tests/forbid/lib.rs:19 in crate::app::core
     op=default(allow) directions=[outgoing] targets=[] domains=[local, external] default_action=allow
     decisions=1 violations=0 matched=true
-  #5 crate::app::core outgoing deny(crate::model) @ tests/forbid/lib.rs:17 in crate::app::core
+  #5 crate::app::core outgoing deny(crate::model) @ tests/forbid/lib.rs:19 in crate::app::core
     op=deny directions=[outgoing] targets=[crate::model] domains=[] default_action=-
     decisions=1 violations=1 matched=true
-  #6 crate::app::core outgoing forbid(::std::fs::read) @ tests/forbid/lib.rs:17 in crate::app::core
+  #6 crate::app::core outgoing forbid(::std::fs::read) @ tests/forbid/lib.rs:19 in crate::app::core
     op=forbid directions=[outgoing] targets=[::std::fs::read] domains=[] default_action=-
     decisions=1 violations=1 matched=true
   #7 crate::inert incoming forbid(::std) @ tests/forbid/lib.rs:53 in crate::inert

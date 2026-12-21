@@ -27,7 +27,7 @@ blocks: 10
     selected: [crate::ui::panel::widget]
   tests/healthy/lib.rs:1 in crate for(domain)
     selected: [crate::domain]
-  tests/healthy/lib.rs:18 in crate::domain
+  tests/healthy/lib.rs:19 in crate::domain
     selected: [crate::domain]
   tests/healthy/lib.rs:25 in crate::vos
     selected: [crate::vos]
@@ -56,7 +56,7 @@ rules: 19
   #4 crate::domain incoming(trait) deny(crate::clients) @ tests/healthy/lib.rs:9 in crate::domain
     op=deny directions=[incoming(trait)] targets=[crate::clients] domains=[] default_action=-
     decisions=0 violations=0 matched=false
-  #5 crate::domain outgoing allow_only(crate::clients) @ tests/healthy/lib.rs:18 in crate::domain
+  #5 crate::domain outgoing allow_only(crate::clients) @ tests/healthy/lib.rs:19 in crate::domain
     op=allow_only directions=[outgoing] targets=[crate::clients] domains=[local] default_action=deny
     decisions=0 violations=0 matched=false
   #6 crate::domain outgoing allow_only(crate::vos, ::std) @ tests/healthy/lib.rs:9 in crate::domain
