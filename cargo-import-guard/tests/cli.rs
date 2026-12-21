@@ -358,3 +358,246 @@ fn local_only_drops_external_paths_in_every_view() {
         );
     }
 }
+
+/// A throwaway Cargo workspace for `cargo import-guard check`, rebuilt from scratch.
+fn workspace(name: &str, files: &[(&str, &str)]) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("check-{name}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    for (path, text) in files {
+        let path = dir.join(path);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        // Packages depend on the macro crate of this repository by path.
+        let guard = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .display()
+            .to_string();
+        std::fs::write(path, text.replace("GUARD", &guard)).unwrap();
+    }
+    dir
+}
+
+/// A package manifest with the import-guard macro and extra dependency lines.
+fn package(name: &str, dependencies: &str) -> String {
+    format!(
+        "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n\
+         [dependencies]\nimport-guard = {{ path = 'GUARD' }}\n{dependencies}\n"
+    )
+}
+
+/// Run `cargo import-guard check` in `dir`; returns success and stderr.
+fn check(dir: &std::path::Path, args: &str) -> (bool, String) {
+    let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+        .args(["import-guard", "check"])
+        .args(args.split_whitespace())
+        .current_dir(dir)
+        .env("CARGO_NET_OFFLINE", "true")
+        .env("IMPORT_GUARD_TIMINGS", "1")
+        .env_remove("CARGO_TARGET_DIR")
+        .env_remove("CARGO_BUILD_TARGET_DIR")
+        .env_remove("RUSTC_WORKSPACE_WRAPPER")
+        .env_remove("RUSTC_WRAPPER")
+        .output()
+        .unwrap();
+    (
+        output.status.success(),
+        String::from_utf8(output.stderr).unwrap(),
+    )
+}
+
+#[test]
+fn check_fails_on_violations_and_reruns_after_an_edit() {
+    let dir = workspace(
+        "violation",
+        &[
+            (
+                "Cargo.toml",
+                &format!("{}[workspace]\n", package("app", "")),
+            ),
+            (
+                "src/lib.rs",
+                "pub mod store {\n    import_guard::architecture! { outgoing { deny(::std::fs); } }\n    \
+                 pub fn load() -> usize { std::fs::read(\"x\").map_or(0, |b| b.len()) }\n}\n",
+            ),
+        ],
+    );
+    let (ok, stderr) = check(&dir, "");
+    assert!(!ok, "{stderr}");
+    assert!(
+        stderr.contains(
+            "error: import-guard: src/lib.rs:3: crate::store -> ::std::fs::read violates outgoing"
+        ) && stderr.contains("--> src/lib.rs:3:1")
+            && stderr.contains("could not compile `app` (lib) due to 1 previous error"),
+        "{stderr}"
+    );
+    // A failed unit is never fresh: the error comes back without any edit.
+    let (ok, stderr) = check(&dir, "");
+    assert!(!ok && stderr.contains("violates outgoing"), "{stderr}");
+    std::fs::write(
+        dir.join("src/lib.rs"),
+        "pub mod store {\n    import_guard::architecture! { outgoing { deny(::std::fs); } }\n    \
+         pub fn load() -> usize { 0 }\n}\n",
+    )
+    .unwrap();
+    let (ok, stderr) = check(&dir, "");
+    assert!(ok && !stderr.contains("import-guard: src"), "{stderr}");
+    assert!(stderr.contains("app (src/lib.rs): analysed"), "{stderr}");
+}
+
+#[test]
+fn check_replays_warnings_and_strict_reruns_the_analysis() {
+    let dir = workspace(
+        "warnings",
+        &[
+            (
+                "Cargo.toml",
+                &format!("{}[workspace]\n", package("app", "")),
+            ),
+            (
+                "src/lib.rs",
+                "import_guard::architecture! { outgoing { allow(::unused); } }\npub fn f() {}\n",
+            ),
+        ],
+    );
+    let warning =
+        "warning: import-guard: unused_allow: src/lib.rs:1: unused allow(::unused) in crate";
+    let (ok, stderr) = check(&dir, "");
+    assert!(ok && stderr.contains(warning), "{stderr}");
+    assert!(stderr.contains("Checking app"), "{stderr}");
+    assert!(
+        stderr.contains("`app` (lib) generated 1 warning"),
+        "{stderr}"
+    );
+    // Fresh: Cargo replays the cached diagnostics without running the wrapper.
+    let (ok, stderr) = check(&dir, "");
+    assert!(ok && stderr.contains(warning), "{stderr}");
+    assert!(!stderr.contains("Checking app"), "{stderr}");
+    // --strict is tracked like an env! variable, so the crate is analysed again.
+    let (ok, stderr) = check(&dir, "--strict");
+    assert!(!ok, "{stderr}");
+    assert!(
+        stderr.contains("error: import-guard: unused_allow: src/lib.rs:1"),
+        "{stderr}"
+    );
+    let (ok, stderr) = check(&dir, "");
+    assert!(ok && stderr.contains(warning), "{stderr}");
+}
+
+#[test]
+fn check_skips_members_without_declarations_and_test_builds() {
+    let dir = workspace(
+        "members",
+        &[
+            (
+                "Cargo.toml",
+                "[workspace]\nmembers = [\"guarded\", \"plain\"]\nresolver = \"2\"\n",
+            ),
+            ("guarded/Cargo.toml", &package("guarded", "")),
+            (
+                "guarded/src/lib.rs",
+                "import_guard::architecture! { outgoing { deny(::std::fs); } }\n\
+                 pub fn f() -> bool { std::fs::metadata(\".\").is_ok() }\n",
+            ),
+            ("guarded/src/main.rs", "fn main() { guarded::f(); }\n"),
+            ("plain/Cargo.toml", &package("plain", "")),
+            (
+                "plain/src/lib.rs",
+                "pub fn g() -> bool { std::fs::metadata(\".\").is_ok() }\n",
+            ),
+        ],
+    );
+    let (ok, stderr) = check(&dir, "--workspace --all-targets");
+    assert!(!ok, "{stderr}");
+    assert!(
+        stderr.contains("crate -> ::std::fs::metadata violates"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("plain (plain/src/lib.rs): skipped, no architecture!"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("no_declarations"), "{stderr}");
+    // The library is analysed once, not again for its --test harness build.
+    assert_eq!(
+        stderr.matches("guarded (guarded/src/lib.rs): ").count(),
+        1,
+        "{stderr}"
+    );
+    let (ok, stderr) = check(&dir, "-p plain");
+    assert!(ok, "{stderr}");
+}
+
+#[test]
+fn check_matches_rules_on_extern_crates_and_their_aliases() {
+    let dir = workspace(
+        "externs",
+        &[
+            (
+                "Cargo.toml",
+                "[workspace]\nmembers = [\"app\", \"engine\", \"helper\", \"derive\"]\nresolver = \"2\"\n",
+            ),
+            (
+                "app/Cargo.toml",
+                &package(
+                    "app",
+                    "engine = { path = \"../engine\" }\n\
+                     alias = { package = \"helper-lib\", path = \"../helper\" }\n\
+                     derive = { path = \"../derive\" }\n",
+                ),
+            ),
+            (
+                "app/src/lib.rs",
+                "pub mod ui {\n    import_guard::architecture! { outgoing { deny(::engine, ::alias, ::ConfigBuilder); } }\n    \
+                 pub fn f() { engine::run(); }\n    \
+                 pub fn g() { alias::help(); }\n    \
+                 #[derive(derive::Builder)]\n    pub struct Config;\n    \
+                 pub fn h() { let _ = ConfigBuilder::new(); }\n}\n",
+            ),
+            ("engine/Cargo.toml", &package("engine", "")),
+            ("engine/src/lib.rs", "pub fn run() {}\n"),
+            ("helper/Cargo.toml", &package("helper-lib", "")),
+            ("helper/src/lib.rs", "pub fn help() {}\n"),
+            (
+                "derive/Cargo.toml",
+                "[package]\nname = \"derive\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[lib]\nproc-macro = true\n",
+            ),
+            (
+                "derive/src/lib.rs",
+                "use proc_macro::{TokenStream, TokenTree};\n\
+                 #[proc_macro_derive(Builder)]\n\
+                 pub fn builder(input: TokenStream) -> TokenStream {\n    \
+                 let mut tokens = input.into_iter();\n    \
+                 let name = loop {\n        \
+                 match tokens.next() {\n            \
+                 Some(TokenTree::Ident(i)) if i.to_string() == \"struct\" => break tokens.next().unwrap().to_string(),\n            \
+                 Some(_) => {}\n            \
+                 None => panic!(\"no struct\"),\n        }\n    };\n    \
+                 format!(\"pub struct {name}Builder; impl {name}Builder {{ pub fn new() -> Self {{ {name}Builder }} }}\")\n        \
+                 .parse()\n        .unwrap()\n}\n",
+            ),
+        ],
+    );
+    let (ok, stderr) = check(&dir, "-p app");
+    assert!(!ok, "{stderr}");
+    assert!(
+        stderr.contains("crate::ui -> ::engine::run violates outgoing"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("crate::ui -> ::alias::help violates outgoing"),
+        "{stderr}"
+    );
+    // A derive-generated name is not a crate: only the build.rs API reports it.
+    assert!(!stderr.contains("ConfigBuilder::new"), "{stderr}");
+    assert!(stderr.contains("due to 2 previous errors"), "{stderr}");
+    let errors = import_guard_build::analyze(
+        &dir.join("app/src/lib.rs"),
+        &import_guard_build::CfgOptions::default(),
+    );
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.contains("crate::ui -> ::ConfigBuilder::new violates")),
+        "{errors:?}"
+    );
+}

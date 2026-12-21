@@ -1,17 +1,26 @@
 //! `cargo import-guard graph`: render import-guard rules, references and decisions.
+//! `cargo import-guard check`: check them during `cargo check`, as the rustc wrapper.
 mod cargo;
 mod cfg;
+mod check;
+mod diagnostic;
+mod invocation;
 mod json;
 mod model;
 mod presentation;
 mod render;
 mod views;
+mod wrapper;
 
 use import_guard_build::Kind;
 use std::{io::Write, path::PathBuf, process::ExitCode};
 
 const HELP: &str = "\
+cargo import-guard check [OPTIONS] [--] [CARGO CHECK ARGS...]
 cargo import-guard graph [OPTIONS]
+
+`check` runs `cargo check` and fails it on import-guard violations; see
+`cargo import-guard check --help`.
 
 Visualize import-guard rules and references. Arrows point from the user to the definer.
 
@@ -217,9 +226,31 @@ fn run(options: Options) -> Result<(), String> {
     }
 }
 
+enum Subcommand {
+    Graph(Options),
+    Check(check::Options),
+}
+
+fn subcommand(args: Vec<String>) -> Result<Subcommand, String> {
+    let skip = usize::from(args.first().map(String::as_str) == Some("import-guard"));
+    if args.get(skip).map(String::as_str) == Some("check") {
+        return check::parse(args.into_iter().skip(skip + 1)).map(Subcommand::Check);
+    }
+    parse(args).map(Subcommand::Graph)
+}
+
 fn main() -> ExitCode {
-    let options = match parse(std::env::args().skip(1).collect()) {
-        Ok(options) => options,
+    let raw: Vec<_> = std::env::args_os().collect();
+    if wrapper::active(&raw) {
+        return wrapper::main(raw);
+    }
+    let options = match subcommand(std::env::args().skip(1).collect()) {
+        Ok(Subcommand::Check(options)) => return check::run(options),
+        Ok(Subcommand::Graph(options)) => options,
+        Err(message) if message == check::HELP => {
+            print!("{message}");
+            return ExitCode::SUCCESS;
+        }
         Err(message) if message == HELP => {
             print!("{HELP}");
             return ExitCode::SUCCESS;
