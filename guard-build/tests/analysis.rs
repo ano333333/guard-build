@@ -77,9 +77,9 @@ fn glob_and_false_positives() {
     let report = errors.join("\n");
     assert_eq!(errors.len(), 5, "{report}");
     for expected in [
-        "ui::widget -> ::println",
-        "ui::page::widget -> ::println",
-        "ui::page::widget -> ::dbg",
+        "ui::widget -> ::std::println",
+        "ui::page::widget -> ::std::println",
+        "ui::page::widget -> ::std::dbg",
         "ui::page::focus_state -> crate::ui::page::widget::A::new",
         "ui -> ::image::Decoder",
     ] {
@@ -249,8 +249,8 @@ fn module_choices_and_precedence() {
         "stores -> ::image::Reader",
         "stores::terminal_image -> ::image::Reader",
         "widgets -> ::image::Reader",
-        "stores::widget -> ::println",
-        "widgets::ui::panel -> ::println",
+        "stores::widget -> ::std::println",
+        "widgets::ui::panel -> ::std::println",
     ] {
         assert!(report.contains(expected), "{expected} missing: {report}");
     }

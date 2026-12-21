@@ -9,7 +9,7 @@ errors: 9
   tests/embedded/lib.rs:16: crate::entities -> crate::stores::probe_default violates outgoing at tests/embedded/lib.rs:3
   tests/embedded/lib.rs:6: crate::entities -> ::std::fs::metadata violates outgoing at tests/embedded/lib.rs:3
   tests/embedded/lib.rs:7: crate::entities -> ::std::fs::read violates outgoing at tests/embedded/lib.rs:3
-  tests/embedded/lib.rs:8: crate::entities -> ::println violates outgoing at tests/embedded/lib.rs:3
   tests/embedded/lib.rs:8: crate::entities -> ::std::fs::read violates outgoing at tests/embedded/lib.rs:3
+  tests/embedded/lib.rs:8: crate::entities -> ::std::println violates outgoing at tests/embedded/lib.rs:3
   tests/embedded/lib.rs:9: crate::entities -> ::std::fs::metadata violates outgoing at tests/embedded/lib.rs:3
 warnings: 0

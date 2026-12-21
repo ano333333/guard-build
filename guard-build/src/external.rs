@@ -130,8 +130,9 @@ impl Imports {
 
     /// The external paths an unresolved path may stand for, in this order: an import
     /// alias of its first segment; nothing when that segment is a primitive type or names
-    /// something in the crate (a generic parameter, a local item or binding); the std path
-    /// of a prelude name, with glob candidates; otherwise glob candidates and `::path`.
+    /// something in the crate (a generic parameter, a local item, macro or binding); the
+    /// std path of a prelude name or of a bare std macro name, with glob candidates;
+    /// otherwise glob candidates and `::path`.
     pub fn expand(
         &self,
         node: &SyntaxNode,
@@ -171,14 +172,20 @@ impl Imports {
                 if prelude::primitive(first) || local(first) {
                     return vec![];
                 }
-                // The prelude table has no macros, so a bare macro or attribute name skips it.
-                if let Some(std) = self.prelude.item(first)
-                    && (path.len() > first.len() || !matches!(single, Single::Root))
-                {
-                    if matches!(single, Single::Nothing) && path.len() == first.len() {
+                let bare = path.len() == first.len();
+                // A bare macro or attribute name is looked up among the std macros.
+                let std = match single {
+                    Single::Root if bare => self.prelude.macro_path(first),
+                    _ => self.prelude.item(first),
+                };
+                if let Some(std) = std {
+                    if matches!(single, Single::Nothing) && bare {
                         candidates.clear();
                     }
-                    candidates.push(format!("{std}{}", &path[first.len()..]));
+                    let std = format!("{std}{}", &path[first.len()..]);
+                    if !candidates.contains(&std) {
+                        candidates.push(std);
+                    }
                     return candidates;
                 }
             }

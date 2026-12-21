@@ -37,14 +37,14 @@ rules: 6
   #2 crate::stores::terminal_image outgoing allow(exact(::image::DynamicImage)) @ tests/choices/lib.rs:9 in crate::stores::terminal_image
     op=allow directions=[outgoing] targets=[exact(::image::DynamicImage)] domains=[] default_action=-
     decisions=1 violations=0 matched=true
-  #3 crate::stores::widget outgoing deny(::println) @ tests/choices/lib.rs:1 in crate for({stores,widgets}::**::{widget,panel})
-    op=deny directions=[outgoing] targets=[::println] domains=[] default_action=-
+  #3 crate::stores::widget outgoing deny(::std::println) @ tests/choices/lib.rs:1 in crate for({stores,widgets}::**::{widget,panel})
+    op=deny directions=[outgoing] targets=[::std::println] domains=[] default_action=-
     decisions=1 violations=1 matched=true
   #4 crate::widgets outgoing deny(::image) @ tests/choices/lib.rs:1 in crate for({stores,widgets})
     op=deny directions=[outgoing] targets=[::image] domains=[] default_action=-
     decisions=1 violations=1 matched=true
-  #5 crate::widgets::ui::panel outgoing deny(::println) @ tests/choices/lib.rs:1 in crate for({stores,widgets}::**::{widget,panel})
-    op=deny directions=[outgoing] targets=[::println] domains=[] default_action=-
+  #5 crate::widgets::ui::panel outgoing deny(::std::println) @ tests/choices/lib.rs:1 in crate for({stores,widgets}::**::{widget,panel})
+    op=deny directions=[outgoing] targets=[::std::println] domains=[] default_action=-
     decisions=1 violations=1 matched=true
 
 references: 9
@@ -54,17 +54,17 @@ references: 9
     outgoing: allowed #2
   tests/choices/lib.rs:10 crate::stores::terminal_image -> ::image::Reader target=<external> kind=- VIOLATES
     outgoing: denied #1
-  tests/choices/lib.rs:12 crate::stores::widget -> ::println target=<external> kind=- VIOLATES
+  tests/choices/lib.rs:12 crate::stores::widget -> ::std::println target=<external> kind=- VIOLATES
     outgoing: denied #3
   tests/choices/lib.rs:15 crate::widgets -> ::image::Reader target=<external> kind=- VIOLATES
     outgoing: denied #4
-  tests/choices/lib.rs:17 crate::widgets::ui::panel -> ::println target=<external> kind=- VIOLATES
+  tests/choices/lib.rs:17 crate::widgets::ui::panel -> ::std::println target=<external> kind=- VIOLATES
     outgoing: denied #5
-  tests/choices/lib.rs:18 crate::widgets::ui::other -> ::println target=<external> kind=-
+  tests/choices/lib.rs:18 crate::widgets::ui::other -> ::std::println target=<external> kind=-
     outgoing: unconstrained
   tests/choices/lib.rs:21 crate::other -> ::image::Reader target=<external> kind=-
     outgoing: unconstrained
-  tests/choices/lib.rs:21 crate::other::widget -> ::println target=<external> kind=-
+  tests/choices/lib.rs:21 crate::other::widget -> ::std::println target=<external> kind=-
     outgoing: unconstrained
 
 path violations: 0
@@ -72,12 +72,12 @@ path violations: 0
 external groups: 3
   ::image::DynamicImage => ::image::DynamicImage
   ::image::Reader => ::image
-  ::println => ::println
+  ::std::println => ::std::println
 
 effective(all kinds): 120
   crate -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::image::DynamicImage (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::other::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::stores: unconstrained items=1 out=unconstrained in=unconstrained
@@ -89,7 +89,7 @@ effective(all kinds): 120
   crate -> crate::widgets::ui::panel: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::other -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::other -> ::image::DynamicImage (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::other -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::other -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::other -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::other -> crate::other::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::other -> crate::stores: unconstrained items=1 out=unconstrained in=unconstrained
@@ -101,7 +101,7 @@ effective(all kinds): 120
   crate::other -> crate::widgets::ui::panel: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::other::widget -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::other::widget -> ::image::DynamicImage (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::other::widget -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::other::widget -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::other::widget -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::other::widget -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::other::widget -> crate::stores: unconstrained items=1 out=unconstrained in=unconstrained
@@ -113,7 +113,7 @@ effective(all kinds): 120
   crate::other::widget -> crate::widgets::ui::panel: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::stores -> ::image (external): denied items=3 out=denied [#1] in=unconstrained
   crate::stores -> ::image::DynamicImage (external): allowed items=3 out=allowed [#0] in=unconstrained
-  crate::stores -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::stores -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::stores -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::stores -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::stores -> crate::other::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -125,7 +125,7 @@ effective(all kinds): 120
   crate::stores -> crate::widgets::ui::panel: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::stores::terminal_image -> ::image (external): denied items=3 out=denied [#1] in=unconstrained
   crate::stores::terminal_image -> ::image::DynamicImage (external): allowed items=3 out=allowed [#0, #2] in=unconstrained
-  crate::stores::terminal_image -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::stores::terminal_image -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::stores::terminal_image -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::stores::terminal_image -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::stores::terminal_image -> crate::other::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -137,7 +137,7 @@ effective(all kinds): 120
   crate::stores::terminal_image -> crate::widgets::ui::panel: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::stores::widget -> ::image (external): denied items=3 out=denied [#1] in=unconstrained
   crate::stores::widget -> ::image::DynamicImage (external): allowed items=3 out=allowed [#0] in=unconstrained
-  crate::stores::widget -> ::println (external): denied items=3 out=denied [#3] in=unconstrained
+  crate::stores::widget -> ::std::println (external): denied items=3 out=denied [#3] in=unconstrained
   crate::stores::widget -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::stores::widget -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::stores::widget -> crate::other::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -149,7 +149,7 @@ effective(all kinds): 120
   crate::stores::widget -> crate::widgets::ui::panel: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::widgets -> ::image (external): denied items=3 out=denied [#4] in=unconstrained
   crate::widgets -> ::image::DynamicImage (external): denied items=3 out=denied [#4] in=unconstrained
-  crate::widgets -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::widgets -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::widgets -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::widgets -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::widgets -> crate::other::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -161,7 +161,7 @@ effective(all kinds): 120
   crate::widgets -> crate::widgets::ui::panel: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::widgets::ui -> ::image (external): denied items=3 out=denied [#4] in=unconstrained
   crate::widgets::ui -> ::image::DynamicImage (external): denied items=3 out=denied [#4] in=unconstrained
-  crate::widgets::ui -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::widgets::ui -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::widgets::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::widgets::ui -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::widgets::ui -> crate::other::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -173,7 +173,7 @@ effective(all kinds): 120
   crate::widgets::ui -> crate::widgets::ui::panel: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::widgets::ui::other -> ::image (external): denied items=3 out=denied [#4] in=unconstrained
   crate::widgets::ui::other -> ::image::DynamicImage (external): denied items=3 out=denied [#4] in=unconstrained
-  crate::widgets::ui::other -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::widgets::ui::other -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::widgets::ui::other -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::widgets::ui::other -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::widgets::ui::other -> crate::other::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -185,7 +185,7 @@ effective(all kinds): 120
   crate::widgets::ui::other -> crate::widgets::ui::panel: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::widgets::ui::panel -> ::image (external): denied items=3 out=denied [#4] in=unconstrained
   crate::widgets::ui::panel -> ::image::DynamicImage (external): denied items=3 out=denied [#4] in=unconstrained
-  crate::widgets::ui::panel -> ::println (external): denied items=3 out=denied [#5] in=unconstrained
+  crate::widgets::ui::panel -> ::std::println (external): denied items=3 out=denied [#5] in=unconstrained
   crate::widgets::ui::panel -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::widgets::ui::panel -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::widgets::ui::panel -> crate::other::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained

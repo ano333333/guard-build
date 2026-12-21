@@ -1,6 +1,7 @@
 //! Parse raw declarations, expand `for(...)` sections over the active modules, resolve
 //! them per owner and give every rule instance an id.
 use super::{Block, Operation, Policies, RuleInfo, extract::RawDeclaration, policy};
+use crate::prelude::Prelude;
 use policy::Policy;
 
 pub(crate) struct Declared {
@@ -11,7 +12,12 @@ pub(crate) struct Declared {
     pub errors: Vec<String>,
 }
 
-pub(crate) fn declare(declarations: &[RawDeclaration], modules: &[String]) -> Declared {
+/// `prelude` decides which std macro a rule target `::name` stands for.
+pub(crate) fn declare(
+    declarations: &[RawDeclaration],
+    modules: &[String],
+    prelude: Prelude,
+) -> Declared {
     let mut policies = Policies::default();
     let mut blocks = vec![];
     let mut rules = vec![];
@@ -47,7 +53,7 @@ pub(crate) fn declare(declarations: &[RawDeclaration], modules: &[String]) -> De
                     continue;
                 }
                 let mut policy = block.clone();
-                match policy.resolve(candidate) {
+                match policy.resolve(candidate, prelude) {
                     Ok(()) => {
                         register(&mut policy, index, candidate, &mut rules);
                         blocks[index].selected.push(candidate.clone());
@@ -99,7 +105,7 @@ fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<Rule
 
 #[cfg(test)]
 mod tests {
-    use super::{RawDeclaration, declare};
+    use super::{Prelude, RawDeclaration, declare};
 
     fn raw(owner: &str, body: &str) -> RawDeclaration {
         RawDeclaration {
@@ -118,6 +124,7 @@ mod tests {
                 "outgoing { deny(::std); } for(*) { acyclic(); }",
             )],
             &modules,
+            Prelude::default(),
         );
         assert!(declared.errors.is_empty());
         let selected: Vec<_> = declared.blocks.iter().map(|b| b.selected.clone()).collect();
@@ -141,8 +148,39 @@ mod tests {
     }
 
     #[test]
+    fn std_macro_targets_resolve_to_their_std_paths() {
+        let body = "outgoing { deny(::println, ::vec, ::matches::m, crate::println); }";
+        let modules = ["crate".to_owned()];
+        let targets = |prelude| {
+            declare(&[raw("crate", body)], &modules, prelude).rules[0]
+                .targets
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            targets(Prelude::default()),
+            [
+                "::std::println",
+                "exact(::std::vec)",
+                "::matches::m",
+                "crate::println"
+            ]
+        );
+        // Without std, println is no std macro and keeps its root path.
+        assert_eq!(
+            targets(Prelude { no_std: true }),
+            ["::println", "::vec", "::matches::m", "crate::println"]
+        );
+    }
+
+    #[test]
     fn unparsable_declarations_report_their_site() {
-        let declared = declare(&[raw("crate", "nonsense")], &["crate".to_owned()]);
+        let declared = declare(
+            &[raw("crate", "nonsense")],
+            &["crate".to_owned()],
+            Prelude::default(),
+        );
         assert_eq!(declared.errors.len(), 1);
         assert!(declared.errors[0].starts_with("lib.rs:1: "));
         assert!(declared.blocks.is_empty() && declared.rules.is_empty());

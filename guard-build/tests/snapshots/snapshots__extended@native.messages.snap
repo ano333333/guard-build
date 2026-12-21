@@ -6,7 +6,7 @@ errors: 14
   tests/extended/lib.rs:16: crate::layer::child -> ::tokio::task violates outgoing at tests/extended/lib.rs:8
   tests/extended/lib.rs:16: crate::layer::child -> ::tokio::time violates outgoing at tests/extended/lib.rs:8
   tests/extended/lib.rs:17: crate::layer::child -> ::std::io::stdout violates outgoing at tests/extended/lib.rs:8
-  tests/extended/lib.rs:18: crate::layer::child -> ::println violates outgoing at tests/extended/lib.rs:8
+  tests/extended/lib.rs:18: crate::layer::child -> ::std::println violates outgoing at tests/extended/lib.rs:8
   tests/extended/lib.rs:21: crate::layer::child -> crate::model::run violates outgoing at tests/extended/lib.rs:8
   tests/extended/lib.rs:24: crate::layer::child -> crate::model::N violates outgoing at tests/extended/lib.rs:8
   tests/extended/lib.rs:27: crate::layer::child -> ::tokio::time::sleep violates outgoing at tests/extended/lib.rs:8

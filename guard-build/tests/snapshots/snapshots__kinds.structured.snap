@@ -164,7 +164,7 @@ references: 31
     outgoing: unconstrained
     incoming: unconstrained
     incoming(fn): denied #5
-  tests/kinds/lib.rs:64 crate::caller -> ::dbg target=<external> kind=-
+  tests/kinds/lib.rs:64 crate::caller -> ::std::dbg target=<external> kind=-
     outgoing: unconstrained
   tests/kinds/lib.rs:64 crate::caller -> crate::embedded::Id::new target=crate::embedded kind=impl VIOLATES
     outgoing: unconstrained
@@ -174,10 +174,10 @@ references: 31
 path violations: 0
 
 external groups: 1
-  ::dbg => ::dbg
+  ::std::dbg => ::std
 
 effective(all kinds): 144
-  crate -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
@@ -189,7 +189,7 @@ effective(all kinds): 144
   crate -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::adapter -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::adapter -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::adapter -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::adapter -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate::adapter -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
@@ -201,7 +201,7 @@ effective(all kinds): 144
   crate::adapter -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::adapter -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::adapter -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::api -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::api -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::api -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::api -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::api -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
@@ -213,7 +213,7 @@ effective(all kinds): 144
   crate::api -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::api -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::api -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::blocked -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::blocked -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::blocked -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::blocked -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::blocked -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
@@ -225,7 +225,7 @@ effective(all kinds): 144
   crate::blocked -> crate::gated: denied items=2 out=unconstrained in=denied [#6] fn=allowed [#7]
   crate::blocked -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::blocked -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::caller -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::caller -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::caller -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::caller -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::caller -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
@@ -237,7 +237,7 @@ effective(all kinds): 144
   crate::caller -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::caller -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::caller -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::contracts -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::contracts -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::contracts -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::contracts -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::contracts -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
@@ -249,7 +249,7 @@ effective(all kinds): 144
   crate::contracts -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::contracts -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::contracts -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::contracts::ports -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::contracts::ports -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::contracts::ports -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::contracts::ports -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::contracts::ports -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
@@ -261,7 +261,7 @@ effective(all kinds): 144
   crate::contracts::ports -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::contracts::ports -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::contracts::ports -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::domain -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::domain -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::domain -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::domain -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::domain -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
@@ -273,7 +273,7 @@ effective(all kinds): 144
   crate::domain -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::domain -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::domain -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::embedded -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::embedded -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::embedded -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::embedded -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::embedded -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
@@ -285,7 +285,7 @@ effective(all kinds): 144
   crate::embedded -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::embedded -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::embedded -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::gated -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::gated -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::gated -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::gated -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::gated -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
@@ -297,7 +297,7 @@ effective(all kinds): 144
   crate::gated -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained impl=denied [#5] fn=denied [#5] struct=unconstrained
   crate::gated -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::gated -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::service -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::service -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::service -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::service -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::service -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
@@ -309,7 +309,7 @@ effective(all kinds): 144
   crate::service -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained impl=denied [#5] fn=denied [#5] struct=unconstrained
   crate::service -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::service -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::ui -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained

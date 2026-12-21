@@ -48,8 +48,8 @@ rules: 9
   #4 crate::layer incoming deny(crate::other, crate::leak) @ tests/extended/lib.rs:8 in crate::layer
     op=deny directions=[incoming] targets=[crate::other, crate::leak] domains=[] default_action=-
     decisions=2 violations=2 matched=true
-  #5 crate::layer outgoing deny(crate::model, ::std::io::stdout, ::println, ::dbg, ::tokio) @ tests/extended/lib.rs:8 in crate::layer
-    op=deny directions=[outgoing] targets=[crate::model, ::std::io::stdout, ::println, ::dbg, ::tokio] domains=[] default_action=-
+  #5 crate::layer outgoing deny(crate::model, ::std::io::stdout, ::std::println, ::std::dbg, ::tokio) @ tests/extended/lib.rs:8 in crate::layer
+    op=deny directions=[outgoing] targets=[crate::model, ::std::io::stdout, ::std::println, ::std::dbg, ::tokio] domains=[] default_action=-
     decisions=5 violations=5 matched=true
   #6 crate::layer::sibling outgoing allow(crate::model) @ tests/extended/lib.rs:30 in crate::layer::sibling
     op=allow directions=[outgoing] targets=[crate::model] domains=[] default_action=-
@@ -76,7 +76,7 @@ references: 22
     outgoing: denied #5
   tests/extended/lib.rs:17 crate::layer::child -> ::std::io::stdout target=<external> kind=- VIOLATES
     outgoing: denied #5
-  tests/extended/lib.rs:18 crate::layer::child -> ::println target=<external> kind=- VIOLATES
+  tests/extended/lib.rs:18 crate::layer::child -> ::std::println target=<external> kind=- VIOLATES
     outgoing: denied #5
   tests/extended/lib.rs:27 crate::layer::child -> ::tokio::time::sleep target=<external> kind=- VIOLATES
     outgoing: denied #5
@@ -128,24 +128,24 @@ path violations: 0
 external groups: 10
   ::image::ImageReader => ::image
   ::image::ImageReader::new => ::image::ImageReader::new
-  ::println => ::println
   ::std::fs => ::std::fs
   ::std::fs::read => ::std::fs
   ::std::io => ::std
   ::std::io::stdout => ::std::io::stdout
+  ::std::println => ::std::println
   ::tokio::task => ::tokio
   ::tokio::time => ::tokio
   ::tokio::time::sleep => ::tokio
 
 effective(all kinds): 209
   crate -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate -> ::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::image::ImageReader::new (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate -> ::std::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate -> ::std::fs (external): unconstrained items=4 out=unconstrained in=unconstrained
   crate -> ::std::io::stdout (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::tokio (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::exceptions::inner: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
@@ -158,13 +158,13 @@ effective(all kinds): 209
   crate -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::exceptions -> ::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::exceptions -> ::image (external): denied items=3 out=denied [#0] in=unconstrained
   crate::exceptions -> ::image::ImageReader::new (external): denied items=2 out=denied [#0] in=unconstrained
-  crate::exceptions -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::exceptions -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::exceptions -> ::std::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::exceptions -> ::std::fs (external): denied items=4 out=denied [#0] in=unconstrained
   crate::exceptions -> ::std::io::stdout (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::exceptions -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::exceptions -> ::tokio (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::exceptions -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions -> crate::exceptions::inner: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
@@ -177,13 +177,13 @@ effective(all kinds): 209
   crate::exceptions -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::exceptions -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions::inner -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::exceptions::inner -> ::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::exceptions::inner -> ::image (external): allowed items=3 out=allowed [#1] in=unconstrained
   crate::exceptions::inner -> ::image::ImageReader::new (external): denied items=2 out=denied [#2] in=unconstrained
-  crate::exceptions::inner -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::exceptions::inner -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::exceptions::inner -> ::std::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::exceptions::inner -> ::std::fs (external): denied items=4 out=denied [#0] in=unconstrained
   crate::exceptions::inner -> ::std::io::stdout (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::exceptions::inner -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::exceptions::inner -> ::tokio (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::exceptions::inner -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions::inner -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
@@ -196,13 +196,13 @@ effective(all kinds): 209
   crate::exceptions::inner -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::exceptions::inner -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::foreign -> ::* (external): denied items=2 out=denied [#3] in=unconstrained
-  crate::foreign -> ::dbg (external): denied items=2 out=denied [#3] in=unconstrained
   crate::foreign -> ::image (external): denied items=3 out=denied [#3] in=unconstrained
   crate::foreign -> ::image::ImageReader::new (external): denied items=2 out=denied [#3] in=unconstrained
-  crate::foreign -> ::println (external): denied items=3 out=denied [#3] in=unconstrained
   crate::foreign -> ::std (external): allowed items=3 out=allowed [#3] in=unconstrained
+  crate::foreign -> ::std::dbg (external): allowed items=2 out=allowed [#3] in=unconstrained
   crate::foreign -> ::std::fs (external): allowed items=4 out=allowed [#3] in=unconstrained
   crate::foreign -> ::std::io::stdout (external): allowed items=3 out=allowed [#3] in=unconstrained
+  crate::foreign -> ::std::println (external): allowed items=3 out=allowed [#3] in=unconstrained
   crate::foreign -> ::tokio (external): denied items=5 out=denied [#3] in=unconstrained
   crate::foreign -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::foreign -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
@@ -215,13 +215,13 @@ effective(all kinds): 209
   crate::foreign -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::foreign -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::layer -> ::dbg (external): denied items=2 out=denied [#5] in=unconstrained
   crate::layer -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::layer -> ::image::ImageReader::new (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::layer -> ::println (external): denied items=3 out=denied [#5] in=unconstrained
   crate::layer -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::layer -> ::std::dbg (external): denied items=2 out=denied [#5] in=unconstrained
   crate::layer -> ::std::fs (external): unconstrained items=4 out=unconstrained in=unconstrained
   crate::layer -> ::std::io::stdout (external): denied items=3 out=denied [#5] in=unconstrained
+  crate::layer -> ::std::println (external): denied items=3 out=denied [#5] in=unconstrained
   crate::layer -> ::tokio (external): denied items=5 out=denied [#5] in=unconstrained
   crate::layer -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
@@ -234,13 +234,13 @@ effective(all kinds): 209
   crate::layer -> crate::model: denied items=5 out=denied [#5] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::layer -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer::child -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::layer::child -> ::dbg (external): denied items=2 out=denied [#5] in=unconstrained
   crate::layer::child -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::layer::child -> ::image::ImageReader::new (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::layer::child -> ::println (external): denied items=3 out=denied [#5] in=unconstrained
   crate::layer::child -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::layer::child -> ::std::dbg (external): denied items=2 out=denied [#5] in=unconstrained
   crate::layer::child -> ::std::fs (external): unconstrained items=4 out=unconstrained in=unconstrained
   crate::layer::child -> ::std::io::stdout (external): denied items=3 out=denied [#5] in=unconstrained
+  crate::layer::child -> ::std::println (external): denied items=3 out=denied [#5] in=unconstrained
   crate::layer::child -> ::tokio (external): denied items=5 out=denied [#5] in=unconstrained
   crate::layer::child -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer::child -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
@@ -253,13 +253,13 @@ effective(all kinds): 209
   crate::layer::child -> crate::model: denied items=5 out=denied [#5] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::layer::child -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer::sibling -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::layer::sibling -> ::dbg (external): denied items=2 out=denied [#5] in=unconstrained
   crate::layer::sibling -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::layer::sibling -> ::image::ImageReader::new (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::layer::sibling -> ::println (external): denied items=3 out=denied [#5] in=unconstrained
   crate::layer::sibling -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::layer::sibling -> ::std::dbg (external): denied items=2 out=denied [#5] in=unconstrained
   crate::layer::sibling -> ::std::fs (external): unconstrained items=4 out=unconstrained in=unconstrained
   crate::layer::sibling -> ::std::io::stdout (external): denied items=3 out=denied [#5] in=unconstrained
+  crate::layer::sibling -> ::std::println (external): denied items=3 out=denied [#5] in=unconstrained
   crate::layer::sibling -> ::tokio (external): denied items=5 out=denied [#5] in=unconstrained
   crate::layer::sibling -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer::sibling -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
@@ -272,13 +272,13 @@ effective(all kinds): 209
   crate::layer::sibling -> crate::model: mixed items=5 out=mixed [#6, #7] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::layer::sibling -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::leak -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::leak -> ::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::leak -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::leak -> ::image::ImageReader::new (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::leak -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::leak -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::leak -> ::std::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::leak -> ::std::fs (external): unconstrained items=4 out=unconstrained in=unconstrained
   crate::leak -> ::std::io::stdout (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::leak -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::leak -> ::tokio (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::leak -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::leak -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
@@ -291,13 +291,13 @@ effective(all kinds): 209
   crate::leak -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::leak -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::limited -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::limited -> ::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::limited -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::limited -> ::image::ImageReader::new (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::limited -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::limited -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::limited -> ::std::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::limited -> ::std::fs (external): unconstrained items=4 out=unconstrained in=unconstrained
   crate::limited -> ::std::io::stdout (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::limited -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::limited -> ::tokio (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::limited -> crate: denied items=1 out=denied [#8] in=unconstrained
   crate::limited -> crate::exceptions: denied items=1 out=denied [#8] in=unconstrained
@@ -310,13 +310,13 @@ effective(all kinds): 209
   crate::limited -> crate::model: allowed items=5 out=allowed [#8] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::limited -> crate::other: denied items=1 out=denied [#8] in=unconstrained
   crate::model -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::model -> ::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::model -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::model -> ::image::ImageReader::new (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::model -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::model -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::model -> ::std::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::model -> ::std::fs (external): unconstrained items=4 out=unconstrained in=unconstrained
   crate::model -> ::std::io::stdout (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::model -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::model -> ::tokio (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::model -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::model -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
@@ -329,13 +329,13 @@ effective(all kinds): 209
   crate::model -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::model -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::other -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::other -> ::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::other -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::other -> ::image::ImageReader::new (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::other -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::other -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::other -> ::std::dbg (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::other -> ::std::fs (external): unconstrained items=4 out=unconstrained in=unconstrained
   crate::other -> ::std::io::stdout (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::other -> ::std::println (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::other -> ::tokio (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::other -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::other -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained

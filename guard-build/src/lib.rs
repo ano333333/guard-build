@@ -196,7 +196,11 @@ pub struct Analysis {
 /// Analyze one crate and keep rules, references and decisions.
 pub fn inspect(root: &Path, cfg: &CfgOptions) -> Analysis {
     let extraction = extract::extract(root, cfg);
-    let mut declared = declare::declare(&extraction.declarations, &extraction.modules);
+    let mut declared = declare::declare(
+        &extraction.declarations,
+        &extraction.modules,
+        extraction.prelude,
+    );
     let errors = std::mem::take(&mut declared.errors);
     let evaluation = evaluate::evaluate(
         &declared.policies,

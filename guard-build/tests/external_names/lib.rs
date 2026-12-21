@@ -99,13 +99,15 @@ mod f {
         Option::make()
     }
 }
-// deny(::println) keeps working; std::fs is caught with and without an import.
+// deny(::println) keeps working; std::fs is caught with and without an import. ::vec
+// still denies only the macro, not the std::vec module.
 mod h {
-    import_guard::architecture! { outgoing { deny(::println, ::std::fs); } }
+    import_guard::architecture! { outgoing { deny(::println, ::std::fs, ::vec); } }
     fn x() {
         println!("still denied");
         let _ = std::fs::read("a");
         eprintln!("allowed");
+        let _: Vec<u8> = vec![];
     }
     mod inner {
         use std::fs;

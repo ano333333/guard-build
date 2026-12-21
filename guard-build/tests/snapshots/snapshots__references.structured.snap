@@ -75,35 +75,35 @@ references: 25
   tests/references/lib.rs:31 crate::tokens -> crate::store target=crate::store kind=- VIOLATES
     outgoing: denied #7
     incoming: unconstrained
-  tests/references/lib.rs:33 crate::tokens -> ::println target=<external> kind=-
-    outgoing: unconstrained
   tests/references/lib.rs:33 crate::tokens -> ::std::fs::read target=<external> kind=- VIOLATES
     outgoing: denied #7
-  tests/references/lib.rs:34 crate::tokens -> ::println target=<external> kind=-
+  tests/references/lib.rs:33 crate::tokens -> ::std::println target=<external> kind=-
     outgoing: unconstrained
-  tests/references/lib.rs:35 crate::tokens -> ::println target=<external> kind=-
+  tests/references/lib.rs:34 crate::tokens -> ::std::println target=<external> kind=-
+    outgoing: unconstrained
+  tests/references/lib.rs:35 crate::tokens -> ::std::println target=<external> kind=-
     outgoing: unconstrained
   tests/references/lib.rs:35 crate::tokens -> crate::store::open target=crate::store kind=fn VIOLATES
     outgoing: denied #7
     incoming: unconstrained
     incoming(fn): unconstrained
-  tests/references/lib.rs:36 crate::tokens -> ::println target=<external> kind=-
+  tests/references/lib.rs:36 crate::tokens -> ::std::println target=<external> kind=-
     outgoing: unconstrained
-  tests/references/lib.rs:37 crate::tokens -> ::println target=<external> kind=-
+  tests/references/lib.rs:37 crate::tokens -> ::std::println target=<external> kind=-
     outgoing: unconstrained
   tests/references/lib.rs:37 crate::tokens -> crate::store::open target=crate::store kind=fn VIOLATES
     outgoing: denied #7
     incoming: unconstrained
     incoming(fn): unconstrained
-  tests/references/lib.rs:38 crate::tokens -> ::println target=<external> kind=-
+  tests/references/lib.rs:38 crate::tokens -> ::std::println target=<external> kind=-
     outgoing: unconstrained
-  tests/references/lib.rs:39 crate::tokens -> ::dbg target=<external> kind=-
+  tests/references/lib.rs:39 crate::tokens -> ::std::dbg target=<external> kind=-
     outgoing: unconstrained
   tests/references/lib.rs:39 crate::tokens -> crate::store::cache::hot target=crate::store::cache kind=fn VIOLATES
     outgoing: denied #7
     incoming: unconstrained
     incoming(fn): unconstrained
-  tests/references/lib.rs:43 crate::tokens::inner -> ::println target=<external> kind=-
+  tests/references/lib.rs:43 crate::tokens::inner -> ::std::println target=<external> kind=-
     outgoing: unconstrained
   tests/references/lib.rs:43 crate::tokens::inner -> crate::store::Db target=crate::store kind=struct VIOLATES
     outgoing: denied #8
@@ -130,15 +130,13 @@ references: 25
 path violations: 0
 
 external groups: 4
-  ::dbg => ::dbg
-  ::println => ::println
+  ::std::dbg => ::std
   ::std::fs::read => ::std::fs
+  ::std::println => ::std
   ::std::vec::Vec => ::std
 
-effective(all kinds): 108
-  crate -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+effective(all kinds): 90
+  crate -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate -> ::std::fs (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> crate::codec: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
   crate -> crate::methods: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -148,9 +146,7 @@ effective(all kinds): 108
   crate -> crate::store::cache: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::codec -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::codec -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::codec -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::codec -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::codec -> ::std::fs (external): denied items=3 out=denied [#1] in=unconstrained
   crate::codec -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::codec -> crate::methods: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -160,9 +156,7 @@ effective(all kinds): 108
   crate::codec -> crate::store::cache: denied items=2 out=denied [#1] in=unconstrained fn=unconstrained
   crate::codec -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::codec -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::methods -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::methods -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::methods -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::methods -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::methods -> ::std::fs (external): denied items=3 out=denied [#2] in=unconstrained
   crate::methods -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::methods -> crate::codec: denied items=3 out=denied [#2] in=unconstrained fn=unconstrained struct=unconstrained
@@ -172,9 +166,7 @@ effective(all kinds): 108
   crate::methods -> crate::store::cache: denied items=2 out=denied [#2] in=unconstrained fn=unconstrained
   crate::methods -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::methods -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::modules -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::modules -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::modules -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::modules -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::modules -> ::std::fs (external): denied items=3 out=denied [#3] in=unconstrained
   crate::modules -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::modules -> crate::codec: denied items=3 out=denied [#3] in=unconstrained fn=unconstrained struct=unconstrained
@@ -184,9 +176,7 @@ effective(all kinds): 108
   crate::modules -> crate::store::cache: denied items=2 out=denied [#3] in=unconstrained fn=unconstrained
   crate::modules -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::modules -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::serde_attrs -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::serde_attrs -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::serde_attrs -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::serde_attrs -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::serde_attrs -> ::std::fs (external): denied items=3 out=denied [#4] in=unconstrained
   crate::serde_attrs -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::serde_attrs -> crate::codec: denied items=3 out=denied [#4] in=unconstrained fn=unconstrained struct=unconstrained
@@ -196,9 +186,7 @@ effective(all kinds): 108
   crate::serde_attrs -> crate::store::cache: denied items=2 out=denied [#4] in=unconstrained fn=unconstrained
   crate::serde_attrs -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::serde_attrs -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::store -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::store -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::store -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::store -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::store -> ::std::fs (external): denied items=3 out=denied [#5] in=unconstrained
   crate::store -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::store -> crate::codec: denied items=3 out=denied [#5] in=unconstrained fn=unconstrained struct=unconstrained
@@ -208,9 +196,7 @@ effective(all kinds): 108
   crate::store -> crate::store::cache: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::store -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::store -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::store::cache -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::store::cache -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::store::cache -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::store::cache -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::store::cache -> ::std::fs (external): denied items=3 out=denied [#6] in=unconstrained
   crate::store::cache -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::store::cache -> crate::codec: denied items=3 out=denied [#6] in=unconstrained fn=unconstrained struct=unconstrained
@@ -220,9 +206,7 @@ effective(all kinds): 108
   crate::store::cache -> crate::store: denied items=5 out=denied [#6] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::store::cache -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::store::cache -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::tokens -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::tokens -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::tokens -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::tokens -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::tokens -> ::std::fs (external): denied items=3 out=denied [#7] in=unconstrained
   crate::tokens -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::tokens -> crate::codec: denied items=3 out=denied [#7] in=unconstrained fn=unconstrained struct=unconstrained
@@ -232,9 +216,7 @@ effective(all kinds): 108
   crate::tokens -> crate::store: denied items=5 out=denied [#7] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
   crate::tokens -> crate::store::cache: denied items=2 out=denied [#7] in=unconstrained fn=unconstrained
   crate::tokens -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::tokens::inner -> ::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::tokens::inner -> ::println (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate::tokens::inner -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::tokens::inner -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
   crate::tokens::inner -> ::std::fs (external): denied items=3 out=denied [#8] in=unconstrained
   crate::tokens::inner -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::tokens::inner -> crate::codec: denied items=3 out=denied [#8] in=unconstrained fn=unconstrained struct=unconstrained

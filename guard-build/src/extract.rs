@@ -39,6 +39,8 @@ pub(crate) struct Extraction {
     /// The type in `Type::member`, checked only by `incoming(kind)`.
     pub qualifiers: Vec<Edge>,
     pub definitions: Vec<Definition>,
+    /// The prelude the crate root selects, std's or core's.
+    pub prelude: Prelude,
 }
 
 // `architecture!`, any path ending in it, or a name that a `use` in the same module
@@ -314,6 +316,7 @@ pub(crate) fn extract(root: &Path, cfg: &CfgOptions) -> Extraction {
         edges,
         qualifiers,
         definitions,
+        prelude,
     }
 }
 

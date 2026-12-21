@@ -9,6 +9,7 @@ use syn::{
 use crate::Definition;
 use crate::model::{Action, Direction, Domain, Kind, Operation, Target};
 use crate::path::{is_external, parent, within};
+use crate::prelude::Prelude;
 
 fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
     if !input.peek(syn::token::Paren) {
@@ -258,14 +259,20 @@ impl Rule {
 }
 
 impl Policy {
-    pub fn resolve(&mut self, owner: &str) -> Result<(), &'static str> {
+    /// Make every target absolute: resolve `self` and `super` from `owner`, and read the
+    /// former root path `::println` of a std macro as its std path `::std::println`.
+    pub fn resolve(&mut self, owner: &str, prelude: Prelude) -> Result<(), &'static str> {
         for target in self
             .rules
             .iter_mut()
             .chain(&mut self.transitive)
             .flat_map(|r| &mut r.targets)
-            .map(|t| &mut t.path)
         {
+            if let Some((path, exact)) = prelude.macro_alias(&target.path, target.exact) {
+                *target = Target { path, exact };
+                continue;
+            }
+            let target = &mut target.path;
             let mut parts = target.split("::").peekable();
             if !matches!(parts.peek(), Some(&"self" | &"super")) {
                 continue;

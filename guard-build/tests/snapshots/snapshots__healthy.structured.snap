@@ -87,8 +87,8 @@ rules: 18
   #15 crate::ui outgoing deny(crate::clients) @ tests/healthy/lib.rs:40 in crate::ui
     op=deny directions=[outgoing] targets=[crate::clients] domains=[] default_action=-
     decisions=0 violations=0 matched=true
-  #16 crate::ui::panel::widget outgoing deny(::println, crate::ui) @ tests/healthy/lib.rs:1 in crate for(**::widget)
-    op=deny directions=[outgoing] targets=[::println, crate::ui] domains=[] default_action=-
+  #16 crate::ui::panel::widget outgoing deny(::std::println, crate::ui) @ tests/healthy/lib.rs:1 in crate for(**::widget)
+    op=deny directions=[outgoing] targets=[::std::println, crate::ui] domains=[] default_action=-
     decisions=0 violations=0 matched=false
   #17 crate::vos outgoing deny(crate::clients::Client, crate::**::widget) @ tests/healthy/lib.rs:25 in crate::vos
     op=deny directions=[outgoing] targets=[crate::clients::Client, crate::**::widget] domains=[] default_action=-
@@ -118,9 +118,9 @@ external groups: 0
 
 effective(all kinds): 165
   crate -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate -> ::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate -> ::std::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate -> ::std::process (external): denied items=2 out=denied [#1] in=unconstrained
   crate -> crate::app: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
@@ -133,9 +133,9 @@ effective(all kinds): 165
   crate -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
   crate::app -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::app -> ::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::app -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::app -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::app -> ::std::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::app -> ::std::process (external): denied items=2 out=denied [#1] in=unconstrained
   crate::app -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::app -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
@@ -148,9 +148,9 @@ effective(all kinds): 165
   crate::app -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
   crate::app -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
   crate::clients -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::clients -> ::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::clients -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::clients -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::clients -> ::std::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::clients -> ::std::process (external): denied items=2 out=denied [#1] in=unconstrained
   crate::clients -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients -> crate::app: unconstrained items=1 out=unconstrained in=unconstrained
@@ -163,9 +163,9 @@ effective(all kinds): 165
   crate::clients -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
   crate::clients::secret -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::clients::secret -> ::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::clients::secret -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::clients::secret -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::clients::secret -> ::std::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::clients::secret -> ::std::process (external): denied items=2 out=denied [#1] in=unconstrained
   crate::clients::secret -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients::secret -> crate::app: unconstrained items=1 out=unconstrained in=unconstrained
@@ -178,9 +178,9 @@ effective(all kinds): 165
   crate::clients::secret -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients::secret -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
   crate::domain -> ::* (external): denied items=2 out=denied [#5] in=unconstrained
-  crate::domain -> ::println (external): denied items=2 out=denied [#5] in=unconstrained
   crate::domain -> ::std (external): allowed items=2 out=allowed [#5] in=unconstrained
   crate::domain -> ::std::fmt (external): allowed items=2 out=allowed [#5] in=unconstrained
+  crate::domain -> ::std::println (external): allowed items=2 out=allowed [#5] in=unconstrained
   crate::domain -> ::std::process (external): allowed items=2 out=allowed [#5] in=unconstrained
   crate::domain -> crate: denied items=1 out=denied [#5] in=unconstrained
   crate::domain -> crate::app: denied items=1 out=denied [#5] in=unconstrained
@@ -193,9 +193,9 @@ effective(all kinds): 165
   crate::domain -> crate::ui::panel::widget: denied items=1 out=denied [#5] in=unconstrained
   crate::domain -> crate::vos: mixed items=3 out=mixed [#5, #7] in=unconstrained impl=unconstrained struct=unconstrained
   crate::mixed -> ::* (external): denied items=2 out=denied [#9] in=unconstrained
-  crate::mixed -> ::println (external): denied items=2 out=denied [#9] in=unconstrained
   crate::mixed -> ::std (external): allowed items=2 out=allowed [#9] in=unconstrained
   crate::mixed -> ::std::fmt (external): allowed items=2 out=allowed [#9] in=unconstrained
+  crate::mixed -> ::std::println (external): allowed items=2 out=allowed [#9] in=unconstrained
   crate::mixed -> ::std::process (external): allowed items=2 out=allowed [#9] in=unconstrained
   crate::mixed -> crate: denied items=1 out=denied [#10] in=unconstrained
   crate::mixed -> crate::app: denied items=1 out=denied [#10] in=unconstrained
@@ -208,9 +208,9 @@ effective(all kinds): 165
   crate::mixed -> crate::ui::panel::widget: denied items=1 out=denied [#10] in=unconstrained
   crate::mixed -> crate::vos: mixed items=3 out=mixed [#10, #11] in=unconstrained impl=unconstrained struct=unconstrained
   crate::sealed -> ::* (external): denied items=2 out=denied [#12] in=unconstrained
-  crate::sealed -> ::println (external): denied items=2 out=denied [#12] in=unconstrained
   crate::sealed -> ::std (external): denied items=2 out=denied [#12] in=unconstrained
   crate::sealed -> ::std::fmt (external): denied items=2 out=denied [#12] in=unconstrained
+  crate::sealed -> ::std::println (external): denied items=2 out=denied [#12] in=unconstrained
   crate::sealed -> ::std::process (external): denied items=2 out=denied [#12] in=unconstrained
   crate::sealed -> crate: denied items=1 out=denied [#12] in=unconstrained
   crate::sealed -> crate::app: denied items=1 out=denied [#12] in=unconstrained
@@ -223,9 +223,9 @@ effective(all kinds): 165
   crate::sealed -> crate::ui::panel::widget: denied items=1 out=denied [#12] in=unconstrained
   crate::sealed -> crate::vos: allowed items=3 out=allowed [#13] in=unconstrained impl=unconstrained struct=unconstrained
   crate::ui -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::ui -> ::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::ui -> ::std::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui -> ::std::process (external): denied items=2 out=denied [#1] in=unconstrained
   crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::app: unconstrained items=1 out=unconstrained in=unconstrained
@@ -238,9 +238,9 @@ effective(all kinds): 165
   crate::ui -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
   crate::ui::panel -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::ui::panel -> ::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui::panel -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui::panel -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::ui::panel -> ::std::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui::panel -> ::std::process (external): denied items=2 out=denied [#1] in=unconstrained
   crate::ui::panel -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::panel -> crate::app: unconstrained items=1 out=unconstrained in=unconstrained
@@ -253,9 +253,9 @@ effective(all kinds): 165
   crate::ui::panel -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::panel -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
   crate::ui::panel::widget -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::ui::panel::widget -> ::println (external): denied items=2 out=denied [#16] in=unconstrained
   crate::ui::panel::widget -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui::panel::widget -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::ui::panel::widget -> ::std::println (external): denied items=2 out=denied [#16] in=unconstrained
   crate::ui::panel::widget -> ::std::process (external): denied items=2 out=denied [#1] in=unconstrained
   crate::ui::panel::widget -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::panel::widget -> crate::app: unconstrained items=1 out=unconstrained in=unconstrained
@@ -268,9 +268,9 @@ effective(all kinds): 165
   crate::ui::panel::widget -> crate::ui::panel: denied items=1 out=denied [#16] in=unconstrained
   crate::ui::panel::widget -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
   crate::vos -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate::vos -> ::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::vos -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::vos -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::vos -> ::std::println (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::vos -> ::std::process (external): denied items=2 out=denied [#1] in=unconstrained
   crate::vos -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::vos -> crate::app: unconstrained items=1 out=unconstrained in=unconstrained
