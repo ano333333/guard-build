@@ -1718,3 +1718,813 @@ fn graph_and_check_show_deep() {
         ["制約なし [in(deep):許可] 参照 1"]
     );
 }
+
+const EXPLAIN_LIB: &str = r#"mod widgets;
+mod stores {
+    pub struct Store;
+    pub fn load() {}
+}
+mod domain {
+    import_guard::architecture! { incoming(deep) { deny(crate::widgets); } }
+    pub use internal::User;
+    pub mod internal { pub struct User; }
+}
+mod app {
+    import_guard::architecture! {
+        outgoing { deny(crate::legacy); forbid(crate::secret, reason = "keys stay out of the app"); }
+    }
+    pub mod bridge {
+        import_guard::architecture! {
+            outgoing { allow(crate::legacy); default(local, allow); }
+        }
+    }
+    pub mod vault {
+        import_guard::architecture! { outgoing { forbid(crate::legacy::old); } }
+    }
+}
+mod legacy { pub fn old() {} }
+mod secret { pub struct Key; }
+mod free { pub fn f() {} }
+mod pending {
+    import_guard::architecture! {
+        outgoing {
+            deny(crate::legacy);
+            expect(crate::legacy::old, reason = "until the migration");
+            allow(crate::free);
+            expect(crate::free::f);
+        }
+    }
+}
+mod entities {
+    import_guard::architecture! { outgoing { deny_transitive(crate::secret, reason = "entities stay pure"); } }
+}
+mod r#type { pub fn make() {} }
+mod grouped {
+    import_guard::architecture! {
+        outgoing {
+            deny(crate::stores, crate::stores::Store);
+            allow(crate::stores::load, exact(crate::stores::Future));
+            deny(direct(crate::legacy));
+            allow(exact(crate::legacy::Future));
+            forbid(crate::secret, crate::secret::Key);
+        }
+    }
+}
+mod shapes {
+    pub struct Shape;
+    impl Shape { pub fn new() -> Self { Self } }
+    pub fn नमस्ते() {}
+}
+"#;
+
+const EXPLAIN_WIDGETS: &str = r#"import_guard::architecture! {
+    outgoing {
+        allow_only(crate::stores, crate::domain);
+        deny(crate::stores::Store, reason = "状態の変更は Request を経由する");
+    }
+}
+pub mod editor;
+"#;
+
+fn explain_fixture() -> &'static PathBuf {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("explain-fixture");
+        std::fs::create_dir_all(dir.join("src/widgets")).unwrap();
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[package]\nname = \"fixture\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n",
+        )
+        .unwrap();
+        std::fs::write(dir.join("src/lib.rs"), EXPLAIN_LIB).unwrap();
+        std::fs::write(dir.join("src/widgets/mod.rs"), EXPLAIN_WIDGETS).unwrap();
+        std::fs::write(dir.join("src/widgets/editor.rs"), "").unwrap();
+        dir
+    })
+}
+
+/// Run `cargo import-guard explain` in `dir`: the exit code, stdout and stderr.
+fn explain_in(dir: &std::path::Path, args: &str) -> (Option<i32>, String, String) {
+    let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+        .args(["import-guard", "explain"])
+        .args(args.split_whitespace())
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    (
+        output.status.code(),
+        String::from_utf8(output.stdout).unwrap(),
+        String::from_utf8(output.stderr).unwrap(),
+    )
+}
+
+/// The text `explain` prints for a query on the fixture; the query must succeed.
+fn explain(args: &str) -> String {
+    let (code, stdout, stderr) = explain_in(explain_fixture(), args);
+    assert_eq!(code, Some(0), "{args}: {stderr}");
+    stdout
+}
+
+/// The lines of one check, from its `direction: verdict` heading to the next blank line.
+fn section<'a>(text: &'a str, heading: &str) -> Vec<&'a str> {
+    let found: Vec<_> = text
+        .split("\n\n")
+        .filter(|s| s.starts_with(heading))
+        .collect();
+    let [section] = found[..] else {
+        panic!("{heading}: {} sections in\n{text}", found.len());
+    };
+    section.lines().collect()
+}
+
+/// The lines of one layer of a check: those under the module's line, up to the next
+/// module's.
+fn layer<'a>(section: &[&'a str], owner: &str) -> Vec<&'a str> {
+    let start = (section.iter())
+        .position(|l| *l == format!("  {owner}"))
+        .unwrap_or_else(|| panic!("no layer {owner} in {section:#?}"));
+    (section[start + 1..].iter())
+        .take_while(|l| l.starts_with("    "))
+        .map(|l| l.trim())
+        .collect()
+}
+
+/// Columns are padded, so compare a rule line by its words.
+fn words(line: &str) -> String {
+    line.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+#[test]
+fn explain_shows_the_rule_that_denies_with_its_place_and_reason() {
+    let text = explain("--from crate::widgets::editor --to crate::stores::Store");
+    assert_eq!(
+        text,
+        "\
+Decision: DENY
+
+Source: crate::widgets::editor
+Target: crate::stores::Store (struct, defined in crate::stores)
+
+outgoing: DENY
+  crate::widgets::editor
+    no rules
+  crate::widgets
+    allow_only(crate::stores, crate::domain)   matched, overridden by deny(crate::stores::Store)   src/widgets/mod.rs:3
+    deny(crate::stores::Store)                 matched, more specific                              src/widgets/mod.rs:4
+    => denied by deny(crate::stores::Store) at src/widgets/mod.rs:4
+       reason: 状態の変更は Request を経由する
+
+incoming: unconstrained
+  crate::stores
+    no rules
+
+outgoing(struct): unconstrained
+  crate::widgets::editor
+    no rules
+  crate::widgets
+    no rules
+
+incoming(struct): unconstrained
+  crate::stores
+    no rules
+"
+    );
+    // A function of the same module is allowed by the allow_only the deny left alone.
+    let text = explain("--from crate::widgets::editor --to crate::stores::load");
+    assert!(text.starts_with("Decision: ALLOW\n"), "{text}");
+    let outgoing = section(&text, "outgoing: ALLOW");
+    assert_eq!(
+        layer(&outgoing, "crate::widgets")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "allow_only(crate::stores, crate::domain) matched, decides src/widgets/mod.rs:3",
+            "=> allowed by allow_only(crate::stores, crate::domain) at src/widgets/mod.rs:3",
+        ]
+    );
+    assert!(
+        text.contains("Target: crate::stores::load (fn, defined in crate::stores)"),
+        "{text}"
+    );
+}
+
+#[test]
+fn explain_stops_at_the_child_layer_that_decides() {
+    // The parent denies crate::legacy; the child's allow decides first.
+    let text = explain("--from crate::app::bridge --to crate::legacy::old");
+    assert!(text.starts_with("Decision: ALLOW\n"), "{text}");
+    let outgoing = section(&text, "outgoing: ALLOW");
+    assert_eq!(
+        layer(&outgoing, "crate::app::bridge")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "allow(crate::legacy) matched, decides src/lib.rs:17",
+            "=> allowed by allow(crate::legacy) at src/lib.rs:17",
+        ]
+    );
+    // The parent's deny is never asked: above the decision only forbid is.
+    assert_eq!(
+        layer(&outgoing, "crate::app"),
+        [
+            "decided below: only forbid is checked here",
+            "no matching forbid"
+        ]
+    );
+    // Without the child, the parent's deny decides.
+    let text = explain("--from crate::app --to crate::legacy::old");
+    assert!(text.starts_with("Decision: DENY\n"), "{text}");
+    assert!(
+        text.contains("=> denied by deny(crate::legacy) at src/lib.rs:13"),
+        "{text}"
+    );
+}
+
+#[test]
+fn explain_shows_the_layer_of_a_forbid_that_beats_an_allow() {
+    // The child allows local paths by default; the forbid of its parent wins.
+    let text = explain("--from crate::app::bridge --to crate::secret::Key");
+    assert!(text.starts_with("Decision: DENY\n"), "{text}");
+    let outgoing = section(&text, "outgoing: DENY");
+    assert_eq!(
+        layer(&outgoing, "crate::app::bridge")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "default(local, allow) no explicit rule decides, default used src/lib.rs:17",
+            "=> allowed by the default of default(local, allow) at src/lib.rs:17, but \
+             forbid(crate::secret) of crate::app denies",
+        ]
+    );
+    assert_eq!(
+        layer(&outgoing, "crate::app")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "decided below: only forbid is checked here",
+            "forbid(crate::secret) matched, forbid cannot be overridden src/lib.rs:13",
+            "=> denied by forbid(crate::secret) at src/lib.rs:13",
+            "reason: keys stay out of the app",
+        ]
+    );
+    // A child's forbid beats the explicit allow... of nobody: the parent's deny is not
+    // even asked, and the forbid is the rule shown.
+    let text = explain("--from crate::app::vault --to crate::legacy::old");
+    let outgoing = section(&text, "outgoing: DENY");
+    assert_eq!(
+        layer(&outgoing, "crate::app::vault")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "forbid(crate::legacy::old) matched, forbid cannot be overridden src/lib.rs:21",
+            "=> denied by forbid(crate::legacy::old) at src/lib.rs:21",
+        ]
+    );
+    // The parent's deny matched as well, and gave way to the forbid below it.
+    assert_eq!(
+        layer(&outgoing, "crate::app")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "deny(crate::legacy) matched, overridden by forbid(crate::legacy::old) of \
+             crate::app::vault src/lib.rs:13",
+            "=> denied by deny(crate::legacy) at src/lib.rs:13, but forbid(crate::legacy::old) \
+             of crate::app::vault denies",
+        ]
+    );
+}
+
+#[test]
+fn explain_says_when_a_default_decides() {
+    let text = explain("--from crate::widgets --to crate::free::f");
+    assert!(text.starts_with("Decision: DENY\n"), "{text}");
+    let outgoing = section(&text, "outgoing: DENY");
+    assert_eq!(
+        layer(&outgoing, "crate::widgets")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "allow_only(crate::stores, crate::domain) no explicit rule decides, default used \
+             src/widgets/mod.rs:3",
+            "=> denied by the default of allow_only(crate::stores, crate::domain) at \
+             src/widgets/mod.rs:3",
+        ]
+    );
+}
+
+#[test]
+fn explain_reports_pairs_without_rules_as_unconstrained() {
+    let text = explain("--from crate::free --to crate::legacy::old");
+    assert_eq!(
+        text,
+        "\
+Decision: UNCONSTRAINED
+
+Source: crate::free
+Target: crate::legacy::old (fn, defined in crate::legacy)
+
+outgoing: unconstrained
+  crate::free
+    no rules
+
+incoming: unconstrained
+  crate::legacy
+    no rules
+
+outgoing(fn): unconstrained
+  crate::free
+    no rules
+
+incoming(fn): unconstrained
+  crate::legacy
+    no rules
+"
+    );
+    // A reference to a module itself has no kind, and one inside a module no checks.
+    let text = explain("--from crate::free --to crate::legacy");
+    assert!(text.contains("Target: crate::legacy (module)"), "{text}");
+    assert!(!text.contains("(fn)"), "{text}");
+    let text = explain("--from crate::stores --to crate::stores::Store");
+    assert_eq!(
+        text,
+        "\
+Decision: UNCONSTRAINED
+
+Source: crate::stores
+Target: crate::stores::Store (struct, defined in crate::stores)
+
+References inside one module are not checked.
+"
+    );
+}
+
+#[test]
+fn explain_checks_an_external_path_by_outgoing_alone() {
+    let text = explain("--from crate::widgets::editor --to ::std::fs::read");
+    assert_eq!(
+        text,
+        "\
+Decision: UNCONSTRAINED
+
+Source: crate::widgets::editor
+Target: ::std::fs::read (external path)
+
+outgoing: unconstrained
+  crate::widgets::editor
+    no rules
+  crate::widgets
+    no matching rule
+  crate
+    no rules
+"
+    );
+    // Nothing more can be assumed about it.
+    let (code, stdout, stderr) = explain_in(
+        explain_fixture(),
+        "--from crate::widgets --to ::std::fs::read --as deep",
+    );
+    assert_eq!((code, stdout.as_str()), (Some(2), ""), "{stderr}");
+    assert!(
+        stderr.contains("nothing can be assumed about the external path ::std::fs::read"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn explain_checks_incoming_deep_only_when_asked_to_assume_it() {
+    let query = "--from crate::widgets --to crate::domain::internal::User";
+    let text = explain(&format!("{query} --as deep"));
+    assert!(text.starts_with("Decision: DENY\n"), "{text}");
+    assert!(
+        text.contains("Assumed: deep (written through crate::domain::internal)"),
+        "{text}"
+    );
+    let deep = section(&text, "incoming(deep): DENY");
+    assert_eq!(
+        layer(&deep, "crate::domain")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "deny(crate::widgets) matched, decides src/lib.rs:7",
+            "=> denied by deny(crate::widgets) at src/lib.rs:7",
+        ]
+    );
+    let text = explain(query);
+    assert!(text.starts_with("Decision: ALLOW\n"), "{text}");
+    assert!(!text.contains("deep"), "{text}");
+    // Written through crate::domain itself, the reference is not deep for it.
+    let text = explain("--from crate::widgets --to crate::domain::User --as deep");
+    assert!(
+        text.contains("Note: no definition found for crate::domain::User"),
+        "{text}"
+    );
+    assert!(!text.contains("incoming(deep)"), "{text}");
+    // A usage is assumed the same way.
+    let text = explain("--from crate::widgets --to crate::stores::Store --as construct,deep");
+    assert!(
+        text.contains("Assumed: construct, deep (written through crate::stores)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("\noutgoing(construct): unconstrained\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains("\nincoming(construct): unconstrained\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn explain_rejects_an_unknown_source_and_guesses_an_unknown_target() {
+    let fixture = explain_fixture();
+    let (code, stdout, stderr) =
+        explain_in(fixture, "--from crate::widgets::edit --to crate::stores");
+    assert_eq!((code, stdout.as_str()), (Some(2), ""), "{stderr}");
+    assert!(
+        stderr.contains(
+            "error: no module crate::widgets::edit in the crate; the modules of crate::widgets \
+             are crate::widgets::editor"
+        ),
+        "{stderr}"
+    );
+    let (code, _, stderr) = explain_in(fixture, "--from crate::other::editor --to crate::stores");
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(
+        stderr.contains(
+            "no module crate::other::editor in the crate; did you mean crate::widgets::editor?"
+        ),
+        "{stderr}"
+    );
+    // A local path that names nothing is judged as a definition of the innermost module
+    // around it, without a kind.
+    let text = explain("--from crate::widgets::editor --to crate::stores::Missing::new");
+    assert!(text.starts_with("Decision: ALLOW\n"), "{text}");
+    assert!(
+        text.contains("Target: crate::stores::Missing::new (defined in crate::stores)"),
+        "{text}"
+    );
+    assert!(
+        text.contains(
+            "Note: no definition found for crate::stores::Missing::new; judged by the path alone"
+        ),
+        "{text}"
+    );
+    assert!(
+        !text.contains("(struct)") && !text.contains("(fn)"),
+        "{text}"
+    );
+    // Paths are read like rule targets: raw identifiers, self and super.
+    let text = explain("--from crate::r#type --to self::make");
+    assert!(
+        text.contains(
+            "Source: crate::type\nTarget: crate::type::make (fn, defined in crate::type)"
+        ),
+        "{text}"
+    );
+    assert!(
+        text.contains("References inside one module are not checked."),
+        "{text}"
+    );
+    let text = explain("--from crate::widgets::editor --to super::super::stores::Store");
+    assert!(text.starts_with("Decision: DENY\n"), "{text}");
+}
+
+#[test]
+fn explain_says_whether_an_expect_is_needed() {
+    // Without the expect the deny of the same layer decides.
+    let text = explain("--from crate::pending --to crate::legacy::old");
+    assert!(text.starts_with("Decision: ALLOW\n"), "{text}");
+    let outgoing = section(&text, "outgoing: ALLOW");
+    assert_eq!(
+        layer(&outgoing, "crate::pending")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "expect(crate::legacy::old) matched, more specific src/lib.rs:31",
+            "deny(crate::legacy) matched, lifted by expect(crate::legacy::old) src/lib.rs:30",
+            "=> allowed by expect(crate::legacy::old) at src/lib.rs:31",
+            "reason: until the migration",
+        ]
+    );
+    assert_eq!(
+        outgoing.last().copied(),
+        Some(
+            "  expect: expect(crate::legacy::old) at src/lib.rs:31 is needed here (fulfilled): \
+             without expect this check is DENY, by deny(crate::legacy) at src/lib.rs:30"
+        )
+    );
+    // An allow covers the path anyway.
+    let text = explain("--from crate::pending --to crate::free::f");
+    let outgoing = section(&text, "outgoing: ALLOW");
+    assert_eq!(
+        outgoing.last().copied(),
+        Some(
+            "  expect: expect(crate::free::f) at src/lib.rs:33 is not needed here (unfulfilled): \
+             without expect this check is ALLOW"
+        )
+    );
+}
+
+#[test]
+fn explain_lists_deny_transitive_apart_from_the_decision() {
+    let text = explain("--from crate::entities --to crate::secret::Key");
+    assert!(text.starts_with("Decision: UNCONSTRAINED\n"), "{text}");
+    assert!(
+        text.ends_with(
+            "
+Apart from the direct decision, rules forbid reaching the target over any path of references:
+  crate::entities
+    deny_transitive(crate::secret)   src/lib.rs:38
+       reason: entities stay pure
+"
+        ),
+        "{text}"
+    );
+    let text = explain("--from crate::entities --to crate::free::f");
+    assert!(!text.contains("Apart from"), "{text}");
+}
+
+#[test]
+fn explain_json_holds_the_explanation_with_its_rules_spelled_out() {
+    let text = explain("--from crate::widgets::editor --to crate::stores::Store --format json");
+    let doc: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(doc["decision"], "DENY");
+    assert_eq!(doc["source"], "crate::widgets::editor");
+    assert_eq!(doc["item"], "crate::stores::Store");
+    assert_eq!(doc["module"], "crate::stores");
+    assert_eq!(doc["kind"], "struct");
+    assert_eq!(doc["guessed"], false);
+    assert_eq!(doc["same_module"], false);
+    assert_eq!(doc["transitive"], serde_json::json!([]));
+    let directions: Vec<_> = (doc["checks"].as_array().unwrap().iter())
+        .map(|c| c["direction"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        directions,
+        [
+            "outgoing",
+            "incoming",
+            "outgoing(struct)",
+            "incoming(struct)"
+        ]
+    );
+    let outgoing = &doc["checks"][0];
+    assert_eq!(outgoing["verdict"]["verdict"], "denied");
+    let rule = &outgoing["verdict"]["rule"];
+    assert_eq!(rule["declaration"], "outgoing deny(crate::stores::Store)");
+    assert_eq!(rule["owner"], "crate::widgets");
+    assert_eq!(rule["reason"], "状態の変更は Request を経由する");
+    assert_eq!(
+        rule["location"],
+        serde_json::json!({"file": "src/widgets/mod.rs", "line": 4, "column": 9})
+    );
+    assert!(rule["id"].is_u64());
+    let layers = outgoing["layers"].as_array().unwrap();
+    assert_eq!(layers[0]["owner"], "crate::widgets::editor");
+    assert_eq!(layers[0]["declared"], false);
+    assert_eq!(layers[1]["owner"], "crate::widgets");
+    assert_eq!(layers[1]["outcome"], outgoing["verdict"]);
+    assert_eq!(layers[1]["skipped"], Value::Null);
+    let rules = layers[1]["rules"].as_array().unwrap();
+    assert_eq!(
+        rules[0]["rule"]["declaration"],
+        "outgoing allow_only(crate::stores, crate::domain)"
+    );
+    assert_eq!(rules[0]["target"], "crate::stores");
+    assert_eq!(rules[0]["effect"]["effect"], "overridden");
+    assert_eq!(rules[0]["effect"]["by"], *rule);
+    assert_eq!(rules[1]["effect"]["effect"], "decided");
+    assert_eq!(rules[1]["target"], "crate::stores::Store");
+    assert_eq!(
+        doc["checks"][1]["verdict"],
+        serde_json::json!({"verdict": "unconstrained"})
+    );
+    // Assumptions and an expect.
+    let text = explain("--from crate::pending --to crate::legacy::old --as deep --format=json");
+    let doc: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(doc["decision"], "ALLOW");
+    assert_eq!(doc["deep"], true);
+    assert_eq!(
+        doc["checks"][0]["expects"][0]["declaration"],
+        "outgoing expect(crate::legacy::old)"
+    );
+    assert_eq!(doc["checks"][0]["without_expects"]["verdict"], "denied");
+}
+
+#[test]
+fn explain_exits_with_2_on_bad_arguments_and_invalid_declarations() {
+    let fixture = explain_fixture();
+    for (args, message) in [
+        ("--from crate::widgets", "error: --to <PATH> is required"),
+        ("--to crate::widgets", "error: --from <MODULE> is required"),
+        (
+            "--from crate::widgets --to crate::stores --as struct",
+            "error: unknown classification struct for --as: expected implement, construct or deep",
+        ),
+        (
+            "--from crate::widgets --to stores::Store",
+            "error: stores::Store: expected a path starting with crate, self, super or ::",
+        ),
+        (
+            "--from widgets --to crate::stores",
+            "error: widgets: expected a path starting with crate",
+        ),
+        (
+            "--from crate::widgets --to crate::stores --format mermaid",
+            "error: unknown format mermaid",
+        ),
+        (
+            "--from crate::widgets --to crate::stores --depth 1",
+            "error: unknown option --depth",
+        ),
+    ] {
+        let (code, stdout, stderr) = explain_in(fixture, args);
+        assert_eq!((code, stdout.as_str()), (Some(2), ""), "{args}: {stderr}");
+        assert!(stderr.contains(message), "{args}: {stderr}");
+    }
+    // A denial is an answer, not a failure.
+    let (code, _, _) = explain_in(fixture, "--from crate::widgets --to crate::stores::Store");
+    assert_eq!(code, Some(0));
+    let (code, stdout, _) = explain_in(fixture, "--help");
+    assert_eq!(code, Some(0));
+    assert!(
+        stdout.starts_with("cargo import-guard explain --from <MODULE> --to <PATH>"),
+        "{stdout}"
+    );
+    assert!(
+        run("--help").contains("cargo import-guard explain --from <MODULE> --to <PATH> [OPTIONS]")
+    );
+    // Conflicting defaults: nothing was decided, so there is nothing to explain.
+    let dir = workspace(
+        "explain-invalid",
+        &[
+            (
+                "Cargo.toml",
+                "[package]\nname = \"broken\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n",
+            ),
+            (
+                "src/lib.rs",
+                "mod a {\n    import_guard::architecture! {\n        outgoing { default(local, allow); default(local, deny); }\n    }\n}\nmod b {}\n",
+            ),
+        ],
+    );
+    let (code, stdout, stderr) = explain_in(&dir, "--from crate::a --to crate::b");
+    assert_eq!((code, stdout.as_str()), (Some(2), ""), "{stderr}");
+    assert!(
+        stderr.contains("import-guard: declarations are invalid; decisions are unavailable"),
+        "{stderr}"
+    );
+    assert!(
+        stderr.contains("error: ") && stderr.contains("conflicting defaults for local paths"),
+        "{stderr}"
+    );
+}
+
+/// Found by the adversarial review of spec 12.
+#[test]
+fn explain_prints_each_matching_rule_once() {
+    // Both targets of the deny match; the one no allow lifts counts.
+    let text = explain("--from crate::grouped --to crate::stores::Store");
+    let outgoing = section(&text, "outgoing: DENY");
+    assert_eq!(
+        layer(&outgoing, "crate::grouped")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "deny(crate::stores, crate::stores::Store) matched, decides src/lib.rs:44",
+            "=> denied by deny(crate::stores, crate::stores::Store) at src/lib.rs:44",
+        ]
+    );
+    // One target matches and is lifted.
+    let text = explain("--from crate::grouped --to crate::stores::load");
+    let outgoing = section(&text, "outgoing: ALLOW");
+    assert_eq!(
+        layer(&outgoing, "crate::grouped")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "allow(crate::stores::load, exact(crate::stores::Future)) matched, more specific \
+             src/lib.rs:45",
+            "deny(crate::stores, crate::stores::Store) matched, lifted by \
+             allow(crate::stores::load, exact(crate::stores::Future)) src/lib.rs:44",
+            "=> allowed by allow(crate::stores::load, exact(crate::stores::Future)) at \
+             src/lib.rs:45",
+        ]
+    );
+    let text = explain("--from crate::grouped --to crate::secret::Key");
+    let outgoing = section(&text, "outgoing: DENY");
+    assert_eq!(
+        layer(&outgoing, "crate::grouped")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "forbid(crate::secret, crate::secret::Key) matched, forbid cannot be overridden \
+             src/lib.rs:48",
+            "=> denied by forbid(crate::secret, crate::secret::Key) at src/lib.rs:48",
+        ]
+    );
+    let json = explain("--from crate::grouped --to crate::secret::Key --format json");
+    let doc: Value = serde_json::from_str(&json).unwrap();
+    let rules = doc["checks"][0]["layers"][0]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{rules:#?}");
+    assert_eq!(rules[0]["target"], "crate::secret");
+}
+
+/// Found by the adversarial review of spec 12.
+#[test]
+fn explain_does_not_call_a_deny_more_specific_for_a_path_without_a_definition() {
+    // No definition is both in direct(crate::legacy) and exact(crate::legacy::Future),
+    // so the allow lifts nothing; neither target is narrower than the other.
+    let text = explain("--from crate::grouped --to crate::legacy::Future");
+    assert!(text.starts_with("Decision: DENY\n"), "{text}");
+    assert!(
+        text.contains("Note: no definition found for crate::legacy::Future"),
+        "{text}"
+    );
+    let outgoing = section(&text, "outgoing: DENY");
+    assert_eq!(
+        layer(&outgoing, "crate::grouped")
+            .iter()
+            .map(|l| words(l))
+            .collect::<Vec<_>>(),
+        [
+            "allow(exact(crate::legacy::Future)) matched, overridden by \
+             deny(direct(crate::legacy)) src/lib.rs:47",
+            "deny(direct(crate::legacy)) matched, not lifted by an allow src/lib.rs:46",
+            "=> denied by deny(direct(crate::legacy)) at src/lib.rs:46",
+        ]
+    );
+    assert!(!text.contains("more specific"), "{text}");
+}
+
+/// Found by the adversarial review of spec 12.
+#[test]
+fn explain_reads_any_identifier_and_rejects_empty_or_malformed_arguments() {
+    let text = explain("--from crate::free --to crate::shapes::नमस्ते");
+    assert!(
+        text.contains("Target: crate::shapes::नमस्ते (fn, defined in crate::shapes)"),
+        "{text}"
+    );
+    let fixture = explain_fixture();
+    for (args, message) in [
+        (
+            "--from crate::free --to crate::stores --as=",
+            "error: --as requires a classification: implement, construct or deep",
+        ),
+        (
+            "--from crate::free --to ::std::super::bad",
+            "error: invalid path ::std::super::bad",
+        ),
+        (
+            "--from crate::free --to ::crate::stores",
+            "error: invalid path ::crate::stores",
+        ),
+        (
+            "--from crate::free --to crate::a-b",
+            "error: invalid path crate::a-b",
+        ),
+    ] {
+        let (code, stdout, stderr) = explain_in(fixture, args);
+        assert_eq!((code, stdout.as_str()), (Some(2), ""), "{args}: {stderr}");
+        assert!(stderr.contains(message), "{args}: {stderr}");
+    }
+}
+
+/// Found by the adversarial review of spec 12.
+#[test]
+fn explain_notes_the_type_a_member_path_also_names() {
+    let text = explain("--from crate::free --to crate::shapes::Shape::new");
+    assert!(
+        text.contains(
+            "Target: crate::shapes::Shape::new (inherent, defined in crate::shapes)\n\
+             Note: a path written as crate::shapes::Shape::new also names crate::shapes::Shape, \
+             which check judges as a reference of its own; see explain --to crate::shapes::Shape\n"
+        ),
+        "{text}"
+    );
+    let json = explain("--from crate::free --to crate::shapes::Shape::new --format json");
+    let doc: Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(doc["qualifier"], "crate::shapes::Shape");
+    // A definition of a module is named through the module, which is no such reference.
+    for to in [
+        "crate::shapes::Shape",
+        "crate::shapes",
+        "crate::shapes::Shape::missing",
+    ] {
+        let text = explain(&format!("--from crate::free --to {to}"));
+        assert!(!text.contains("also names"), "{text}");
+    }
+}

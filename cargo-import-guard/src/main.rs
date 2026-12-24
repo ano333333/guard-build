@@ -1,9 +1,11 @@
 //! `cargo import-guard graph`: render import-guard rules, references and decisions.
 //! `cargo import-guard check`: check them during `cargo check`, as the rustc wrapper.
+//! `cargo import-guard explain`: show how one reference would be judged.
 mod cargo;
 mod cfg;
 mod check;
 mod diagnostic;
+mod explain;
 mod invocation;
 mod json;
 mod model;
@@ -18,9 +20,13 @@ use std::{io::Write, path::PathBuf, process::ExitCode};
 const HELP: &str = "\
 cargo import-guard check [OPTIONS] [--] [CARGO CHECK ARGS...]
 cargo import-guard graph [OPTIONS]
+cargo import-guard explain --from <MODULE> --to <PATH> [OPTIONS]
 
 `check` runs `cargo check` and fails it on import-guard violations; see
 `cargo import-guard check --help`.
+
+`explain` shows how a reference from one module to a path would be judged, layer by
+layer; see `cargo import-guard explain --help`.
 
 Visualize import-guard rules and references. Arrows point from the user to the definer.
 
@@ -189,25 +195,11 @@ fn parse(args: Vec<String>) -> Result<Options, String> {
             "--violations" => options.filters.violations = true,
             "--local-only" => options.filters.local_only = true,
             "--include-unconstrained" => options.filters.include_unconstrained = true,
-            "--manifest-path" => options.target.manifest_path = Some(take()?.into()),
-            "-p" | "--package" => options.target.package = Some(take()?),
-            "--lib" => options.target.lib = true,
-            "--bin" => options.target.bin = Some(take()?),
-            "--features" | "-F" => options.target.features.extend(
-                take()?
-                    .split([',', ' '])
-                    .filter(|s| !s.is_empty())
-                    .map(Into::into),
-            ),
-            "--all-features" => options.target.all_features = true,
-            "--no-default-features" => options.target.no_default_features = true,
-            "--target" => options.target.triple = Some(take()?),
+            other if options.target.option(other, &mut take)? => {}
             other => return Err(format!("unknown option {other}\n\n{HELP}")),
         }
     }
-    if options.target.lib && options.target.bin.is_some() {
-        return Err("--lib and --bin cannot be combined".into());
-    }
+    options.target.validate()?;
     Ok(options)
 }
 
@@ -264,12 +256,17 @@ fn run(options: Options) -> Result<(), String> {
 enum Subcommand {
     Graph(Box<Options>),
     Check(check::Options),
+    Explain(Box<explain::Options>),
 }
 
 fn subcommand(args: Vec<String>) -> Result<Subcommand, String> {
     let skip = usize::from(args.first().map(String::as_str) == Some("import-guard"));
     if args.get(skip).map(String::as_str) == Some("check") {
         return check::parse(args.into_iter().skip(skip + 1)).map(Subcommand::Check);
+    }
+    if args.get(skip).map(String::as_str) == Some("explain") {
+        return explain::parse(args.into_iter().skip(skip + 1))
+            .map(|options| Subcommand::Explain(Box::new(options)));
     }
     parse(args).map(|options| Subcommand::Graph(Box::new(options)))
 }
@@ -281,8 +278,9 @@ fn main() -> ExitCode {
     }
     let options = match subcommand(std::env::args().skip(1).collect()) {
         Ok(Subcommand::Check(options)) => return check::run(options),
+        Ok(Subcommand::Explain(options)) => return explain::run(*options),
         Ok(Subcommand::Graph(options)) => *options,
-        Err(message) if message == check::HELP => {
+        Err(message) if message == check::HELP || message == explain::HELP => {
             print!("{message}");
             return ExitCode::SUCCESS;
         }
@@ -371,6 +369,7 @@ mod tests {
             "graph --kind mod",
             "graph --focus domain",
             "graph --lib --bin x",
+            "graph --from crate::a",
             "lint",
         ] {
             assert!(parse(args(line)).is_err(), "{line}");

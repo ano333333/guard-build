@@ -7,6 +7,7 @@ use syn::{
 };
 
 use crate::diagnostic::{Code, Diagnostic, Level, Location, Note};
+use crate::explain::{Effect, RuleTrace};
 use crate::model::{Action, Direction, Domain, Match, Operation, Scope, Side, Target};
 use crate::path::{is_external, parent, within};
 use crate::prelude::Prelude;
@@ -122,8 +123,13 @@ impl Rule {
     // None leaves the decision to another rule, a default or a parent module. Some means
     // a target matched the path.
     pub fn decide(&self, module: Option<&str>, item: &str) -> Option<bool> {
-        let hit = self.targets.iter().any(|t| hits(t, module, item));
+        let hit = self.matching(module, item).is_some();
         hit.then_some(!self.operation.denies())
+    }
+
+    /// The first target that matches the path, if any.
+    pub fn matching(&self, module: Option<&str>, item: &str) -> Option<&Target> {
+        self.targets.iter().find(|t| hits(t, module, item))
     }
 }
 #[derive(Clone)]
@@ -719,7 +725,7 @@ impl Rule {
 }
 
 // Resolve `self` and `super` of a local target path from `owner`.
-fn absolute(path: &mut String, owner: &str) -> Result<(), String> {
+pub(crate) fn absolute(path: &mut String, owner: &str) -> Result<(), String> {
     let mut parts = path.split("::").peekable();
     if !matches!(parts.peek(), Some(&"self" | &"super")) {
         return Ok(());
@@ -1015,9 +1021,17 @@ struct Denial {
     target: Target,
     rule: usize,
     location: Location,
-    /// The narrower targets of the layer's allow, allow_only and expect rules, each with
-    /// whether an expect names it.
-    exceptions: Vec<(Target, bool)>,
+    /// The narrower targets of the layer's allow, allow_only and expect rules.
+    exceptions: Vec<Exception>,
+}
+
+/// A target of an allow, allow_only or expect that is narrower than a deny of its layer
+/// and so lifts it for the paths it matches.
+struct Exception {
+    target: Target,
+    /// Whether an expect names it.
+    expect: bool,
+    rule: usize,
 }
 
 /// Whether a check counts the `expect(...)` rules. Without them it tells what the
@@ -1190,9 +1204,11 @@ impl Layer {
             for rule in &layer.positive {
                 for allow in &rule.targets {
                     match compare(allow, &deny.target, universe) {
-                        Relation::Narrower => deny
-                            .exceptions
-                            .push((allow.clone(), rule.operation == Operation::Expect)),
+                        Relation::Narrower => deny.exceptions.push(Exception {
+                            target: allow.clone(),
+                            expect: rule.operation == Operation::Expect,
+                            rule: rule.id,
+                        }),
                         Relation::Ambiguous {
                             equivalent,
                             witness,
@@ -1285,12 +1301,34 @@ impl Layer {
 
     /// The first forbid of this layer the path matches. Every matching one is reported
     /// as matched.
-    pub fn forbid(&self, module: Option<&str>, item: &str) -> Decision<Option<Hit>> {
+    ///
+    /// With `trace`, each matching forbid is also written there once, with the first of
+    /// its targets that matches, in the order visited: the first with
+    /// [`Effect::Forbids`], the others with [`Effect::MatchedOnly`].
+    pub fn forbid(
+        &self,
+        module: Option<&str>,
+        item: &str,
+        mut trace: Option<&mut Vec<RuleTrace>>,
+    ) -> Decision<Option<Hit>> {
         let mut found = None;
         let mut matched = vec![];
         for (target, rule, _) in &self.forbidden {
             if hits(target, module, item) {
                 matched.push(*rule);
+                // `trace` holds this layer's forbids only: `forbid` is asked first.
+                if let Some(trace) = trace.as_deref_mut()
+                    && trace.iter().all(|seen| seen.rule != *rule)
+                {
+                    trace.push(RuleTrace {
+                        rule: *rule,
+                        target: Some(target.clone()),
+                        effect: match found {
+                            None => Effect::Forbids,
+                            Some(_) => Effect::MatchedOnly,
+                        },
+                    });
+                }
                 found.get_or_insert(Hit::of(*rule));
             }
         }
@@ -1304,20 +1342,36 @@ impl Layer {
     /// as matched, including a deny lifted by a narrower allow. A default never is.
     /// With [`Expects::Removed`] the layer decides as if it had no expect: none
     /// allows, lifts a deny or is reported as matched.
+    ///
+    /// With `trace`, what each matching rule did is also written there: the allows,
+    /// allow_onlys and expects in declaration order, then the denies, then the default
+    /// when it decides. A rule is written once: a deny with several matching targets
+    /// with the first that no allow lifts, else with the first lifted one. The verdict
+    /// is made from the same values either way.
     pub fn decide(
         &self,
         module: Option<&str>,
         item: &str,
         expects: Expects,
+        trace: Option<&mut Vec<RuleTrace>>,
     ) -> Decision<Option<Result<Hit, Hit>>> {
         let kept = |expect: bool| !expect || expects == Expects::Kept;
+        let tracing = trace.is_some();
         let mut allowed = None;
         let mut matched = vec![];
+        // The matching allows and denies with the target that matched: (rule, target,
+        // the rule that lifted a deny). Filled only when tracing.
+        let (mut allows, mut denies) = (vec![], vec![]);
         // Visit every rule so each matching one is reported, not only the deciding one.
         for rule in &self.positive {
-            if kept(rule.operation == Operation::Expect) && rule.decide(module, item).is_some() {
+            if kept(rule.operation == Operation::Expect)
+                && let Some(target) = rule.matching(module, item)
+            {
                 matched.push(rule.id);
                 allowed.get_or_insert(Hit::of(rule.id));
+                if tracing {
+                    allows.push((rule.id, target));
+                }
             }
         }
         let mut denied = None;
@@ -1325,9 +1379,12 @@ impl Layer {
             if hits(&deny.target, module, item) {
                 matched.push(deny.rule);
                 let lifted = (deny.exceptions.iter())
-                    .any(|(t, expect)| kept(*expect) && hits(t, module, item));
-                if !lifted {
+                    .find(|e| kept(e.expect) && hits(&e.target, module, item));
+                if lifted.is_none() {
                     denied.get_or_insert(Hit::of(deny.rule));
+                }
+                if tracing {
+                    denies.push((deny.rule, &deny.target, lifted.map(|e| e.rule)));
                 }
             }
         }
@@ -1344,10 +1401,54 @@ impl Layer {
                 Action::Deny => Err(hit),
             })
         };
-        Decision {
-            verdict: denied.map(Err).or(allowed.map(Ok)).or_else(fallback),
-            matched,
+        let explicit = denied.map(Err).or(allowed.map(Ok));
+        let verdict = explicit.or_else(fallback);
+        if let Some(trace) = trace {
+            // A deny that is not lifted beats every allow: the layer compiled only
+            // because each allow that overlaps it is broader. Of several rules that
+            // could decide, the first does.
+            for (index, (rule, target)) in allows.into_iter().enumerate() {
+                trace.push(RuleTrace {
+                    rule,
+                    target: Some(target.clone()),
+                    effect: match denied {
+                        Some(deny) => Effect::Overridden { by: deny.rule },
+                        None if index == 0 => Effect::Decided,
+                        None => Effect::MatchedOnly,
+                    },
+                });
+            }
+            // One entry per deny: of its matching targets, one that is not lifted counts.
+            let mut merged: Vec<(usize, &Target, Option<usize>)> = vec![];
+            for found in denies {
+                match merged.iter_mut().find(|seen| seen.0 == found.0) {
+                    Some(seen) if seen.2.is_some() && found.2.is_none() => *seen = found,
+                    Some(_) => {}
+                    None => merged.push(found),
+                }
+            }
+            // The deny that decides is the first with a target no allow lifts.
+            let mut first = true;
+            for (rule, target, lifted) in merged {
+                trace.push(RuleTrace {
+                    rule,
+                    target: Some(target.clone()),
+                    effect: match lifted {
+                        Some(by) => Effect::Lifted { by },
+                        None if std::mem::take(&mut first) => Effect::Decided,
+                        None => Effect::MatchedOnly,
+                    },
+                });
+            }
+            if let (None, Some(Ok(hit) | Err(hit))) = (explicit, verdict) {
+                trace.push(RuleTrace {
+                    rule: hit.rule,
+                    target: None,
+                    effect: Effect::DefaultUsed,
+                });
+            }
         }
+        Decision { verdict, matched }
     }
 }
 #[cfg(test)]

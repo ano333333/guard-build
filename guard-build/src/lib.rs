@@ -3,6 +3,7 @@ mod declare;
 mod diagnostic;
 mod embedded;
 mod evaluate;
+mod explain;
 mod external;
 mod extract;
 mod report;
@@ -19,6 +20,7 @@ mod policy;
 mod prelude;
 mod specificity;
 pub use effective::{EffectivePair, Facet, OTHER_CRATES, Status};
+pub use explain::{CheckTrace, Effect, Explanation, LayerTrace, Outcome, Query, RuleTrace, Skip};
 pub use model::{Action, Direction, Domain, Kind, Match, Operation, Scope, Side, Target, Usage};
 use policy::Policy;
 use std::{

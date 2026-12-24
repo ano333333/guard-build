@@ -17,7 +17,7 @@
 //! that names the target module would get.
 use super::{
     Analysis, Direction, Domain, Kind, Match, Side, Usage, Verdict,
-    evaluate::{deep, ranges, verdict, verdict_where},
+    evaluate::{convert, deep, ranges, verdict, verdict_where},
     path,
     policy::{self, Expects},
 };
@@ -294,11 +294,6 @@ impl Analysis {
         external: bool,
         classes: &[(String, Option<Kind>, Option<Usage>)],
     ) -> EffectivePair {
-        let convert = |result: Option<Result<policy::Hit, policy::Hit>>| match result {
-            None => Verdict::Unconstrained,
-            Some(Ok(hit)) => Verdict::Allowed(hit.rule),
-            Some(Err(hit)) => Verdict::Denied(hit.rule),
-        };
         let layers = &self.layers;
         let module = (!external).then_some(target);
         let incoming = if external {
@@ -398,22 +393,12 @@ impl Analysis {
                 usages.push((Side::Incoming, usage, Facet::new(&[incoming])));
             }
         }
-        let mut transitive = BTreeSet::new();
-        if !external {
-            for (owner, blocks) in &self.policies {
-                if !path::within(source, owner) {
-                    continue;
-                }
-                for rule in blocks.iter().flat_map(|p| &p.transitive) {
-                    if std::iter::once(target)
-                        .chain(classes.iter().map(|(i, _, _)| i.as_str()))
-                        .any(|item| rule.decide(Some(target), item) == Some(false))
-                    {
-                        transitive.insert(rule.id);
-                    }
-                }
-            }
-        }
+        let transitive = if external {
+            vec![]
+        } else {
+            let items = std::iter::once(target).chain(classes.iter().map(|(i, _, _)| i.as_str()));
+            self.transitive(source, target, items)
+        };
         // The reference names `target` alone: deep for every proper ancestor of it.
         let named = [target.to_owned()];
         let deep = (!external
@@ -431,6 +416,7 @@ impl Analysis {
                 source,
                 Expects::Kept,
                 &|at| deep(&named, at),
+                None,
             );
             Facet::new(&[convert(found.verdict)])
         });
@@ -444,7 +430,7 @@ impl Analysis {
             kinds,
             outgoing_kinds,
             usages,
-            transitive: transitive.into_iter().collect(),
+            transitive,
             items: Facet::new(&by_range),
             deep,
             count: classes.len(),

@@ -20,6 +20,43 @@ pub struct Selection {
     pub triple: Option<String>,
 }
 
+impl Selection {
+    /// Take one of the Cargo target options every subcommand shares: `--manifest-path`,
+    /// `-p`, `--lib`, `--bin`, `--features`, `--all-features`, `--no-default-features`
+    /// and `--target`. `take` gives the value of the option. False for any other flag.
+    pub fn option(
+        &mut self,
+        flag: &str,
+        take: &mut dyn FnMut() -> Result<String, String>,
+    ) -> Result<bool, String> {
+        match flag {
+            "--manifest-path" => self.manifest_path = Some(take()?.into()),
+            "-p" | "--package" => self.package = Some(take()?),
+            "--lib" => self.lib = true,
+            "--bin" => self.bin = Some(take()?),
+            "--features" | "-F" => self.features.extend(
+                take()?
+                    .split([',', ' '])
+                    .filter(|s| !s.is_empty())
+                    .map(Into::into),
+            ),
+            "--all-features" => self.all_features = true,
+            "--no-default-features" => self.no_default_features = true,
+            "--target" => self.triple = Some(take()?),
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
+    /// Reject options that cannot be combined.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.lib && self.bin.is_some() {
+            return Err("--lib and --bin cannot be combined".into());
+        }
+        Ok(())
+    }
+}
+
 pub struct CrateTarget {
     pub package: String,
     pub name: String,

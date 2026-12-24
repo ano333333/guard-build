@@ -23,9 +23,11 @@
 //! violations on top, except for acyclic(), whose `matched` stays false. Effective
 //! pairs, lints and the forbid overlap check never count.
 use super::{
-    Check, Code, Diagnostic, Direction, Layers, Level, Note, Operation, PathViolation, Policies,
-    Reference, RuleInfo, Scope, Side, Verdict, diagnostic, extract::Edge, graph, path, policy,
-    specificity,
+    Check, Code, Diagnostic, Direction, Kind, Layers, Level, Note, Operation, PathViolation,
+    Policies, Reference, RuleInfo, Scope, Side, Usage, Verdict, diagnostic,
+    explain::{Effect, LayerTrace, Skip},
+    extract::Edge,
+    graph, path, policy, specificity,
 };
 use policy::{Decision, Expects, Hit};
 use specificity::Universe;
@@ -137,106 +139,30 @@ pub(crate) fn evaluate(
         .map(|e| (e, false))
         .chain(qualifiers.iter().map(|e| (e, true)))
     {
-        let Edge {
-            source,
-            target,
-            item,
-            loc,
-            kind,
-            usage,
-            named,
-            member,
-        } = edge;
-        // The layers of incoming(deep) that take this reference: those it is deep for.
-        // A qualifier leaves a layer to the reference of its member when the member
-        // is defined in that layer's subtree, which the layer checks with the same
-        // path; it stands in where the member is defined outside, or nowhere.
-        let takes = |at: &str| {
-            deep(named, at)
-                && !(qualifier && member.as_deref().is_some_and(|m| path::within(m, at)))
-        };
         let mut reference = unchecked(edge, qualifier);
-        // In this order: outgoing and incoming, which leave qualifiers alone, then
-        // outgoing(kind) and incoming(kind), then outgoing(usage) and incoming(usage),
-        // then the incoming(item = ...) of each range that names the item, then
-        // incoming(deep) where a layer of it applies.
-        // The outgoing side walks up from the using module and matches the item; the
-        // incoming side walks up from the defining module and matches the using module.
-        let mut checks = vec![];
-        let mut check = |dir: Direction| {
-            let judge =
-                |expects| match (dir.side, target) {
-                    (Side::Incoming, Some(target)) if dir.scope == Scope::Deep => Some(
-                        verdict_where(&layers, target, &dir, Some(source), source, expects, &takes),
-                    ),
-                    (Side::Outgoing, _) => Some(verdict(
-                        &layers,
-                        source,
-                        &dir,
-                        target.as_deref(),
-                        item,
-                        expects,
-                    )),
-                    (Side::Incoming, Some(target)) => Some(verdict(
-                        &layers,
-                        target,
-                        &dir,
-                        Some(source),
-                        source,
-                        expects,
-                    )),
-                    (Side::Incoming, None) => None,
-                };
-            let Some(decision) = judge(Expects::Kept) else {
-                return;
-            };
-            // An expect is needed for this check when it matched, the check passed and
-            // the same check without any expect is denied. Every expect is removed, not
-            // one at a time: of two that cover the reference, each alone would look
-            // unneeded.
-            let mut expects: Vec<usize> = (decision.matched.iter().copied())
-                .filter(|&id| rules[id].operation == Operation::Expect)
-                .collect();
-            expects.sort_unstable();
-            expects.dedup();
-            if !expects.is_empty()
-                && matches!(decision.verdict, Some(Ok(_)))
-                && matches!(
-                    judge(Expects::Removed).map(|d| d.verdict),
-                    Some(Some(Err(_)))
-                )
-            {
+        let probe = Probe {
+            source: &edge.source,
+            target: edge.target.as_deref(),
+            item: &edge.item,
+            kind: edge.kind,
+            usages: edge.usage.as_slice(),
+            named: &edge.named,
+            member: edge.member.as_deref(),
+            qualifier,
+        };
+        for judged in judge(&layers, rules, &probe, false) {
+            let Judged {
+                direction,
+                decision,
+                expects,
+                without_expects,
+                trace: _,
+            } = judged;
+            if matches!(without_expects, Some(Some(Err(_)))) {
                 for id in expects {
                     excused[id] += 1;
                 }
             }
-            checks.push((dir, decision));
-        };
-        if !qualifier {
-            check(Direction::OUTGOING);
-            check(Direction::INCOMING);
-        }
-        // Only local definitions have a kind, and a usage is on local, unqualified edges
-        // only.
-        if target.is_some() {
-            if let Some(kind) = kind {
-                check(Direction::kind(Side::Outgoing, *kind));
-                check(Direction::kind(Side::Incoming, *kind));
-            }
-            if let Some(usage) = usage {
-                check(Direction::usage(Side::Outgoing, *usage));
-                check(Direction::usage(Side::Incoming, *usage));
-            }
-        }
-        if let Some(target) = target {
-            ranges(&layers, target, item, source)
-                .into_iter()
-                .for_each(&mut check);
-            if deep_checked(&layers, target, source, &takes) {
-                check(Direction::DEEP);
-            }
-        }
-        for (dir, decision) in checks {
             for &id in &decision.matched {
                 matched[id] = true;
             }
@@ -247,12 +173,12 @@ pub(crate) fn evaluate(
                 let reason = rules[explained_by].reason.as_deref();
                 errors.push(Diagnostic {
                     level: Level::Error,
-                    code: match dir.side {
+                    code: match direction.side {
                         Side::Outgoing => Code::Outgoing,
                         Side::Incoming => Code::Incoming,
                     },
-                    message: format!("{source} -> {item} violates {declaration}"),
-                    location: Some(loc.clone()),
+                    message: format!("{} -> {} violates {declaration}", edge.source, edge.item),
+                    location: Some(edge.loc.clone()),
                     rule: Some(rule),
                     notes: std::iter::once(Note::rule(declaration, &info.location))
                         .chain(reason.map(Note::reason))
@@ -260,12 +186,8 @@ pub(crate) fn evaluate(
                 });
             }
             reference.checks.push(Check {
-                direction: dir,
-                verdict: match result {
-                    None => Verdict::Unconstrained,
-                    Some(Ok(hit)) => Verdict::Allowed(hit.rule),
-                    Some(Err(hit)) => Verdict::Denied(hit.rule),
-                },
+                direction,
+                verdict: convert(result),
             });
         }
         references.push(reference);
@@ -280,6 +202,166 @@ pub(crate) fn evaluate(
         excused,
         layers,
     }
+}
+
+/// One reference as the checks see it, whether extracted from the source or assumed by
+/// [`crate::Analysis::explain`].
+pub(crate) struct Probe<'a> {
+    pub source: &'a str,
+    /// The local module that defines `item`, or None for an external path.
+    pub target: Option<&'a str>,
+    pub item: &'a str,
+    pub kind: Option<Kind>,
+    /// At most one for an extracted reference.
+    pub usages: &'a [Usage],
+    /// See [`Reference::named`].
+    pub named: &'a [String],
+    /// See [`Edge::member`].
+    pub member: Option<&'a str>,
+    pub qualifier: bool,
+}
+
+/// One check of a reference: a direction that applies to it and what it decided.
+pub(crate) struct Judged {
+    pub direction: Direction,
+    pub decision: Decision<Option<Result<Hit, Hit>>>,
+    /// The expects that matched, sorted and each once, when there is one and the check
+    /// passed. Empty otherwise.
+    pub expects: Vec<usize>,
+    /// The verdict of the same check with every expect removed, when `expects` is not
+    /// empty. An expect is needed for this check when that verdict denies. Every expect
+    /// is removed, not one at a time: of two that cover the reference, each alone would
+    /// look unneeded.
+    pub without_expects: Option<Option<Result<Hit, Hit>>>,
+    /// The layers the check walked, when asked for. Empty otherwise.
+    pub trace: Vec<LayerTrace>,
+}
+
+pub(crate) fn convert(result: Option<Result<Hit, Hit>>) -> Verdict {
+    match result {
+        None => Verdict::Unconstrained,
+        Some(Ok(hit)) => Verdict::Allowed(hit.rule),
+        Some(Err(hit)) => Verdict::Denied(hit.rule),
+    }
+}
+
+/// Every check of one reference, in the order of [`Reference::checks`]: outgoing and
+/// incoming, which leave qualifiers alone, then outgoing(kind) and incoming(kind), then
+/// outgoing(usage) and incoming(usage), then the incoming(item = ...) of each range that
+/// names the item, then incoming(deep) where a layer of it applies.
+///
+/// The outgoing side walks up from the using module and matches the item; the incoming
+/// side walks up from the defining module and matches the using module.
+///
+/// `check` and `explain` both decide here. With `traced`, each check also keeps the
+/// layers it walked, written by the functions that decide.
+pub(crate) fn judge(
+    layers: &Layers,
+    rules: &[RuleInfo],
+    probe: &Probe,
+    traced: bool,
+) -> Vec<Judged> {
+    let &Probe {
+        source,
+        target,
+        item,
+        kind,
+        usages,
+        named,
+        member,
+        qualifier,
+    } = probe;
+    // The layers of incoming(deep) that take this reference: those it is deep for.
+    // A qualifier leaves a layer to the reference of its member when the member
+    // is defined in that layer's subtree, which the layer checks with the same
+    // path; it stands in where the member is defined outside, or nowhere.
+    let takes =
+        |at: &str| deep(named, at) && !(qualifier && member.is_some_and(|m| path::within(m, at)));
+    let mut checks = vec![];
+    let mut check = |dir: Direction| {
+        let judge = |expects, trace: Option<&mut Vec<LayerTrace>>| match (dir.side, target) {
+            (Side::Incoming, Some(target)) if dir.scope == Scope::Deep => Some(verdict_where(
+                layers,
+                target,
+                &dir,
+                Some(source),
+                source,
+                expects,
+                &takes,
+                trace,
+            )),
+            (Side::Outgoing, _) => Some(verdict_where(
+                layers,
+                source,
+                &dir,
+                target,
+                item,
+                expects,
+                &|_| true,
+                trace,
+            )),
+            (Side::Incoming, Some(target)) => Some(verdict_where(
+                layers,
+                target,
+                &dir,
+                Some(source),
+                source,
+                expects,
+                &|_| true,
+                trace,
+            )),
+            (Side::Incoming, None) => None,
+        };
+        let mut trace = vec![];
+        let Some(decision) = judge(Expects::Kept, traced.then_some(&mut trace)) else {
+            return;
+        };
+        // An expect is needed for this check when it matched, the check passed and
+        // the same check without any expect is denied.
+        let mut expects: Vec<usize> = (decision.matched.iter().copied())
+            .filter(|&id| rules[id].operation == Operation::Expect)
+            .collect();
+        expects.sort_unstable();
+        expects.dedup();
+        if !matches!(decision.verdict, Some(Ok(_))) {
+            expects.clear();
+        }
+        let without_expects = (!expects.is_empty())
+            .then(|| judge(Expects::Removed, None).map(|d| d.verdict))
+            .flatten();
+        checks.push(Judged {
+            direction: dir,
+            decision,
+            expects,
+            without_expects,
+            trace,
+        });
+    };
+    if !qualifier {
+        check(Direction::OUTGOING);
+        check(Direction::INCOMING);
+    }
+    // Only local definitions have a kind, and a usage is on local, unqualified edges
+    // only.
+    if target.is_some() {
+        if let Some(kind) = kind {
+            check(Direction::kind(Side::Outgoing, kind));
+            check(Direction::kind(Side::Incoming, kind));
+        }
+        for &usage in usages {
+            check(Direction::usage(Side::Outgoing, usage));
+            check(Direction::usage(Side::Incoming, usage));
+        }
+    }
+    if let Some(target) = target {
+        ranges(layers, target, item, source)
+            .into_iter()
+            .for_each(&mut check);
+        if deep_checked(layers, target, source, &takes) {
+            check(Direction::DEEP);
+        }
+    }
+    checks
 }
 
 // Compile once per module and direction, including scopes with no actual references.
@@ -367,12 +449,21 @@ pub(crate) fn verdict(
     item: &str,
     expects: Expects,
 ) -> Decision<Option<Result<Hit, Hit>>> {
-    verdict_where(layers, owner, dir, module, item, expects, &|_| true)
+    verdict_where(layers, owner, dir, module, item, expects, &|_| true, None)
 }
 
 // Like `verdict`, over the layers of the modules `applies` accepts only; the others are
 // passed over as if they declared nothing. `incoming(deep)` takes the layers the
 // reference is deep for.
+//
+// With `trace`, the walk is also written there, one entry per module from the owner
+// upward. The verdict is made the same way with or without it:
+// - a module without rules in this direction is listed up to the layer that decides;
+// - a layer above the one that decides is listed as `above`, with the forbids that match;
+// - a layer `applies` passes over, and every layer from the first one whose subtree
+//   holds the reference upward, is listed as skipped. Modules without rules in this
+//   direction are left out there.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn verdict_where(
     layers: &Layers,
     owner: &str,
@@ -381,27 +472,77 @@ pub(crate) fn verdict_where(
     item: &str,
     expects: Expects,
     applies: &dyn Fn(&str) -> bool,
+    mut trace: Option<&mut Vec<LayerTrace>>,
 ) -> Decision<Option<Result<Hit, Hit>>> {
     let (mut forbidden, mut decided) = (None, None);
     let mut matched = vec![];
     for at in path::ancestors(owner) {
         if module.is_some_and(|module| path::within(module, at)) {
+            if let Some(trace) = trace.as_deref_mut() {
+                let skipped = path::ancestors(at)
+                    .filter(|up| layer(layers, up, dir).is_some())
+                    .map(|up| LayerTrace::skipped(up, Skip::Subtree));
+                trace.extend(skipped);
+            }
             break;
         }
         if !applies(at) {
+            if let Some(trace) = trace.as_deref_mut()
+                && layer(layers, at, dir).is_some()
+            {
+                trace.push(LayerTrace::skipped(at, Skip::NotDeep));
+            }
             continue;
         }
+        let above = decided.is_some();
+        let mut walked = trace.is_some().then(|| LayerTrace {
+            owner: at.to_owned(),
+            declared: false,
+            above,
+            skipped: None,
+            rules: vec![],
+            outcome: None,
+            explained_by: None,
+        });
         if let Some(layer) = layer(layers, at, dir) {
             // Keep matching forbids above the nearest one, so each is reported as matched.
-            let forbid = layer.forbid(module, item);
+            let forbid = layer.forbid(module, item, walked.as_mut().map(|w| &mut w.rules));
             matched.extend(forbid.matched);
-            if let Some(hit) = forbid.verdict {
-                forbidden.get_or_insert(hit);
+            if let (Some(_), Some(walked)) = (forbidden, &mut walked) {
+                // Only the nearest forbid decides.
+                for rule in &mut walked.rules {
+                    rule.effect = Effect::MatchedOnly;
+                }
             }
+            let mut outcome = None;
             if decided.is_none() {
-                let decision = layer.decide(module, item, expects);
+                let rules = walked.as_mut().map(|w| &mut w.rules);
+                let decision = layer.decide(module, item, expects, rules);
                 matched.extend(decision.matched);
                 decided = decision.verdict;
+                outcome = decided;
+            }
+            if let Some(hit) = forbid.verdict {
+                forbidden.get_or_insert(hit);
+                outcome = Some(Err(hit));
+            }
+            if let Some(walked) = &mut walked {
+                walked.declared = true;
+                walked.outcome = outcome.map(|found| convert(Some(found)));
+                walked.explained_by = outcome.map(|(Ok(hit) | Err(hit))| hit.explained_by);
+            }
+        }
+        if let (Some(trace), Some(walked)) = (trace.as_deref_mut(), walked)
+            && (!above || walked.declared)
+        {
+            trace.push(walked);
+        }
+    }
+    // No allow, deny or default stands against a forbid.
+    if let (Some(trace), Some(forbid)) = (trace, forbidden) {
+        for rule in trace.iter_mut().flat_map(|layer| &mut layer.rules) {
+            if rule.effect == Effect::Decided {
+                rule.effect = Effect::Overridden { by: forbid.rule };
             }
         }
     }
