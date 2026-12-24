@@ -83,6 +83,8 @@ pub fn active(root: &SyntaxNode, cfg: &CfgOptions) -> Vec<SyntaxNode> {
             || ast::ExternCrate::can_cast(node.kind())
             || ast::UseTree::can_cast(node.kind())
             || ast::MacroCall::can_cast(node.kind())
+            || ast::Impl::can_cast(node.kind())
+            || ast::Macro::can_cast(node.kind())
         {
             nodes.push(node)
         }

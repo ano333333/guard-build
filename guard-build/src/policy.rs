@@ -28,7 +28,7 @@ fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
         let Some(kind) = Kind::parse(&ident.to_string()) else {
             return Err(syn::Error::new(
                 ident.span(),
-                "expected trait, impl, fn, struct or enum",
+                format!("expected {}", Kind::expected()),
             ));
         };
         let dir = Direction::Classified(kind);
@@ -1163,6 +1163,28 @@ mod tests {
         ] {
             assert!(parse(declaration).is_err(), "{declaration}");
         }
+    }
+
+    #[test]
+    fn accept_every_kind_and_reject_impl() {
+        use crate::model::{Direction, Kind};
+        let all = Kind::ALL.map(Kind::keyword).join(", ");
+        assert_eq!(
+            all,
+            "trait, inherent, fn, struct, enum, union, type, const, static, macro"
+        );
+        let declaration = parse(&format!("incoming({all}) {{ deny(crate::ui); }}")).unwrap();
+        assert_eq!(
+            declaration.0[0].policy.rules[0].directions,
+            Kind::ALL.map(Direction::Classified)
+        );
+        // The old name of `inherent`, reported at the keyword.
+        let (location, message) = parse("incoming(impl) {}").err().unwrap();
+        assert_eq!(
+            message,
+            "expected trait, inherent, fn, struct, enum, union, type, const, static or macro"
+        );
+        assert_eq!((location.line, location.column), (3, 29));
     }
 
     #[test]

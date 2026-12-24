@@ -4,18 +4,18 @@ description: inspect(tests/kinds/lib.rs) with the default cfg
 ---
 errors: 15
   tests/kinds/lib.rs:25: crate::ui -> crate::domain::Repository violates incoming(trait) deny(crate::ui) at tests/kinds/lib.rs:6
-  tests/kinds/lib.rs:27: crate::ui -> crate::domain::User::new violates incoming(impl) allow_only(crate::service) at tests/kinds/lib.rs:3
-  tests/kinds/lib.rs:28: crate::ui -> crate::domain::User::save violates incoming(impl) allow_only(crate::service) at tests/kinds/lib.rs:3
-  tests/kinds/lib.rs:29: crate::ui -> crate::domain::User::LIMIT violates incoming(impl) allow_only(crate::service) at tests/kinds/lib.rs:3
+  tests/kinds/lib.rs:27: crate::ui -> crate::domain::User::new violates incoming(inherent) allow_only(crate::service) at tests/kinds/lib.rs:3
+  tests/kinds/lib.rs:28: crate::ui -> crate::domain::User::save violates incoming(inherent) allow_only(crate::service) at tests/kinds/lib.rs:3
+  tests/kinds/lib.rs:29: crate::ui -> crate::domain::User::LIMIT violates incoming(inherent) allow_only(crate::service) at tests/kinds/lib.rs:3
   tests/kinds/lib.rs:30: crate::ui -> crate::domain::load violates incoming(fn) deny(crate::ui) at tests/kinds/lib.rs:4
   tests/kinds/lib.rs:31: crate::ui -> crate::domain::Repository::get violates incoming(trait) deny(crate::ui) at tests/kinds/lib.rs:6
   tests/kinds/lib.rs:33: crate::ui -> crate::domain::Repository violates incoming(trait) deny(crate::ui) at tests/kinds/lib.rs:6
   tests/kinds/lib.rs:36: crate::adapter -> crate::domain::User violates incoming(struct, enum) deny(crate::adapter) at tests/kinds/lib.rs:5
   tests/kinds/lib.rs:37: crate::adapter -> crate::domain::User violates incoming(struct, enum) deny(crate::adapter) at tests/kinds/lib.rs:5
-  tests/kinds/lib.rs:37: crate::adapter -> crate::domain::User::new violates incoming(impl) allow_only(crate::service) at tests/kinds/lib.rs:3
+  tests/kinds/lib.rs:37: crate::adapter -> crate::domain::User::new violates incoming(inherent) allow_only(crate::service) at tests/kinds/lib.rs:3
   tests/kinds/lib.rs:38: crate::adapter -> crate::domain::Status::Ready violates incoming(struct, enum) deny(crate::adapter) at tests/kinds/lib.rs:5
   tests/kinds/lib.rs:48: crate::blocked -> crate::gated::run violates incoming deny(crate::blocked) at tests/kinds/lib.rs:43
   tests/kinds/lib.rs:55: crate -> crate::contracts::ports::Save violates incoming(trait) allow_only(crate::adapter) at tests/kinds/lib.rs:51
-  tests/kinds/lib.rs:63: crate::caller -> crate::embedded::default_id violates incoming(fn, impl) allow_only(crate::adapter) at tests/kinds/lib.rs:57
-  tests/kinds/lib.rs:64: crate::caller -> crate::embedded::Id::new violates incoming(fn, impl) allow_only(crate::adapter) at tests/kinds/lib.rs:57
+  tests/kinds/lib.rs:63: crate::caller -> crate::embedded::default_id violates incoming(fn, inherent) allow_only(crate::adapter) at tests/kinds/lib.rs:57
+  tests/kinds/lib.rs:64: crate::caller -> crate::embedded::Id::new violates incoming(fn, inherent) allow_only(crate::adapter) at tests/kinds/lib.rs:57
 warnings: 0

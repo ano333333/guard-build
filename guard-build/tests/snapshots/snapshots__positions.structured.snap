@@ -239,15 +239,15 @@ effective(trait): 90 pairs, 8 not of the form `unconstrained items=1 out=unconst
   crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained trait=unconstrained
   crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained trait=unconstrained
 
-effective(impl): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
-  crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::features::two -> crate::store: denied items=1 out=denied [#3] in=unconstrained impl=unconstrained
-  crate::graph -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#5]
-  crate::graph::a -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#5]
-  crate::graph::b -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#5]
-  crate::store -> crate::ui: denied items=1 out=unconstrained in=denied [#6] impl=unconstrained
-  crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained impl=unconstrained
+effective(inherent): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+  crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::features::two -> crate::store: denied items=1 out=denied [#3] in=unconstrained inherent=unconstrained
+  crate::graph -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#5]
+  crate::graph::a -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#5]
+  crate::graph::b -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#5]
+  crate::store -> crate::ui: denied items=1 out=unconstrained in=denied [#6] inherent=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained inherent=unconstrained
 
 effective(fn): 90 pairs, 14 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -284,3 +284,53 @@ effective(enum): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstr
   crate::store -> crate::ui: denied items=1 out=unconstrained in=denied [#6] enum=unconstrained
   crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained enum=unconstrained
   crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained enum=unconstrained
+
+effective(union): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+  crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::features::two -> crate::store: denied items=1 out=denied [#3] in=unconstrained union=unconstrained
+  crate::graph -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#5]
+  crate::graph::a -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#5]
+  crate::graph::b -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#5]
+  crate::store -> crate::ui: denied items=1 out=unconstrained in=denied [#6] union=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained union=unconstrained
+
+effective(type): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+  crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::features::two -> crate::store: denied items=1 out=denied [#3] in=unconstrained type=unconstrained
+  crate::graph -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#5]
+  crate::graph::a -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#5]
+  crate::graph::b -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#5]
+  crate::store -> crate::ui: denied items=1 out=unconstrained in=denied [#6] type=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained type=unconstrained
+
+effective(const): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+  crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::features::two -> crate::store: denied items=1 out=denied [#3] in=unconstrained const=unconstrained
+  crate::graph -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#5]
+  crate::graph::a -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#5]
+  crate::graph::b -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#5]
+  crate::store -> crate::ui: denied items=1 out=unconstrained in=denied [#6] const=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained const=unconstrained
+
+effective(static): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+  crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::features::two -> crate::store: denied items=1 out=denied [#3] in=unconstrained static=unconstrained
+  crate::graph -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#5]
+  crate::graph::a -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#5]
+  crate::graph::b -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#5]
+  crate::store -> crate::ui: denied items=1 out=unconstrained in=denied [#6] static=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained static=unconstrained
+
+effective(macro): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+  crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::features::two -> crate::store: denied items=1 out=denied [#3] in=unconstrained macro=unconstrained
+  crate::graph -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#5]
+  crate::graph::a -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#5]
+  crate::graph::b -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#5]
+  crate::store -> crate::ui: denied items=1 out=unconstrained in=denied [#6] macro=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained macro=unconstrained

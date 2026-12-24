@@ -136,7 +136,7 @@ effective(all kinds): 165
   crate -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::ui::panel: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::app -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::app -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::app -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
@@ -151,7 +151,7 @@ effective(all kinds): 165
   crate::app -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
   crate::app -> crate::ui::panel: unconstrained items=1 out=unconstrained in=unconstrained
   crate::app -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::app -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::app -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::clients -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::clients -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::clients -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
@@ -166,7 +166,7 @@ effective(all kinds): 165
   crate::clients -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients -> crate::ui::panel: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::clients -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::clients -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::clients::secret -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::clients::secret -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::clients::secret -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
@@ -181,7 +181,7 @@ effective(all kinds): 165
   crate::clients::secret -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients::secret -> crate::ui::panel: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients::secret -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::clients::secret -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::clients::secret -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::domain -> ::* (external): denied items=2 out=denied [#6] in=unconstrained
   crate::domain -> ::std (external): allowed items=2 out=allowed [#6] in=unconstrained
   crate::domain -> ::std::fmt (external): allowed items=2 out=allowed [#6] in=unconstrained
@@ -196,7 +196,7 @@ effective(all kinds): 165
   crate::domain -> crate::ui: denied items=1 out=denied [#6] in=unconstrained
   crate::domain -> crate::ui::panel: denied items=1 out=denied [#6] in=unconstrained
   crate::domain -> crate::ui::panel::widget: denied items=1 out=denied [#6] in=unconstrained
-  crate::domain -> crate::vos: mixed items=3 out=mixed [#6, #8] in=unconstrained impl=unconstrained struct=unconstrained
+  crate::domain -> crate::vos: mixed items=3 out=mixed [#6, #8] in=unconstrained inherent=unconstrained struct=unconstrained
   crate::mixed -> ::* (external): denied items=2 out=denied [#10] in=unconstrained
   crate::mixed -> ::std (external): allowed items=2 out=allowed [#10] in=unconstrained
   crate::mixed -> ::std::fmt (external): allowed items=2 out=allowed [#10] in=unconstrained
@@ -211,7 +211,7 @@ effective(all kinds): 165
   crate::mixed -> crate::ui: denied items=1 out=denied [#11] in=unconstrained
   crate::mixed -> crate::ui::panel: denied items=1 out=denied [#11] in=unconstrained
   crate::mixed -> crate::ui::panel::widget: denied items=1 out=denied [#11] in=unconstrained
-  crate::mixed -> crate::vos: mixed items=3 out=mixed [#11, #12] in=unconstrained impl=unconstrained struct=unconstrained
+  crate::mixed -> crate::vos: mixed items=3 out=mixed [#11, #12] in=unconstrained inherent=unconstrained struct=unconstrained
   crate::sealed -> ::* (external): denied items=2 out=denied [#13] in=unconstrained
   crate::sealed -> ::std (external): denied items=2 out=denied [#13] in=unconstrained
   crate::sealed -> ::std::fmt (external): denied items=2 out=denied [#13] in=unconstrained
@@ -226,7 +226,7 @@ effective(all kinds): 165
   crate::sealed -> crate::ui: denied items=1 out=denied [#13] in=unconstrained
   crate::sealed -> crate::ui::panel: denied items=1 out=denied [#13] in=unconstrained
   crate::sealed -> crate::ui::panel::widget: denied items=1 out=denied [#13] in=unconstrained
-  crate::sealed -> crate::vos: allowed items=3 out=allowed [#14] in=unconstrained impl=unconstrained struct=unconstrained
+  crate::sealed -> crate::vos: allowed items=3 out=allowed [#14] in=unconstrained inherent=unconstrained struct=unconstrained
   crate::ui -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
@@ -241,7 +241,7 @@ effective(all kinds): 165
   crate::ui -> crate::sealed: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::ui::panel: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::ui -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::ui::panel -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui::panel -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui::panel -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
@@ -256,7 +256,7 @@ effective(all kinds): 165
   crate::ui::panel -> crate::sealed: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::panel -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::panel -> crate::ui::panel::widget: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui::panel -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::ui::panel -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::ui::panel::widget -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui::panel::widget -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::ui::panel::widget -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
@@ -271,7 +271,7 @@ effective(all kinds): 165
   crate::ui::panel::widget -> crate::sealed: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::panel::widget -> crate::ui: denied items=1 out=denied [#17] in=unconstrained
   crate::ui::panel::widget -> crate::ui::panel: denied items=1 out=denied [#17] in=unconstrained
-  crate::ui::panel::widget -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::ui::panel::widget -> crate::vos: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::vos -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::vos -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::vos -> ::std::fmt (external): unconstrained items=2 out=unconstrained in=unconstrained
@@ -341,58 +341,58 @@ effective(trait): 110 pairs, 51 not of the form `unconstrained items=1 out=uncon
   crate::vos -> crate::domain: denied items=1 out=unconstrained in=denied [#3] trait=unconstrained
   crate::vos -> crate::ui::panel::widget: denied items=1 out=denied [#18] in=unconstrained trait=unconstrained
 
-effective(impl): 110 pairs, 51 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
-  crate -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#2]
-  crate -> crate::domain: denied items=1 out=unconstrained in=denied [#3] impl=unconstrained
-  crate::app -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#2]
-  crate::app -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] impl=unconstrained
-  crate::clients -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#2]
-  crate::clients -> crate::domain: denied items=1 out=unconstrained in=denied [#3] impl=unconstrained
-  crate::clients::secret -> crate::domain: denied items=1 out=unconstrained in=denied [#3] impl=unconstrained
-  crate::domain -> crate: denied items=1 out=denied [#6] in=unconstrained impl=unconstrained
-  crate::domain -> crate::app: denied items=1 out=denied [#6] in=unconstrained impl=unconstrained
-  crate::domain -> crate::clients: allowed items=1 out=allowed [#5] in=unconstrained impl=unconstrained transitive=[#9]
-  crate::domain -> crate::clients::secret: allowed items=1 out=allowed [#5] in=unconstrained impl=unconstrained transitive=[#2, #9]
-  crate::domain -> crate::mixed: denied items=1 out=denied [#6] in=unconstrained impl=unconstrained
-  crate::domain -> crate::sealed: denied items=1 out=denied [#6] in=unconstrained impl=unconstrained
-  crate::domain -> crate::ui: denied items=1 out=denied [#6] in=unconstrained impl=unconstrained
-  crate::domain -> crate::ui::panel: denied items=1 out=denied [#6] in=unconstrained impl=unconstrained
-  crate::domain -> crate::ui::panel::widget: denied items=1 out=denied [#6] in=unconstrained impl=unconstrained
-  crate::domain -> crate::vos: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::app: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::clients: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::clients::secret: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained transitive=[#2]
-  crate::mixed -> crate::domain: denied items=1 out=denied [#11] in=denied [#3] impl=unconstrained
-  crate::mixed -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::ui: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::ui::panel: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::ui::panel::widget: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::vos: denied items=1 out=denied [#12] in=unconstrained impl=unconstrained
-  crate::sealed -> crate: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::app: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::clients: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::clients::secret: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained transitive=[#2]
-  crate::sealed -> crate::domain: denied items=1 out=denied [#13] in=denied [#3] impl=unconstrained
-  crate::sealed -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::ui: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::ui::panel: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::ui::panel::widget: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::vos: allowed items=1 out=allowed [#14] in=unconstrained impl=unconstrained
-  crate::ui -> crate::clients: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::ui -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained transitive=[#2]
-  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] impl=unconstrained
-  crate::ui::panel -> crate::clients: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::ui::panel -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained transitive=[#2]
-  crate::ui::panel -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] impl=unconstrained
-  crate::ui::panel::widget -> crate::clients: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::ui::panel::widget -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained transitive=[#2]
-  crate::ui::panel::widget -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] impl=unconstrained
-  crate::ui::panel::widget -> crate::ui: denied items=1 out=denied [#17] in=unconstrained impl=unconstrained
-  crate::ui::panel::widget -> crate::ui::panel: denied items=1 out=denied [#17] in=unconstrained impl=unconstrained
-  crate::vos -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#2]
-  crate::vos -> crate::domain: denied items=1 out=unconstrained in=denied [#3] impl=unconstrained
-  crate::vos -> crate::ui::panel::widget: denied items=1 out=denied [#18] in=unconstrained impl=unconstrained
+effective(inherent): 110 pairs, 51 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+  crate -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#2]
+  crate -> crate::domain: denied items=1 out=unconstrained in=denied [#3] inherent=unconstrained
+  crate::app -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#2]
+  crate::app -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] inherent=unconstrained
+  crate::clients -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#2]
+  crate::clients -> crate::domain: denied items=1 out=unconstrained in=denied [#3] inherent=unconstrained
+  crate::clients::secret -> crate::domain: denied items=1 out=unconstrained in=denied [#3] inherent=unconstrained
+  crate::domain -> crate: denied items=1 out=denied [#6] in=unconstrained inherent=unconstrained
+  crate::domain -> crate::app: denied items=1 out=denied [#6] in=unconstrained inherent=unconstrained
+  crate::domain -> crate::clients: allowed items=1 out=allowed [#5] in=unconstrained inherent=unconstrained transitive=[#9]
+  crate::domain -> crate::clients::secret: allowed items=1 out=allowed [#5] in=unconstrained inherent=unconstrained transitive=[#2, #9]
+  crate::domain -> crate::mixed: denied items=1 out=denied [#6] in=unconstrained inherent=unconstrained
+  crate::domain -> crate::sealed: denied items=1 out=denied [#6] in=unconstrained inherent=unconstrained
+  crate::domain -> crate::ui: denied items=1 out=denied [#6] in=unconstrained inherent=unconstrained
+  crate::domain -> crate::ui::panel: denied items=1 out=denied [#6] in=unconstrained inherent=unconstrained
+  crate::domain -> crate::ui::panel::widget: denied items=1 out=denied [#6] in=unconstrained inherent=unconstrained
+  crate::domain -> crate::vos: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::app: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::clients: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::clients::secret: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained transitive=[#2]
+  crate::mixed -> crate::domain: denied items=1 out=denied [#11] in=denied [#3] inherent=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::ui: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::ui::panel: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::ui::panel::widget: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::vos: denied items=1 out=denied [#12] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::app: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::clients: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::clients::secret: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained transitive=[#2]
+  crate::sealed -> crate::domain: denied items=1 out=denied [#13] in=denied [#3] inherent=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::ui: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::ui::panel: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::ui::panel::widget: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::vos: allowed items=1 out=allowed [#14] in=unconstrained inherent=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::ui -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained transitive=[#2]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] inherent=unconstrained
+  crate::ui::panel -> crate::clients: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::ui::panel -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained transitive=[#2]
+  crate::ui::panel -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] inherent=unconstrained
+  crate::ui::panel::widget -> crate::clients: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::ui::panel::widget -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained transitive=[#2]
+  crate::ui::panel::widget -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] inherent=unconstrained
+  crate::ui::panel::widget -> crate::ui: denied items=1 out=denied [#17] in=unconstrained inherent=unconstrained
+  crate::ui::panel::widget -> crate::ui::panel: denied items=1 out=denied [#17] in=unconstrained inherent=unconstrained
+  crate::vos -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#2]
+  crate::vos -> crate::domain: denied items=1 out=unconstrained in=denied [#3] inherent=unconstrained
+  crate::vos -> crate::ui::panel::widget: denied items=1 out=denied [#18] in=unconstrained inherent=unconstrained
 
 effective(fn): 110 pairs, 51 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained transitive=[#2]
@@ -553,3 +553,268 @@ effective(enum): 110 pairs, 51 not of the form `unconstrained items=1 out=uncons
   crate::vos -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained transitive=[#2]
   crate::vos -> crate::domain: denied items=1 out=unconstrained in=denied [#3] enum=unconstrained
   crate::vos -> crate::ui::panel::widget: denied items=1 out=denied [#18] in=unconstrained enum=unconstrained
+
+effective(union): 110 pairs, 51 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+  crate -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#2]
+  crate -> crate::domain: denied items=1 out=unconstrained in=denied [#3] union=unconstrained
+  crate::app -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#2]
+  crate::app -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] union=unconstrained
+  crate::clients -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#2]
+  crate::clients -> crate::domain: denied items=1 out=unconstrained in=denied [#3] union=unconstrained
+  crate::clients::secret -> crate::domain: denied items=1 out=unconstrained in=denied [#3] union=unconstrained
+  crate::domain -> crate: denied items=1 out=denied [#6] in=unconstrained union=unconstrained
+  crate::domain -> crate::app: denied items=1 out=denied [#6] in=unconstrained union=unconstrained
+  crate::domain -> crate::clients: allowed items=1 out=allowed [#5] in=unconstrained union=unconstrained transitive=[#9]
+  crate::domain -> crate::clients::secret: allowed items=1 out=allowed [#5] in=unconstrained union=unconstrained transitive=[#2, #9]
+  crate::domain -> crate::mixed: denied items=1 out=denied [#6] in=unconstrained union=unconstrained
+  crate::domain -> crate::sealed: denied items=1 out=denied [#6] in=unconstrained union=unconstrained
+  crate::domain -> crate::ui: denied items=1 out=denied [#6] in=unconstrained union=unconstrained
+  crate::domain -> crate::ui::panel: denied items=1 out=denied [#6] in=unconstrained union=unconstrained
+  crate::domain -> crate::ui::panel::widget: denied items=1 out=denied [#6] in=unconstrained union=unconstrained
+  crate::domain -> crate::vos: allowed items=1 out=allowed [#6] in=unconstrained union=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::mixed -> crate::app: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::mixed -> crate::clients: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::mixed -> crate::clients::secret: denied items=1 out=denied [#11] in=unconstrained union=unconstrained transitive=[#2]
+  crate::mixed -> crate::domain: denied items=1 out=denied [#11] in=denied [#3] union=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::mixed -> crate::ui: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::mixed -> crate::ui::panel: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::mixed -> crate::ui::panel::widget: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::mixed -> crate::vos: allowed items=1 out=allowed [#11] in=unconstrained union=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::sealed -> crate::app: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::sealed -> crate::clients: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::sealed -> crate::clients::secret: denied items=1 out=denied [#13] in=unconstrained union=unconstrained transitive=[#2]
+  crate::sealed -> crate::domain: denied items=1 out=denied [#13] in=denied [#3] union=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::sealed -> crate::ui: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::sealed -> crate::ui::panel: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::sealed -> crate::ui::panel::widget: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::sealed -> crate::vos: allowed items=1 out=allowed [#14] in=unconstrained union=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::ui -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained union=unconstrained transitive=[#2]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] union=unconstrained
+  crate::ui::panel -> crate::clients: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::ui::panel -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained union=unconstrained transitive=[#2]
+  crate::ui::panel -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] union=unconstrained
+  crate::ui::panel::widget -> crate::clients: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::ui::panel::widget -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained union=unconstrained transitive=[#2]
+  crate::ui::panel::widget -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] union=unconstrained
+  crate::ui::panel::widget -> crate::ui: denied items=1 out=denied [#17] in=unconstrained union=unconstrained
+  crate::ui::panel::widget -> crate::ui::panel: denied items=1 out=denied [#17] in=unconstrained union=unconstrained
+  crate::vos -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#2]
+  crate::vos -> crate::domain: denied items=1 out=unconstrained in=denied [#3] union=unconstrained
+  crate::vos -> crate::ui::panel::widget: denied items=1 out=denied [#18] in=unconstrained union=unconstrained
+
+effective(type): 110 pairs, 51 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+  crate -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#2]
+  crate -> crate::domain: denied items=1 out=unconstrained in=denied [#3] type=unconstrained
+  crate::app -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#2]
+  crate::app -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] type=unconstrained
+  crate::clients -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#2]
+  crate::clients -> crate::domain: denied items=1 out=unconstrained in=denied [#3] type=unconstrained
+  crate::clients::secret -> crate::domain: denied items=1 out=unconstrained in=denied [#3] type=unconstrained
+  crate::domain -> crate: denied items=1 out=denied [#6] in=unconstrained type=unconstrained
+  crate::domain -> crate::app: denied items=1 out=denied [#6] in=unconstrained type=unconstrained
+  crate::domain -> crate::clients: allowed items=1 out=allowed [#5] in=unconstrained type=unconstrained transitive=[#9]
+  crate::domain -> crate::clients::secret: allowed items=1 out=allowed [#5] in=unconstrained type=unconstrained transitive=[#2, #9]
+  crate::domain -> crate::mixed: denied items=1 out=denied [#6] in=unconstrained type=unconstrained
+  crate::domain -> crate::sealed: denied items=1 out=denied [#6] in=unconstrained type=unconstrained
+  crate::domain -> crate::ui: denied items=1 out=denied [#6] in=unconstrained type=unconstrained
+  crate::domain -> crate::ui::panel: denied items=1 out=denied [#6] in=unconstrained type=unconstrained
+  crate::domain -> crate::ui::panel::widget: denied items=1 out=denied [#6] in=unconstrained type=unconstrained
+  crate::domain -> crate::vos: allowed items=1 out=allowed [#6] in=unconstrained type=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::mixed -> crate::app: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::mixed -> crate::clients: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::mixed -> crate::clients::secret: denied items=1 out=denied [#11] in=unconstrained type=unconstrained transitive=[#2]
+  crate::mixed -> crate::domain: denied items=1 out=denied [#11] in=denied [#3] type=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::mixed -> crate::ui: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::mixed -> crate::ui::panel: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::mixed -> crate::ui::panel::widget: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::mixed -> crate::vos: allowed items=1 out=allowed [#11] in=unconstrained type=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::sealed -> crate::app: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::sealed -> crate::clients: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::sealed -> crate::clients::secret: denied items=1 out=denied [#13] in=unconstrained type=unconstrained transitive=[#2]
+  crate::sealed -> crate::domain: denied items=1 out=denied [#13] in=denied [#3] type=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::sealed -> crate::ui: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::sealed -> crate::ui::panel: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::sealed -> crate::ui::panel::widget: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::sealed -> crate::vos: allowed items=1 out=allowed [#14] in=unconstrained type=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::ui -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained type=unconstrained transitive=[#2]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] type=unconstrained
+  crate::ui::panel -> crate::clients: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::ui::panel -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained type=unconstrained transitive=[#2]
+  crate::ui::panel -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] type=unconstrained
+  crate::ui::panel::widget -> crate::clients: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::ui::panel::widget -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained type=unconstrained transitive=[#2]
+  crate::ui::panel::widget -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] type=unconstrained
+  crate::ui::panel::widget -> crate::ui: denied items=1 out=denied [#17] in=unconstrained type=unconstrained
+  crate::ui::panel::widget -> crate::ui::panel: denied items=1 out=denied [#17] in=unconstrained type=unconstrained
+  crate::vos -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#2]
+  crate::vos -> crate::domain: denied items=1 out=unconstrained in=denied [#3] type=unconstrained
+  crate::vos -> crate::ui::panel::widget: denied items=1 out=denied [#18] in=unconstrained type=unconstrained
+
+effective(const): 110 pairs, 51 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+  crate -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#2]
+  crate -> crate::domain: denied items=1 out=unconstrained in=denied [#3] const=unconstrained
+  crate::app -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#2]
+  crate::app -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] const=unconstrained
+  crate::clients -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#2]
+  crate::clients -> crate::domain: denied items=1 out=unconstrained in=denied [#3] const=unconstrained
+  crate::clients::secret -> crate::domain: denied items=1 out=unconstrained in=denied [#3] const=unconstrained
+  crate::domain -> crate: denied items=1 out=denied [#6] in=unconstrained const=unconstrained
+  crate::domain -> crate::app: denied items=1 out=denied [#6] in=unconstrained const=unconstrained
+  crate::domain -> crate::clients: allowed items=1 out=allowed [#5] in=unconstrained const=unconstrained transitive=[#9]
+  crate::domain -> crate::clients::secret: allowed items=1 out=allowed [#5] in=unconstrained const=unconstrained transitive=[#2, #9]
+  crate::domain -> crate::mixed: denied items=1 out=denied [#6] in=unconstrained const=unconstrained
+  crate::domain -> crate::sealed: denied items=1 out=denied [#6] in=unconstrained const=unconstrained
+  crate::domain -> crate::ui: denied items=1 out=denied [#6] in=unconstrained const=unconstrained
+  crate::domain -> crate::ui::panel: denied items=1 out=denied [#6] in=unconstrained const=unconstrained
+  crate::domain -> crate::ui::panel::widget: denied items=1 out=denied [#6] in=unconstrained const=unconstrained
+  crate::domain -> crate::vos: allowed items=1 out=allowed [#6] in=unconstrained const=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::mixed -> crate::app: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::mixed -> crate::clients: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::mixed -> crate::clients::secret: denied items=1 out=denied [#11] in=unconstrained const=unconstrained transitive=[#2]
+  crate::mixed -> crate::domain: denied items=1 out=denied [#11] in=denied [#3] const=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::mixed -> crate::ui: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::mixed -> crate::ui::panel: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::mixed -> crate::ui::panel::widget: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::mixed -> crate::vos: allowed items=1 out=allowed [#11] in=unconstrained const=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::sealed -> crate::app: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::sealed -> crate::clients: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::sealed -> crate::clients::secret: denied items=1 out=denied [#13] in=unconstrained const=unconstrained transitive=[#2]
+  crate::sealed -> crate::domain: denied items=1 out=denied [#13] in=denied [#3] const=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::sealed -> crate::ui: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::sealed -> crate::ui::panel: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::sealed -> crate::ui::panel::widget: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::sealed -> crate::vos: allowed items=1 out=allowed [#14] in=unconstrained const=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::ui -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained const=unconstrained transitive=[#2]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] const=unconstrained
+  crate::ui::panel -> crate::clients: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::ui::panel -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained const=unconstrained transitive=[#2]
+  crate::ui::panel -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] const=unconstrained
+  crate::ui::panel::widget -> crate::clients: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::ui::panel::widget -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained const=unconstrained transitive=[#2]
+  crate::ui::panel::widget -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] const=unconstrained
+  crate::ui::panel::widget -> crate::ui: denied items=1 out=denied [#17] in=unconstrained const=unconstrained
+  crate::ui::panel::widget -> crate::ui::panel: denied items=1 out=denied [#17] in=unconstrained const=unconstrained
+  crate::vos -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#2]
+  crate::vos -> crate::domain: denied items=1 out=unconstrained in=denied [#3] const=unconstrained
+  crate::vos -> crate::ui::panel::widget: denied items=1 out=denied [#18] in=unconstrained const=unconstrained
+
+effective(static): 110 pairs, 51 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+  crate -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#2]
+  crate -> crate::domain: denied items=1 out=unconstrained in=denied [#3] static=unconstrained
+  crate::app -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#2]
+  crate::app -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] static=unconstrained
+  crate::clients -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#2]
+  crate::clients -> crate::domain: denied items=1 out=unconstrained in=denied [#3] static=unconstrained
+  crate::clients::secret -> crate::domain: denied items=1 out=unconstrained in=denied [#3] static=unconstrained
+  crate::domain -> crate: denied items=1 out=denied [#6] in=unconstrained static=unconstrained
+  crate::domain -> crate::app: denied items=1 out=denied [#6] in=unconstrained static=unconstrained
+  crate::domain -> crate::clients: allowed items=1 out=allowed [#5] in=unconstrained static=unconstrained transitive=[#9]
+  crate::domain -> crate::clients::secret: allowed items=1 out=allowed [#5] in=unconstrained static=unconstrained transitive=[#2, #9]
+  crate::domain -> crate::mixed: denied items=1 out=denied [#6] in=unconstrained static=unconstrained
+  crate::domain -> crate::sealed: denied items=1 out=denied [#6] in=unconstrained static=unconstrained
+  crate::domain -> crate::ui: denied items=1 out=denied [#6] in=unconstrained static=unconstrained
+  crate::domain -> crate::ui::panel: denied items=1 out=denied [#6] in=unconstrained static=unconstrained
+  crate::domain -> crate::ui::panel::widget: denied items=1 out=denied [#6] in=unconstrained static=unconstrained
+  crate::domain -> crate::vos: allowed items=1 out=allowed [#6] in=unconstrained static=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::mixed -> crate::app: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::mixed -> crate::clients: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::mixed -> crate::clients::secret: denied items=1 out=denied [#11] in=unconstrained static=unconstrained transitive=[#2]
+  crate::mixed -> crate::domain: denied items=1 out=denied [#11] in=denied [#3] static=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::mixed -> crate::ui: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::mixed -> crate::ui::panel: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::mixed -> crate::ui::panel::widget: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::mixed -> crate::vos: allowed items=1 out=allowed [#11] in=unconstrained static=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::sealed -> crate::app: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::sealed -> crate::clients: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::sealed -> crate::clients::secret: denied items=1 out=denied [#13] in=unconstrained static=unconstrained transitive=[#2]
+  crate::sealed -> crate::domain: denied items=1 out=denied [#13] in=denied [#3] static=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::sealed -> crate::ui: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::sealed -> crate::ui::panel: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::sealed -> crate::ui::panel::widget: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::sealed -> crate::vos: allowed items=1 out=allowed [#14] in=unconstrained static=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::ui -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained static=unconstrained transitive=[#2]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] static=unconstrained
+  crate::ui::panel -> crate::clients: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::ui::panel -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained static=unconstrained transitive=[#2]
+  crate::ui::panel -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] static=unconstrained
+  crate::ui::panel::widget -> crate::clients: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::ui::panel::widget -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained static=unconstrained transitive=[#2]
+  crate::ui::panel::widget -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] static=unconstrained
+  crate::ui::panel::widget -> crate::ui: denied items=1 out=denied [#17] in=unconstrained static=unconstrained
+  crate::ui::panel::widget -> crate::ui::panel: denied items=1 out=denied [#17] in=unconstrained static=unconstrained
+  crate::vos -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#2]
+  crate::vos -> crate::domain: denied items=1 out=unconstrained in=denied [#3] static=unconstrained
+  crate::vos -> crate::ui::panel::widget: denied items=1 out=denied [#18] in=unconstrained static=unconstrained
+
+effective(macro): 110 pairs, 51 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+  crate -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#2]
+  crate -> crate::domain: denied items=1 out=unconstrained in=denied [#3] macro=unconstrained
+  crate::app -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#2]
+  crate::app -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] macro=unconstrained
+  crate::clients -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#2]
+  crate::clients -> crate::domain: denied items=1 out=unconstrained in=denied [#3] macro=unconstrained
+  crate::clients::secret -> crate::domain: denied items=1 out=unconstrained in=denied [#3] macro=unconstrained
+  crate::domain -> crate: denied items=1 out=denied [#6] in=unconstrained macro=unconstrained
+  crate::domain -> crate::app: denied items=1 out=denied [#6] in=unconstrained macro=unconstrained
+  crate::domain -> crate::clients: allowed items=1 out=allowed [#5] in=unconstrained macro=unconstrained transitive=[#9]
+  crate::domain -> crate::clients::secret: allowed items=1 out=allowed [#5] in=unconstrained macro=unconstrained transitive=[#2, #9]
+  crate::domain -> crate::mixed: denied items=1 out=denied [#6] in=unconstrained macro=unconstrained
+  crate::domain -> crate::sealed: denied items=1 out=denied [#6] in=unconstrained macro=unconstrained
+  crate::domain -> crate::ui: denied items=1 out=denied [#6] in=unconstrained macro=unconstrained
+  crate::domain -> crate::ui::panel: denied items=1 out=denied [#6] in=unconstrained macro=unconstrained
+  crate::domain -> crate::ui::panel::widget: denied items=1 out=denied [#6] in=unconstrained macro=unconstrained
+  crate::domain -> crate::vos: allowed items=1 out=allowed [#6] in=unconstrained macro=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::app: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::clients: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::clients::secret: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained transitive=[#2]
+  crate::mixed -> crate::domain: denied items=1 out=denied [#11] in=denied [#3] macro=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::ui: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::ui::panel: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::ui::panel::widget: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::vos: allowed items=1 out=allowed [#11] in=unconstrained macro=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::app: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::clients: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::clients::secret: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained transitive=[#2]
+  crate::sealed -> crate::domain: denied items=1 out=denied [#13] in=denied [#3] macro=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::ui: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::ui::panel: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::ui::panel::widget: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::vos: allowed items=1 out=allowed [#14] in=unconstrained macro=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::ui -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained transitive=[#2]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] macro=unconstrained
+  crate::ui::panel -> crate::clients: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::ui::panel -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained transitive=[#2]
+  crate::ui::panel -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] macro=unconstrained
+  crate::ui::panel::widget -> crate::clients: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::ui::panel::widget -> crate::clients::secret: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained transitive=[#2]
+  crate::ui::panel::widget -> crate::domain: allowed items=1 out=unconstrained in=allowed [#3] macro=unconstrained
+  crate::ui::panel::widget -> crate::ui: denied items=1 out=denied [#17] in=unconstrained macro=unconstrained
+  crate::ui::panel::widget -> crate::ui::panel: denied items=1 out=denied [#17] in=unconstrained macro=unconstrained
+  crate::vos -> crate::clients::secret: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#2]
+  crate::vos -> crate::domain: denied items=1 out=unconstrained in=denied [#3] macro=unconstrained
+  crate::vos -> crate::ui::panel::widget: denied items=1 out=denied [#18] in=unconstrained macro=unconstrained

@@ -62,16 +62,16 @@ references: 12
     incoming(struct): unconstrained
   tests/glob/lib.rs:25 crate::ui::page::focus_state -> crate::ui::page::widget::A target=crate::ui::page::widget kind=struct qualifier
     incoming(struct): unconstrained
-  tests/glob/lib.rs:25 crate::ui::page::focus_state -> crate::ui::page::widget::A::new target=crate::ui::page::widget kind=impl VIOLATES
+  tests/glob/lib.rs:25 crate::ui::page::focus_state -> crate::ui::page::widget::A::new target=crate::ui::page::widget kind=inherent VIOLATES
     outgoing: denied #3
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/glob/lib.rs:26 crate::ui::page::focus_state -> crate::ui::page::widget::A target=crate::ui::page::widget kind=struct qualifier
     incoming(struct): unconstrained
-  tests/glob/lib.rs:26 crate::ui::page::focus_state -> crate::ui::page::widget::A::ok target=crate::ui::page::widget kind=impl
+  tests/glob/lib.rs:26 crate::ui::page::focus_state -> crate::ui::page::widget::A::ok target=crate::ui::page::widget kind=inherent
     outgoing: unconstrained
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/glob/lib.rs:29 crate::ui::other -> ::std::dbg target=<external> kind=-
     outgoing: unconstrained
   tests/glob/lib.rs:29 crate::ui::other -> ::std::println target=<external> kind=-
@@ -95,7 +95,7 @@ effective(all kinds): 70
   crate -> crate::ui::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::ui::page: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::ui::page::focus_state: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui -> ::std::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -105,7 +105,7 @@ effective(all kinds): 70
   crate::ui -> crate::ui::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui -> crate::ui::page: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::ui::page::focus_state: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::ui -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::ui -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::other -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::other -> ::std::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -115,7 +115,7 @@ effective(all kinds): 70
   crate::ui::other -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::other -> crate::ui::page: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::other -> crate::ui::page::focus_state: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui::other -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::ui::other -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::ui::other -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::page -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::page -> ::std::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -125,7 +125,7 @@ effective(all kinds): 70
   crate::ui::page -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::page -> crate::ui::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::page -> crate::ui::page::focus_state: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui::page -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::ui::page -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::ui::page -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::page::focus_state -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::page::focus_state -> ::std::dbg (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -135,7 +135,7 @@ effective(all kinds): 70
   crate::ui::page::focus_state -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::page::focus_state -> crate::ui::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::page::focus_state -> crate::ui::page: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui::page::focus_state -> crate::ui::page::widget: mixed items=5 out=mixed [#3] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::ui::page::focus_state -> crate::ui::page::widget: mixed items=5 out=mixed [#3] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::ui::page::focus_state -> crate::ui::widget: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::page::widget -> ::image (external): denied items=3 out=denied [#2] in=unconstrained
   crate::ui::page::widget -> ::std::dbg (external): denied items=3 out=denied [#4] in=unconstrained
@@ -156,7 +156,7 @@ effective(all kinds): 70
   crate::ui::widget -> crate::ui::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::ui::widget -> crate::ui::page: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::widget -> crate::ui::page::focus_state: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui::widget -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::ui::widget -> crate::ui::page::widget: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
 
 effective(trait): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
   crate::ui -> crate: denied items=1 out=denied [#1] in=unconstrained trait=unconstrained
@@ -166,19 +166,19 @@ effective(trait): 42 pairs, 6 not of the form `unconstrained items=1 out=unconst
   crate::ui::page::widget -> crate: denied items=1 out=denied [#1] in=unconstrained trait=unconstrained
   crate::ui::widget -> crate: denied items=1 out=denied [#1] in=unconstrained trait=unconstrained
 
-effective(impl): 42 pairs, 12 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
-  crate -> crate::ui::page::widget: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::ui -> crate: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::ui -> crate::ui::page::widget: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::ui::other -> crate: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::ui::other -> crate::ui::page::widget: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::ui::page -> crate: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::ui::page -> crate::ui::page::widget: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::ui::page::focus_state -> crate: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::ui::page::focus_state -> crate::ui::page::widget: mixed items=2 out=mixed [#3] in=unconstrained impl=unconstrained
-  crate::ui::page::widget -> crate: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::ui::widget -> crate: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::ui::widget -> crate::ui::page::widget: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
+effective(inherent): 42 pairs, 12 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+  crate -> crate::ui::page::widget: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::ui -> crate: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::ui -> crate::ui::page::widget: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::ui::other -> crate: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::ui::other -> crate::ui::page::widget: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::ui::page -> crate: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::ui::page -> crate::ui::page::widget: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::ui::page::focus_state -> crate: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::ui::page::focus_state -> crate::ui::page::widget: mixed items=2 out=mixed [#3] in=unconstrained inherent=unconstrained
+  crate::ui::page::widget -> crate: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::ui::widget -> crate: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::ui::widget -> crate::ui::page::widget: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
 
 effective(fn): 42 pairs, 18 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate -> crate::ui: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained
@@ -215,3 +215,43 @@ effective(enum): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstr
   crate::ui::page::focus_state -> crate: denied items=1 out=denied [#1] in=unconstrained enum=unconstrained
   crate::ui::page::widget -> crate: denied items=1 out=denied [#1] in=unconstrained enum=unconstrained
   crate::ui::widget -> crate: denied items=1 out=denied [#1] in=unconstrained enum=unconstrained
+
+effective(union): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+  crate::ui -> crate: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::ui::other -> crate: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::ui::page -> crate: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::ui::page::focus_state -> crate: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::ui::page::widget -> crate: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::ui::widget -> crate: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+
+effective(type): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+  crate::ui -> crate: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::ui::other -> crate: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::ui::page -> crate: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::ui::page::focus_state -> crate: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::ui::page::widget -> crate: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::ui::widget -> crate: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+
+effective(const): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+  crate::ui -> crate: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::ui::other -> crate: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::ui::page -> crate: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::ui::page::focus_state -> crate: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::ui::page::widget -> crate: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::ui::widget -> crate: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+
+effective(static): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+  crate::ui -> crate: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::ui::other -> crate: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::ui::page -> crate: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::ui::page::focus_state -> crate: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::ui::page::widget -> crate: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::ui::widget -> crate: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+
+effective(macro): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+  crate::ui -> crate: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::ui::other -> crate: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::ui::page -> crate: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::ui::page::focus_state -> crate: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::ui::page::widget -> crate: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::ui::widget -> crate: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained

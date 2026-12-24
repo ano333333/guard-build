@@ -63,20 +63,41 @@ Rust の可視性による制限も引き続き適用されます。
 ```rust
 // src/domain/mod.rs
 import_guard::architecture! {
-    incoming(impl) { allow_only(crate::service); }
+    incoming(inherent) { allow_only(crate::service); }
     incoming(trait) { allow_only(crate::service, crate::adapter); }
     incoming(fn) { deny(crate::ui); }
-    incoming(struct, enum) { deny(crate::infra); }
+    incoming(struct, enum, union) { deny(crate::infra); }
+    incoming(const, static) { deny(crate::ui); }
+    incoming(type) { deny(crate::infra); }
+    incoming(macro) { allow_only(crate::service); }
 }
 ```
 
 | 分類 | 検査対象 | 上の例での判定 |
 |---|---|---|
 | `trait` | トレイトの参照、境界、実装宣言、トレイト由来の関連項目 | adapter は `impl Repository for Db` を書ける |
-| `impl` | 型固有の関連関数、メソッド、関連定数 | UI は `User` を受け取れるが `User::new()` や `user.save()` は禁止 |
+| `inherent` | 型固有の関連関数、メソッド、関連定数 | UI は `User` を受け取れるが `User::new()`、`user.save()`、`User::LIMIT` は禁止 |
 | `fn` | 自由関数（関連関数・メソッドを除く） | UI は `domain::load()` を呼べない |
 | `struct` | 構造体の定義への参照 | infra は `domain::User` を import できない |
 | `enum` | 列挙型とバリアントへの参照 | infra は `Status::Ready` を参照できない |
+| `union` | 共用体の定義への参照 | infra は `domain::Bits` を参照できない |
+| `type` | 型エイリアス（`type Id = User;`）への参照 | infra は `domain::Id` を参照できない |
+| `const` | 定数（関連定数を除く）への参照 | UI は `domain::MAX` を参照できない |
+| `static` | 静的変数への参照 | UI は `domain::COUNTER` を参照できない |
+| `macro` | 自クレートの `macro_rules!` と `macro` の呼び出しと import | UI は `domain::build!()` を呼べない |
+
+分類は参照先の定義で決まります。
+
+- トレイトの関連定数と関連型は `trait`、型固有の関連定数は `inherent` です。どちらも `const` や `type` には入りません。
+- 型エイリアスへの参照は `type` で、エイリアスの先の型は追いません。`type Id = User;` の `Id` への参照は `struct` ではありません。
+  `Id::new()` は、エイリアス `Id` への参照（`type`）と `User::new` への参照（`inherent`）として検査します。
+- マクロは、`#[macro_export]` を付けても、記述したモジュールの定義です。`defs` に書いた `m` は `crate::defs::m` で、
+  `crate::m!()` と呼んでも `defs` の `incoming(macro)` で検査します。`defs::m!()`、`use` で取り込んだ `m!()`、
+  `#[macro_use]` による `m!()` のどれも対象です。derive マクロ、属性マクロ、外部クレートのマクロは対象外です。
+- マクロが関数や型と同じ名前を持つ場合、`name!(...)` はマクロへの参照、`name(...)` は関数への参照です。
+  両方を取り込む `use` は、それぞれへの参照として検査します。
+- `Alias::Variant` のように型エイリアス経由で列挙型のバリアントを書いた場合も、エイリアスへの参照（`type`）とバリアントへの参照（`enum`）として検査します。
+- モジュールには分類がありません。旧称の `impl` は宣言エラーです。
 
 `incoming(struct, enum)` のように複数指定すると、いずれかの分類に一致する参照に適用されます。
 分類なしの `incoming` と分類ごとの規則は独立して判定し、両方で許可が必要です。
@@ -86,7 +107,7 @@ import_guard::architecture! {
 型固有の操作は型の定義元、トレイト由来の操作はトレイトの定義元で検査します。
 例えば `user.save()` がトレイトのメソッドなら `incoming(trait)` の対象です。
 `User::new()` のように型名も明記した場合は、型への参照と関連関数への参照をそれぞれ検査します。
-`incoming(impl)` だけでは構造体リテラルによる生成やフィールドの読み取りは制限しません。
+`incoming(inherent)` だけでは構造体リテラルによる生成やフィールドの読み取りは制限しません。
 
 ### 複数の規則があるときの判定フロー
 
@@ -163,9 +184,12 @@ import_guard::architecture! {
 
 2行目は `User` とその関連項目がすべて `domain` の直下の定義に含まれるので、禁止の方が具体的です。
 定義の有無で結果が変わるため、cfg で定義が変わると比較の結果も変わることがあります。
-比較に使う定義の一覧は、モジュール直下の宣言、トレイトの項目、列挙型のバリアント、型固有の関連項目です。
-`macro_rules!` のマクロ、ブロックの中の `impl` の項目、再公開した名前のように一覧にないものは集合に入らないため、
-それらを対象にした `allow` は `direct(...)` の `deny` より具体的とはみなされません（`forbid` との重なりの検査でも同じです）。
+比較に使う集合は、モジュール、定義の一覧（モジュール直下の宣言、マクロ、トレイトの項目、列挙型のバリアント、
+型固有の関連項目。ブロックの中に書いた `impl` の項目も含みます）、それに現在の構成の参照が指す自クレート内のパスです。
+最後のものは、マクロの引数の中に書いた `crate::facade::User::NAME` のように、再公開を経由していて定義の一覧にないパスです。
+規則はこうしたパスも判定するので、比較にも含めます。例えば `deny(direct(crate::facade))` と
+`allow(crate::facade::User::NAME)` は、このパスへの参照があれば `allow` の方が具体的です（`forbid` との重なりの検査でも同じです）。
+そのため `direct` を含む比較に限り、参照の追加で結果が変わることがあります。
 同じ結論の規則や、交わらない規則は競合しません。
 
 `forbid`、`deny_transitive`、`acyclic` はこの優先順位の対象外です。
@@ -360,8 +384,9 @@ flowchart LR
 | `app` | 兄弟の `web` | `forbid(crate::stores)` と `allow(crate::stores)` | 許可（`web` には適用しない） |
 | `app` | `app` | `forbid(crate::stores)` と `default(allow)` | 許可（既定は代替の判定で、`forbid` を解除しない） |
 
-どちらかの対象が `direct(...)` の場合は、パターンではなく現在の構成の定義で重なりを調べます。
-`forbid` を宣言したモジュールの部分木の外で定義され、両方に一致する定義が1つでもあれば宣言エラーで、
+どちらかの対象が `direct(...)` の場合は、パターンではなく現在の構成の定義と、参照が指す自クレート内のパスで重なりを調べます
+（[具体性の比較](#同じ階層で例外を指定する)と同じ集合です）。
+`forbid` を宣言したモジュールの部分木の外で定義され、両方に一致するものが1つでもあれば宣言エラーで、
 そのうち最小のパスを例として示します。例えば `forbid(direct(crate::infra))` と子の `allow(crate::infra::query)` は、
 `infra` の直下に `query` があれば宣言エラーです。両方に一致する定義がまだなければエラーにしません。
 
@@ -661,8 +686,10 @@ cfg で無効なモジュールや定義は存在しないものとして扱う�
 
 - 判定は現在の構成の宣言と定義だけに基づきます。実際の参照の有無からは推測しません。
   他の構成でだけ存在する対象は、その構成でだけ解析すれば警告されません。
-- `macro_rules!` のマクロ、フィールド、再公開した名前は定義として数えません。
-  再公開した名前を対象にした規則は、参照が定義元で照合されるため実際にも一致しません。
+- フィールドと再公開した名前は定義として数えません。
+  再公開した名前を対象にした規則は、通常のコードの参照が定義元で照合されるため実際にも一致しません。
+  マクロの引数の中に書いたパスは書いたとおりに照合するので、再公開した名前の規則が一致することがあります。
+  その場合も `unknown_target` は報告します。
 - `redundant_rule` は2つの規則の組だけを調べます。親モジュールの規則との重複や、
   `default(deny)` に含まれる `default(local, deny)` のような包含は報告しません。
 
@@ -701,6 +728,11 @@ serde 属性の `with`、`serialize_with`、`deserialize_with`、`default`、
 外部の glob import は公開名の一覧を取得できないため、未解決のパスに
 各 glob の接頭辞を付けた候補も照合します。マクロ固有の構文や複数の glob が
 混在する場合は誤検出や見落としがあり得ます。
+
+マクロ引数の中の自クレートのパスは解決せず、書いたとおりのパスで照合します。定義の一覧にあるパスと一致すれば、
+その定義の種類（`incoming(種類)`）で検査します。`path!` の形ならマクロ、それ以外はマクロ以外の定義と照合します。再公開を経由したパスや、`#[macro_export]` のマクロを
+`vec![crate::m!()]` のようにクレートルートのパスで呼んだものは、定義の一覧にないため種類がなく、
+`incoming(macro)` などの対象になりません。
 
 ## 循環依存を禁止する
 
@@ -844,7 +876,7 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 |---|---|
 | `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は覆うパスの種類ごとに「(境界外の自クレート)」と（`outgoing` では）「(外部クレート)」への禁止の破線、`default(...)` はパスの種類ごとに「(境界外の自クレート)」または「(外部クレート)」への許可の実線か禁止の破線、`acyclic()` はノードの注記、`forbid` は暗い赤の太い破線（JSON の `style` は `forbid`）、`deny_transitive` は紫の太い破線です |
 | `dependencies` | 実際の参照。モジュールの組ごとの参照数と違反数を示します。違反を含む組は赤の太線です。`acyclic()` や `deny_transitive` の違反経路の各段にも注記を付けます |
-| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 impl:禁止]`）も表示します。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
+| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 inherent:禁止]`）も表示します。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
 
 `effective` では、定義元のモジュール自身と、そこに定義された項目（構造体、列挙型とバリアント、トレイトとその項目、型固有の関連項目、関数など）を
 1つずつ参照したとみなして判定します。例えば型は使えても `User::new()` は禁止される組は「混在」です。
@@ -869,7 +901,7 @@ JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": 
 |---|---|
 | `--depth N` | `crate` から N 段より深いモジュールをまとめます。まとめた組の判定が異なる場合は「混在」です |
 | `--focus crate::domain` | そのモジュールか子孫に接する線だけを残します |
-| `--kind trait`（`impl`、`fn`、`struct`、`enum`、複数指定可） | rules は分類なしの規則と該当する `incoming(kind)` の規則、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します |
+| `--kind trait`（`inherent`、`fn`、`struct`、`enum`、`union`、`type`、`const`、`static`、`macro`。`--kind inherent,macro` のように複数指定可） | rules は分類なしの規則と該当する `incoming(kind)` の規則、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します |
 | `--deny-only` | 禁止を含む規則（`allow` と `default(..., allow)` 以外）、違反のある参照、「禁止」「混在」の組と推移制約だけを示します |
 | `--violations` | 実際に違反した規則、違反を含む組、違反経路だけを示します。違反は `--kind` と `--local-only` で絞った参照から数えます。dependencies では違反を含む組の参照数は違反以外も含む総数です |
 | `--local-only` | 外部パスのノードと線を全てのビューから除きます。大きなクレートで Mermaid の線の上限（標準500本）に当たる場合に使います |

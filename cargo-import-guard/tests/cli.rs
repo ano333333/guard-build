@@ -9,7 +9,7 @@ import_guard::architecture! {
 }
 mod domain {
     import_guard::architecture! {
-        incoming(impl) { allow_only(crate::service); }
+        incoming(inherent) { allow_only(crate::service); }
         incoming(trait) { deny(crate::ui); }
         outgoing { allow_only(); }
     }
@@ -113,7 +113,7 @@ fn rules_view_keeps_declared_intent() {
         "(一致するモジュールなし)",
         "outgoing allow (未使用)",
         "outgoing allow_only()",
-        "incoming(impl) allow_only",
+        "incoming(inherent) allow_only",
         "crate::app<br/>acyclic()",
     ] {
         assert!(text.contains(expected), "{expected} missing:\n{text}");
@@ -150,7 +150,9 @@ fn rules_view_keeps_declared_intent() {
     let deny_only = json("--deny-only");
     assert!(edge(&deny_only, "crate::service", "::unused", "allow").is_none());
     let kinds = run("--kind trait");
-    assert!(kinds.contains("incoming(trait) deny") && !kinds.contains("incoming(impl)"));
+    assert!(kinds.contains("incoming(trait) deny") && !kinds.contains("incoming(inherent)"));
+    let kinds = run("--kind inherent,macro");
+    assert!(kinds.contains("incoming(inherent) allow_only") && !kinds.contains("incoming(trait)"));
 }
 
 #[test]
@@ -181,7 +183,7 @@ fn forbid_is_drawn_apart_from_deny_and_decides_unused_pairs() {
 fn dependencies_view_counts_references_and_violations() {
     let doc = json("--view dependencies");
     let ui = edge(&doc, "crate::ui", "crate::domain", "violation").expect("ui violation");
-    // `use Repo` violates incoming(trait), `User::new()` violates incoming(impl).
+    // `use Repo` violates incoming(trait), `User::new()` violates incoming(inherent).
     assert_eq!(ui["details"][0]["violations"], 2, "{ui}");
     assert_eq!(ui["details"][0]["references"], 4, "{ui}");
     assert!(edge(&doc, "crate::service", "::std::fs", "violation").is_some());
@@ -257,7 +259,7 @@ fn focus_selects_original_paths_before_depth_collapses_them() {
 
 #[test]
 fn violations_are_counted_after_the_kind_filter() {
-    // The only violations are trait, impl and an external fs path: none is a fn reference.
+    // The only violations are trait, inherent and an external fs path: none is a fn reference.
     let doc = json("--kind fn --violations");
     assert!(edges(&doc).is_empty(), "{doc}");
     // The unmatched for(nothing) selector has no violations either.

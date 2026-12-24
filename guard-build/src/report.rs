@@ -36,6 +36,7 @@ pub(crate) fn report(
         warnings: vec![],
         valid: false,
         definitions: extraction.definitions,
+        referenced: extraction.referenced,
         policies: Default::default(),
         layers,
     };

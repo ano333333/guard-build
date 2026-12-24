@@ -223,6 +223,8 @@ pub struct Analysis {
     /// Whether every declaration parsed and compiled without conflicts.
     pub valid: bool,
     definitions: Vec<Definition>,
+    /// [`extract::Extraction::referenced`], for the target comparisons of the lints.
+    referenced: Vec<(String, String)>,
     /// Kept for the deny_transitive rules of [`Analysis::effective`].
     policies: Policies,
     /// The layers `check` decided with, reused by [`Analysis::effective`].
@@ -274,6 +276,7 @@ pub fn inspect_with(root: &Path, cfg: &CfgOptions, options: &Options) -> Analysi
         specificity::Universe {
             modules: &extraction.modules,
             definitions: &extraction.definitions,
+            referenced: &extraction.referenced,
         },
         &extraction.edges,
         &extraction.qualifiers,

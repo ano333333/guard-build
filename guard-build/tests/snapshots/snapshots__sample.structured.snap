@@ -110,13 +110,13 @@ effective(trait): 42 pairs, 6 not of the form `unconstrained items=1 out=unconst
   crate::leak -> crate::data: denied items=1 out=unconstrained in=denied [#1] trait=unconstrained
   crate::restricted -> crate::data: denied items=1 out=unconstrained in=denied [#1] trait=unconstrained
 
-effective(impl): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
-  crate -> crate::data: denied items=1 out=unconstrained in=denied [#1] impl=unconstrained
-  crate::api -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] impl=unconstrained
-  crate::bad -> crate::data: denied items=1 out=denied [#0] in=denied [#1] impl=unconstrained
-  crate::good -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] impl=unconstrained
-  crate::leak -> crate::data: denied items=1 out=unconstrained in=denied [#1] impl=unconstrained
-  crate::restricted -> crate::data: denied items=1 out=unconstrained in=denied [#1] impl=unconstrained
+effective(inherent): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+  crate -> crate::data: denied items=1 out=unconstrained in=denied [#1] inherent=unconstrained
+  crate::api -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] inherent=unconstrained
+  crate::bad -> crate::data: denied items=1 out=denied [#0] in=denied [#1] inherent=unconstrained
+  crate::good -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] inherent=unconstrained
+  crate::leak -> crate::data: denied items=1 out=unconstrained in=denied [#1] inherent=unconstrained
+  crate::restricted -> crate::data: denied items=1 out=unconstrained in=denied [#1] inherent=unconstrained
 
 effective(fn): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate -> crate::data: denied items=1 out=unconstrained in=denied [#1] fn=unconstrained
@@ -141,3 +141,43 @@ effective(enum): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstr
   crate::good -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] enum=unconstrained
   crate::leak -> crate::data: denied items=1 out=unconstrained in=denied [#1] enum=unconstrained
   crate::restricted -> crate::data: denied items=1 out=unconstrained in=denied [#1] enum=unconstrained
+
+effective(union): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+  crate -> crate::data: denied items=1 out=unconstrained in=denied [#1] union=unconstrained
+  crate::api -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] union=unconstrained
+  crate::bad -> crate::data: denied items=1 out=denied [#0] in=denied [#1] union=unconstrained
+  crate::good -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] union=unconstrained
+  crate::leak -> crate::data: denied items=1 out=unconstrained in=denied [#1] union=unconstrained
+  crate::restricted -> crate::data: denied items=1 out=unconstrained in=denied [#1] union=unconstrained
+
+effective(type): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+  crate -> crate::data: denied items=1 out=unconstrained in=denied [#1] type=unconstrained
+  crate::api -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] type=unconstrained
+  crate::bad -> crate::data: denied items=1 out=denied [#0] in=denied [#1] type=unconstrained
+  crate::good -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] type=unconstrained
+  crate::leak -> crate::data: denied items=1 out=unconstrained in=denied [#1] type=unconstrained
+  crate::restricted -> crate::data: denied items=1 out=unconstrained in=denied [#1] type=unconstrained
+
+effective(const): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+  crate -> crate::data: denied items=1 out=unconstrained in=denied [#1] const=unconstrained
+  crate::api -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] const=unconstrained
+  crate::bad -> crate::data: denied items=1 out=denied [#0] in=denied [#1] const=unconstrained
+  crate::good -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] const=unconstrained
+  crate::leak -> crate::data: denied items=1 out=unconstrained in=denied [#1] const=unconstrained
+  crate::restricted -> crate::data: denied items=1 out=unconstrained in=denied [#1] const=unconstrained
+
+effective(static): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+  crate -> crate::data: denied items=1 out=unconstrained in=denied [#1] static=unconstrained
+  crate::api -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] static=unconstrained
+  crate::bad -> crate::data: denied items=1 out=denied [#0] in=denied [#1] static=unconstrained
+  crate::good -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] static=unconstrained
+  crate::leak -> crate::data: denied items=1 out=unconstrained in=denied [#1] static=unconstrained
+  crate::restricted -> crate::data: denied items=1 out=unconstrained in=denied [#1] static=unconstrained
+
+effective(macro): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+  crate -> crate::data: denied items=1 out=unconstrained in=denied [#1] macro=unconstrained
+  crate::api -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] macro=unconstrained
+  crate::bad -> crate::data: denied items=1 out=denied [#0] in=denied [#1] macro=unconstrained
+  crate::good -> crate::data: allowed items=1 out=unconstrained in=allowed [#1] macro=unconstrained
+  crate::leak -> crate::data: denied items=1 out=unconstrained in=denied [#1] macro=unconstrained
+  crate::restricted -> crate::data: denied items=1 out=unconstrained in=denied [#1] macro=unconstrained

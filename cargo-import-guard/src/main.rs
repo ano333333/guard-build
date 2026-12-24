@@ -33,7 +33,8 @@ Filters:
   Filters apply to the original paths before --depth collapses modules.
   --depth <N>                 Collapse modules below N segments from crate
   --focus <PATH>              Keep edges touching PATH or its descendants (e.g. crate::domain)
-  --kind <KIND>               trait, impl, fn, struct or enum; repeatable or comma separated
+  --kind <KIND>               trait, inherent, fn, struct, enum, union, type, const, static
+                              or macro; repeatable or comma separated
   --deny-only                 Only denying rules, denied/mixed pairs or violating references
   --violations                Only rules, pairs and references with actual violations,
                               counted after --kind; dependencies keeps each violating
@@ -156,7 +157,7 @@ fn parse(args: Vec<String>) -> Result<Options, String> {
             "--kind" => {
                 for name in take()?.split(',').filter(|s| !s.is_empty()) {
                     let kind = Kind::parse(name.trim()).ok_or_else(|| {
-                        format!("unknown kind {name}: expected trait, impl, fn, struct or enum")
+                        format!("unknown kind {name}: expected {}", Kind::expected())
                     })?;
                     if !options.filters.kinds.contains(&kind) {
                         options.filters.kinds.push(kind)
@@ -303,10 +304,26 @@ mod tests {
     }
 
     #[test]
+    fn accepts_every_kind() {
+        let o = parse(args("graph --kind inherent,macro")).unwrap();
+        assert_eq!(o.filters.kinds, vec![Kind::Inherent, Kind::Macro]);
+        let all = Kind::ALL.map(Kind::keyword).join(",");
+        let o = parse(args(&format!("graph --kind {all}"))).unwrap();
+        assert_eq!(o.filters.kinds, Kind::ALL);
+        let error = parse(args("graph --kind impl")).err().unwrap();
+        assert_eq!(
+            error,
+            "unknown kind impl: expected trait, inherent, fn, struct, enum, union, type, \
+             const, static or macro"
+        );
+    }
+
+    #[test]
     fn rejects_bad_arguments() {
         for line in [
             "graph --view html",
-            "graph --kind union",
+            "graph --kind impl",
+            "graph --kind mod",
             "graph --focus domain",
             "graph --lib --bin x",
             "lint",

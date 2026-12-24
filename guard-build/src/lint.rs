@@ -1,5 +1,7 @@
 //! Warnings for rules that cannot do what they say. They are judged from the declarations,
 //! modules and definitions of the active configuration, never from observed references.
+//! (The universe handed to the target comparisons also lists referenced items, but no
+//! comparison a lint makes involves a `direct` target and reads them.)
 use super::{
     Analysis, Code, Diagnostic, Direction, Domain, Level, Location, Match, Operation, RuleInfo,
     Target, model,
@@ -95,6 +97,7 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
     let universe = Universe {
         modules: &analysis.modules,
         definitions: &analysis.definitions,
+        referenced: &analysis.referenced,
     };
     let site = |rule: &RuleInfo| analysis.blocks[rule.block].site.as_str();
     let about = |rule: &RuleInfo, name, message| {

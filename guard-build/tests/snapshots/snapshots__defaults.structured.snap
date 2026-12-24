@@ -652,126 +652,126 @@ effective(trait): 240 pairs, 119 not of the form `unconstrained items=1 out=unco
   crate::user::nested -> crate::closed: denied items=1 out=unconstrained in=denied [#0] trait=unconstrained
   crate::user::nested -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] trait=unconstrained
 
-effective(impl): 240 pairs, 119 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
-  crate -> crate::closed: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
-  crate -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] impl=unconstrained
-  crate::a -> crate::closed: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
-  crate::a -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] impl=unconstrained
-  crate::b -> crate::closed: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
-  crate::b -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] impl=unconstrained
-  crate::c -> crate::closed: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
-  crate::c -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] impl=unconstrained
-  crate::closed -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] impl=unconstrained
-  crate::either -> crate: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::a: allowed items=1 out=allowed [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::b: allowed items=1 out=allowed [#2] in=unconstrained impl=unconstrained
-  crate::either -> crate::c: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::closed: denied items=1 out=denied [#1] in=denied [#0] impl=unconstrained
-  crate::either -> crate::guarded: denied items=1 out=denied [#1] in=denied [#4] impl=unconstrained
-  crate::either -> crate::mixed: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::open: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::parent: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::parent::child: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::parent::free: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::sealed: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::stranger: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::user: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::either -> crate::user::nested: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::guarded -> crate::closed: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
-  crate::mixed -> crate: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::a: allowed items=1 out=allowed [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::b: allowed items=1 out=allowed [#7] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::c: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::closed: denied items=1 out=denied [#8] in=denied [#0] impl=unconstrained
-  crate::mixed -> crate::either: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::guarded: denied items=1 out=denied [#8] in=denied [#4] impl=unconstrained
-  crate::mixed -> crate::open: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::parent: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::parent::child: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::parent::free: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::sealed: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::stranger: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::user: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::mixed -> crate::user::nested: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::open -> crate: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::a: allowed items=1 out=allowed [#9] in=unconstrained impl=unconstrained
-  crate::open -> crate::b: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::c: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::closed: denied items=1 out=denied [#11] in=denied [#0] impl=unconstrained
-  crate::open -> crate::either: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::guarded: denied items=1 out=denied [#11] in=denied [#4] impl=unconstrained
-  crate::open -> crate::mixed: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::parent: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::parent::child: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::parent::free: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::stranger: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::user: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::open -> crate::user::nested: denied items=1 out=denied [#11] in=unconstrained impl=unconstrained
-  crate::parent -> crate: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent -> crate::a: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent -> crate::b: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent -> crate::c: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent -> crate::closed: denied items=1 out=denied [#13] in=denied [#0] impl=unconstrained
-  crate::parent -> crate::either: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent -> crate::guarded: denied items=1 out=denied [#13] in=denied [#4] impl=unconstrained
-  crate::parent -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent -> crate::open: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent -> crate::sealed: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent -> crate::stranger: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent -> crate::user: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent -> crate::user::nested: denied items=1 out=denied [#13] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::a: allowed items=1 out=allowed [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::b: allowed items=1 out=allowed [#15] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::c: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::closed: denied items=1 out=denied [#16] in=denied [#0] impl=unconstrained
-  crate::parent::child -> crate::either: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::guarded: denied items=1 out=denied [#16] in=denied [#4] impl=unconstrained
-  crate::parent::child -> crate::mixed: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::open: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::parent: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::parent::free: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::sealed: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::stranger: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::user: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::user::nested: denied items=1 out=denied [#16] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::a: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::b: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::c: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::closed: denied items=1 out=allowed [#17] in=denied [#0] impl=unconstrained
-  crate::parent::free -> crate::either: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::guarded: denied items=1 out=allowed [#17] in=denied [#4] impl=unconstrained
-  crate::parent::free -> crate::mixed: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::open: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::parent: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::parent::child: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::sealed: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::stranger: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::user: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::parent::free -> crate::user::nested: allowed items=1 out=allowed [#17] in=unconstrained impl=unconstrained
-  crate::sealed -> crate: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::a: allowed items=1 out=allowed [#19] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::b: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::c: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::closed: denied items=1 out=denied [#20] in=denied [#0] impl=unconstrained
-  crate::sealed -> crate::either: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::guarded: denied items=1 out=denied [#20] in=denied [#4] impl=unconstrained
-  crate::sealed -> crate::mixed: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::open: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::parent: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::parent::child: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::parent::free: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::stranger: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::user: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::sealed -> crate::user::nested: denied items=1 out=denied [#20] in=unconstrained impl=unconstrained
-  crate::stranger -> crate::closed: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
-  crate::stranger -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] impl=unconstrained
-  crate::user -> crate::closed: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
-  crate::user -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] impl=unconstrained
-  crate::user::nested -> crate::closed: denied items=1 out=unconstrained in=denied [#0] impl=unconstrained
-  crate::user::nested -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] impl=unconstrained
+effective(inherent): 240 pairs, 119 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+  crate -> crate::closed: denied items=1 out=unconstrained in=denied [#0] inherent=unconstrained
+  crate -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] inherent=unconstrained
+  crate::a -> crate::closed: denied items=1 out=unconstrained in=denied [#0] inherent=unconstrained
+  crate::a -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] inherent=unconstrained
+  crate::b -> crate::closed: denied items=1 out=unconstrained in=denied [#0] inherent=unconstrained
+  crate::b -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] inherent=unconstrained
+  crate::c -> crate::closed: denied items=1 out=unconstrained in=denied [#0] inherent=unconstrained
+  crate::c -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] inherent=unconstrained
+  crate::closed -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] inherent=unconstrained
+  crate::either -> crate: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::a: allowed items=1 out=allowed [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::b: allowed items=1 out=allowed [#2] in=unconstrained inherent=unconstrained
+  crate::either -> crate::c: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::closed: denied items=1 out=denied [#1] in=denied [#0] inherent=unconstrained
+  crate::either -> crate::guarded: denied items=1 out=denied [#1] in=denied [#4] inherent=unconstrained
+  crate::either -> crate::mixed: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::open: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::parent: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::parent::child: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::parent::free: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::sealed: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::stranger: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::user: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::either -> crate::user::nested: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::guarded -> crate::closed: denied items=1 out=unconstrained in=denied [#0] inherent=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::a: allowed items=1 out=allowed [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::b: allowed items=1 out=allowed [#7] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::c: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::closed: denied items=1 out=denied [#8] in=denied [#0] inherent=unconstrained
+  crate::mixed -> crate::either: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::guarded: denied items=1 out=denied [#8] in=denied [#4] inherent=unconstrained
+  crate::mixed -> crate::open: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::parent: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::parent::child: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::parent::free: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::stranger: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::user: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::mixed -> crate::user::nested: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::open -> crate: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::a: allowed items=1 out=allowed [#9] in=unconstrained inherent=unconstrained
+  crate::open -> crate::b: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::c: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::closed: denied items=1 out=denied [#11] in=denied [#0] inherent=unconstrained
+  crate::open -> crate::either: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::guarded: denied items=1 out=denied [#11] in=denied [#4] inherent=unconstrained
+  crate::open -> crate::mixed: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::parent: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::parent::child: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::parent::free: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::stranger: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::user: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::open -> crate::user::nested: denied items=1 out=denied [#11] in=unconstrained inherent=unconstrained
+  crate::parent -> crate: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::a: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::b: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::c: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::closed: denied items=1 out=denied [#13] in=denied [#0] inherent=unconstrained
+  crate::parent -> crate::either: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::guarded: denied items=1 out=denied [#13] in=denied [#4] inherent=unconstrained
+  crate::parent -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::open: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::sealed: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::stranger: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::user: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::user::nested: denied items=1 out=denied [#13] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::a: allowed items=1 out=allowed [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::b: allowed items=1 out=allowed [#15] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::c: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::closed: denied items=1 out=denied [#16] in=denied [#0] inherent=unconstrained
+  crate::parent::child -> crate::either: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::guarded: denied items=1 out=denied [#16] in=denied [#4] inherent=unconstrained
+  crate::parent::child -> crate::mixed: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::open: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::parent: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::parent::free: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::sealed: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::stranger: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::user: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::user::nested: denied items=1 out=denied [#16] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::a: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::b: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::c: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::closed: denied items=1 out=allowed [#17] in=denied [#0] inherent=unconstrained
+  crate::parent::free -> crate::either: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::guarded: denied items=1 out=allowed [#17] in=denied [#4] inherent=unconstrained
+  crate::parent::free -> crate::mixed: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::open: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::parent: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::parent::child: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::sealed: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::stranger: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::user: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::parent::free -> crate::user::nested: allowed items=1 out=allowed [#17] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::a: allowed items=1 out=allowed [#19] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::b: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::c: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::closed: denied items=1 out=denied [#20] in=denied [#0] inherent=unconstrained
+  crate::sealed -> crate::either: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::guarded: denied items=1 out=denied [#20] in=denied [#4] inherent=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::open: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::parent: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::parent::child: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::parent::free: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::stranger: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::user: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::sealed -> crate::user::nested: denied items=1 out=denied [#20] in=unconstrained inherent=unconstrained
+  crate::stranger -> crate::closed: denied items=1 out=unconstrained in=denied [#0] inherent=unconstrained
+  crate::stranger -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] inherent=unconstrained
+  crate::user -> crate::closed: denied items=1 out=unconstrained in=denied [#0] inherent=unconstrained
+  crate::user -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] inherent=unconstrained
+  crate::user::nested -> crate::closed: denied items=1 out=unconstrained in=denied [#0] inherent=unconstrained
+  crate::user::nested -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] inherent=unconstrained
 
 effective(fn): 240 pairs, 119 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate -> crate::closed: denied items=1 out=unconstrained in=denied [#0] fn=unconstrained
@@ -1135,3 +1135,608 @@ effective(enum): 240 pairs, 119 not of the form `unconstrained items=1 out=uncon
   crate::user -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] enum=unconstrained
   crate::user::nested -> crate::closed: denied items=1 out=unconstrained in=denied [#0] enum=unconstrained
   crate::user::nested -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] enum=unconstrained
+
+effective(union): 240 pairs, 119 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+  crate -> crate::closed: denied items=1 out=unconstrained in=denied [#0] union=unconstrained
+  crate -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] union=unconstrained
+  crate::a -> crate::closed: denied items=1 out=unconstrained in=denied [#0] union=unconstrained
+  crate::a -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] union=unconstrained
+  crate::b -> crate::closed: denied items=1 out=unconstrained in=denied [#0] union=unconstrained
+  crate::b -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] union=unconstrained
+  crate::c -> crate::closed: denied items=1 out=unconstrained in=denied [#0] union=unconstrained
+  crate::c -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] union=unconstrained
+  crate::closed -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] union=unconstrained
+  crate::either -> crate: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::a: allowed items=1 out=allowed [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::b: allowed items=1 out=allowed [#2] in=unconstrained union=unconstrained
+  crate::either -> crate::c: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::closed: denied items=1 out=denied [#1] in=denied [#0] union=unconstrained
+  crate::either -> crate::guarded: denied items=1 out=denied [#1] in=denied [#4] union=unconstrained
+  crate::either -> crate::mixed: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::open: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::parent: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::parent::child: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::parent::free: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::sealed: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::stranger: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::user: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::either -> crate::user::nested: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::guarded -> crate::closed: denied items=1 out=unconstrained in=denied [#0] union=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::a: allowed items=1 out=allowed [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::b: allowed items=1 out=allowed [#7] in=unconstrained union=unconstrained
+  crate::mixed -> crate::c: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::closed: denied items=1 out=denied [#8] in=denied [#0] union=unconstrained
+  crate::mixed -> crate::either: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::guarded: denied items=1 out=denied [#8] in=denied [#4] union=unconstrained
+  crate::mixed -> crate::open: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::parent: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::parent::child: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::parent::free: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::stranger: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::user: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::mixed -> crate::user::nested: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::open -> crate: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::a: allowed items=1 out=allowed [#9] in=unconstrained union=unconstrained
+  crate::open -> crate::b: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::c: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::closed: denied items=1 out=denied [#11] in=denied [#0] union=unconstrained
+  crate::open -> crate::either: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::guarded: denied items=1 out=denied [#11] in=denied [#4] union=unconstrained
+  crate::open -> crate::mixed: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::parent: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::parent::child: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::parent::free: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::stranger: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::user: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::open -> crate::user::nested: denied items=1 out=denied [#11] in=unconstrained union=unconstrained
+  crate::parent -> crate: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent -> crate::a: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent -> crate::b: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent -> crate::c: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent -> crate::closed: denied items=1 out=denied [#13] in=denied [#0] union=unconstrained
+  crate::parent -> crate::either: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent -> crate::guarded: denied items=1 out=denied [#13] in=denied [#4] union=unconstrained
+  crate::parent -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent -> crate::open: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent -> crate::sealed: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent -> crate::stranger: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent -> crate::user: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent -> crate::user::nested: denied items=1 out=denied [#13] in=unconstrained union=unconstrained
+  crate::parent::child -> crate: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::a: allowed items=1 out=allowed [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::b: allowed items=1 out=allowed [#15] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::c: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::closed: denied items=1 out=denied [#16] in=denied [#0] union=unconstrained
+  crate::parent::child -> crate::either: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::guarded: denied items=1 out=denied [#16] in=denied [#4] union=unconstrained
+  crate::parent::child -> crate::mixed: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::open: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::parent: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::parent::free: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::sealed: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::stranger: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::user: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::user::nested: denied items=1 out=denied [#16] in=unconstrained union=unconstrained
+  crate::parent::free -> crate: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::a: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::b: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::c: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::closed: denied items=1 out=allowed [#17] in=denied [#0] union=unconstrained
+  crate::parent::free -> crate::either: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::guarded: denied items=1 out=allowed [#17] in=denied [#4] union=unconstrained
+  crate::parent::free -> crate::mixed: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::open: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::parent: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::parent::child: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::sealed: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::stranger: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::user: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::parent::free -> crate::user::nested: allowed items=1 out=allowed [#17] in=unconstrained union=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::a: allowed items=1 out=allowed [#19] in=unconstrained union=unconstrained
+  crate::sealed -> crate::b: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::c: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::closed: denied items=1 out=denied [#20] in=denied [#0] union=unconstrained
+  crate::sealed -> crate::either: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::guarded: denied items=1 out=denied [#20] in=denied [#4] union=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::open: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::parent: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::parent::child: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::parent::free: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::stranger: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::user: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::sealed -> crate::user::nested: denied items=1 out=denied [#20] in=unconstrained union=unconstrained
+  crate::stranger -> crate::closed: denied items=1 out=unconstrained in=denied [#0] union=unconstrained
+  crate::stranger -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] union=unconstrained
+  crate::user -> crate::closed: denied items=1 out=unconstrained in=denied [#0] union=unconstrained
+  crate::user -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] union=unconstrained
+  crate::user::nested -> crate::closed: denied items=1 out=unconstrained in=denied [#0] union=unconstrained
+  crate::user::nested -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] union=unconstrained
+
+effective(type): 240 pairs, 119 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+  crate -> crate::closed: denied items=1 out=unconstrained in=denied [#0] type=unconstrained
+  crate -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] type=unconstrained
+  crate::a -> crate::closed: denied items=1 out=unconstrained in=denied [#0] type=unconstrained
+  crate::a -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] type=unconstrained
+  crate::b -> crate::closed: denied items=1 out=unconstrained in=denied [#0] type=unconstrained
+  crate::b -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] type=unconstrained
+  crate::c -> crate::closed: denied items=1 out=unconstrained in=denied [#0] type=unconstrained
+  crate::c -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] type=unconstrained
+  crate::closed -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] type=unconstrained
+  crate::either -> crate: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::a: allowed items=1 out=allowed [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::b: allowed items=1 out=allowed [#2] in=unconstrained type=unconstrained
+  crate::either -> crate::c: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::closed: denied items=1 out=denied [#1] in=denied [#0] type=unconstrained
+  crate::either -> crate::guarded: denied items=1 out=denied [#1] in=denied [#4] type=unconstrained
+  crate::either -> crate::mixed: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::open: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::parent: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::parent::child: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::parent::free: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::sealed: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::stranger: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::user: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::either -> crate::user::nested: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::guarded -> crate::closed: denied items=1 out=unconstrained in=denied [#0] type=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::a: allowed items=1 out=allowed [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::b: allowed items=1 out=allowed [#7] in=unconstrained type=unconstrained
+  crate::mixed -> crate::c: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::closed: denied items=1 out=denied [#8] in=denied [#0] type=unconstrained
+  crate::mixed -> crate::either: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::guarded: denied items=1 out=denied [#8] in=denied [#4] type=unconstrained
+  crate::mixed -> crate::open: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::parent: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::parent::child: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::parent::free: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::stranger: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::user: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::mixed -> crate::user::nested: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::open -> crate: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::a: allowed items=1 out=allowed [#9] in=unconstrained type=unconstrained
+  crate::open -> crate::b: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::c: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::closed: denied items=1 out=denied [#11] in=denied [#0] type=unconstrained
+  crate::open -> crate::either: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::guarded: denied items=1 out=denied [#11] in=denied [#4] type=unconstrained
+  crate::open -> crate::mixed: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::parent: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::parent::child: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::parent::free: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::stranger: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::user: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::open -> crate::user::nested: denied items=1 out=denied [#11] in=unconstrained type=unconstrained
+  crate::parent -> crate: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent -> crate::a: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent -> crate::b: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent -> crate::c: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent -> crate::closed: denied items=1 out=denied [#13] in=denied [#0] type=unconstrained
+  crate::parent -> crate::either: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent -> crate::guarded: denied items=1 out=denied [#13] in=denied [#4] type=unconstrained
+  crate::parent -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent -> crate::open: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent -> crate::sealed: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent -> crate::stranger: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent -> crate::user: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent -> crate::user::nested: denied items=1 out=denied [#13] in=unconstrained type=unconstrained
+  crate::parent::child -> crate: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::a: allowed items=1 out=allowed [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::b: allowed items=1 out=allowed [#15] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::c: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::closed: denied items=1 out=denied [#16] in=denied [#0] type=unconstrained
+  crate::parent::child -> crate::either: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::guarded: denied items=1 out=denied [#16] in=denied [#4] type=unconstrained
+  crate::parent::child -> crate::mixed: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::open: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::parent: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::parent::free: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::sealed: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::stranger: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::user: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::user::nested: denied items=1 out=denied [#16] in=unconstrained type=unconstrained
+  crate::parent::free -> crate: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::a: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::b: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::c: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::closed: denied items=1 out=allowed [#17] in=denied [#0] type=unconstrained
+  crate::parent::free -> crate::either: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::guarded: denied items=1 out=allowed [#17] in=denied [#4] type=unconstrained
+  crate::parent::free -> crate::mixed: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::open: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::parent: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::parent::child: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::sealed: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::stranger: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::user: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::parent::free -> crate::user::nested: allowed items=1 out=allowed [#17] in=unconstrained type=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::a: allowed items=1 out=allowed [#19] in=unconstrained type=unconstrained
+  crate::sealed -> crate::b: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::c: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::closed: denied items=1 out=denied [#20] in=denied [#0] type=unconstrained
+  crate::sealed -> crate::either: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::guarded: denied items=1 out=denied [#20] in=denied [#4] type=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::open: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::parent: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::parent::child: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::parent::free: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::stranger: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::user: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::sealed -> crate::user::nested: denied items=1 out=denied [#20] in=unconstrained type=unconstrained
+  crate::stranger -> crate::closed: denied items=1 out=unconstrained in=denied [#0] type=unconstrained
+  crate::stranger -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] type=unconstrained
+  crate::user -> crate::closed: denied items=1 out=unconstrained in=denied [#0] type=unconstrained
+  crate::user -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] type=unconstrained
+  crate::user::nested -> crate::closed: denied items=1 out=unconstrained in=denied [#0] type=unconstrained
+  crate::user::nested -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] type=unconstrained
+
+effective(const): 240 pairs, 119 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+  crate -> crate::closed: denied items=1 out=unconstrained in=denied [#0] const=unconstrained
+  crate -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] const=unconstrained
+  crate::a -> crate::closed: denied items=1 out=unconstrained in=denied [#0] const=unconstrained
+  crate::a -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] const=unconstrained
+  crate::b -> crate::closed: denied items=1 out=unconstrained in=denied [#0] const=unconstrained
+  crate::b -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] const=unconstrained
+  crate::c -> crate::closed: denied items=1 out=unconstrained in=denied [#0] const=unconstrained
+  crate::c -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] const=unconstrained
+  crate::closed -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] const=unconstrained
+  crate::either -> crate: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::a: allowed items=1 out=allowed [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::b: allowed items=1 out=allowed [#2] in=unconstrained const=unconstrained
+  crate::either -> crate::c: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::closed: denied items=1 out=denied [#1] in=denied [#0] const=unconstrained
+  crate::either -> crate::guarded: denied items=1 out=denied [#1] in=denied [#4] const=unconstrained
+  crate::either -> crate::mixed: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::open: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::parent: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::parent::child: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::parent::free: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::sealed: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::stranger: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::user: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::either -> crate::user::nested: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::guarded -> crate::closed: denied items=1 out=unconstrained in=denied [#0] const=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::a: allowed items=1 out=allowed [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::b: allowed items=1 out=allowed [#7] in=unconstrained const=unconstrained
+  crate::mixed -> crate::c: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::closed: denied items=1 out=denied [#8] in=denied [#0] const=unconstrained
+  crate::mixed -> crate::either: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::guarded: denied items=1 out=denied [#8] in=denied [#4] const=unconstrained
+  crate::mixed -> crate::open: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::parent: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::parent::child: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::parent::free: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::stranger: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::user: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::mixed -> crate::user::nested: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::open -> crate: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::a: allowed items=1 out=allowed [#9] in=unconstrained const=unconstrained
+  crate::open -> crate::b: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::c: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::closed: denied items=1 out=denied [#11] in=denied [#0] const=unconstrained
+  crate::open -> crate::either: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::guarded: denied items=1 out=denied [#11] in=denied [#4] const=unconstrained
+  crate::open -> crate::mixed: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::parent: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::parent::child: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::parent::free: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::stranger: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::user: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::open -> crate::user::nested: denied items=1 out=denied [#11] in=unconstrained const=unconstrained
+  crate::parent -> crate: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent -> crate::a: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent -> crate::b: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent -> crate::c: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent -> crate::closed: denied items=1 out=denied [#13] in=denied [#0] const=unconstrained
+  crate::parent -> crate::either: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent -> crate::guarded: denied items=1 out=denied [#13] in=denied [#4] const=unconstrained
+  crate::parent -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent -> crate::open: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent -> crate::sealed: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent -> crate::stranger: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent -> crate::user: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent -> crate::user::nested: denied items=1 out=denied [#13] in=unconstrained const=unconstrained
+  crate::parent::child -> crate: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::a: allowed items=1 out=allowed [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::b: allowed items=1 out=allowed [#15] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::c: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::closed: denied items=1 out=denied [#16] in=denied [#0] const=unconstrained
+  crate::parent::child -> crate::either: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::guarded: denied items=1 out=denied [#16] in=denied [#4] const=unconstrained
+  crate::parent::child -> crate::mixed: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::open: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::parent: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::parent::free: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::sealed: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::stranger: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::user: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::user::nested: denied items=1 out=denied [#16] in=unconstrained const=unconstrained
+  crate::parent::free -> crate: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::a: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::b: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::c: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::closed: denied items=1 out=allowed [#17] in=denied [#0] const=unconstrained
+  crate::parent::free -> crate::either: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::guarded: denied items=1 out=allowed [#17] in=denied [#4] const=unconstrained
+  crate::parent::free -> crate::mixed: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::open: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::parent: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::parent::child: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::sealed: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::stranger: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::user: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::parent::free -> crate::user::nested: allowed items=1 out=allowed [#17] in=unconstrained const=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::a: allowed items=1 out=allowed [#19] in=unconstrained const=unconstrained
+  crate::sealed -> crate::b: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::c: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::closed: denied items=1 out=denied [#20] in=denied [#0] const=unconstrained
+  crate::sealed -> crate::either: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::guarded: denied items=1 out=denied [#20] in=denied [#4] const=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::open: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::parent: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::parent::child: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::parent::free: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::stranger: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::user: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::sealed -> crate::user::nested: denied items=1 out=denied [#20] in=unconstrained const=unconstrained
+  crate::stranger -> crate::closed: denied items=1 out=unconstrained in=denied [#0] const=unconstrained
+  crate::stranger -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] const=unconstrained
+  crate::user -> crate::closed: denied items=1 out=unconstrained in=denied [#0] const=unconstrained
+  crate::user -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] const=unconstrained
+  crate::user::nested -> crate::closed: denied items=1 out=unconstrained in=denied [#0] const=unconstrained
+  crate::user::nested -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] const=unconstrained
+
+effective(static): 240 pairs, 119 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+  crate -> crate::closed: denied items=1 out=unconstrained in=denied [#0] static=unconstrained
+  crate -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] static=unconstrained
+  crate::a -> crate::closed: denied items=1 out=unconstrained in=denied [#0] static=unconstrained
+  crate::a -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] static=unconstrained
+  crate::b -> crate::closed: denied items=1 out=unconstrained in=denied [#0] static=unconstrained
+  crate::b -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] static=unconstrained
+  crate::c -> crate::closed: denied items=1 out=unconstrained in=denied [#0] static=unconstrained
+  crate::c -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] static=unconstrained
+  crate::closed -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] static=unconstrained
+  crate::either -> crate: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::a: allowed items=1 out=allowed [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::b: allowed items=1 out=allowed [#2] in=unconstrained static=unconstrained
+  crate::either -> crate::c: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::closed: denied items=1 out=denied [#1] in=denied [#0] static=unconstrained
+  crate::either -> crate::guarded: denied items=1 out=denied [#1] in=denied [#4] static=unconstrained
+  crate::either -> crate::mixed: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::open: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::parent: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::parent::child: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::parent::free: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::sealed: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::stranger: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::user: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::either -> crate::user::nested: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::guarded -> crate::closed: denied items=1 out=unconstrained in=denied [#0] static=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::a: allowed items=1 out=allowed [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::b: allowed items=1 out=allowed [#7] in=unconstrained static=unconstrained
+  crate::mixed -> crate::c: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::closed: denied items=1 out=denied [#8] in=denied [#0] static=unconstrained
+  crate::mixed -> crate::either: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::guarded: denied items=1 out=denied [#8] in=denied [#4] static=unconstrained
+  crate::mixed -> crate::open: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::parent: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::parent::child: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::parent::free: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::stranger: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::user: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::mixed -> crate::user::nested: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::open -> crate: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::a: allowed items=1 out=allowed [#9] in=unconstrained static=unconstrained
+  crate::open -> crate::b: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::c: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::closed: denied items=1 out=denied [#11] in=denied [#0] static=unconstrained
+  crate::open -> crate::either: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::guarded: denied items=1 out=denied [#11] in=denied [#4] static=unconstrained
+  crate::open -> crate::mixed: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::parent: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::parent::child: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::parent::free: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::stranger: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::user: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::open -> crate::user::nested: denied items=1 out=denied [#11] in=unconstrained static=unconstrained
+  crate::parent -> crate: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent -> crate::a: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent -> crate::b: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent -> crate::c: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent -> crate::closed: denied items=1 out=denied [#13] in=denied [#0] static=unconstrained
+  crate::parent -> crate::either: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent -> crate::guarded: denied items=1 out=denied [#13] in=denied [#4] static=unconstrained
+  crate::parent -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent -> crate::open: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent -> crate::sealed: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent -> crate::stranger: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent -> crate::user: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent -> crate::user::nested: denied items=1 out=denied [#13] in=unconstrained static=unconstrained
+  crate::parent::child -> crate: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::a: allowed items=1 out=allowed [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::b: allowed items=1 out=allowed [#15] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::c: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::closed: denied items=1 out=denied [#16] in=denied [#0] static=unconstrained
+  crate::parent::child -> crate::either: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::guarded: denied items=1 out=denied [#16] in=denied [#4] static=unconstrained
+  crate::parent::child -> crate::mixed: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::open: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::parent: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::parent::free: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::sealed: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::stranger: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::user: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::user::nested: denied items=1 out=denied [#16] in=unconstrained static=unconstrained
+  crate::parent::free -> crate: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::a: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::b: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::c: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::closed: denied items=1 out=allowed [#17] in=denied [#0] static=unconstrained
+  crate::parent::free -> crate::either: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::guarded: denied items=1 out=allowed [#17] in=denied [#4] static=unconstrained
+  crate::parent::free -> crate::mixed: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::open: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::parent: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::parent::child: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::sealed: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::stranger: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::user: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::parent::free -> crate::user::nested: allowed items=1 out=allowed [#17] in=unconstrained static=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::a: allowed items=1 out=allowed [#19] in=unconstrained static=unconstrained
+  crate::sealed -> crate::b: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::c: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::closed: denied items=1 out=denied [#20] in=denied [#0] static=unconstrained
+  crate::sealed -> crate::either: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::guarded: denied items=1 out=denied [#20] in=denied [#4] static=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::open: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::parent: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::parent::child: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::parent::free: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::stranger: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::user: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::sealed -> crate::user::nested: denied items=1 out=denied [#20] in=unconstrained static=unconstrained
+  crate::stranger -> crate::closed: denied items=1 out=unconstrained in=denied [#0] static=unconstrained
+  crate::stranger -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] static=unconstrained
+  crate::user -> crate::closed: denied items=1 out=unconstrained in=denied [#0] static=unconstrained
+  crate::user -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] static=unconstrained
+  crate::user::nested -> crate::closed: denied items=1 out=unconstrained in=denied [#0] static=unconstrained
+  crate::user::nested -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] static=unconstrained
+
+effective(macro): 240 pairs, 119 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+  crate -> crate::closed: denied items=1 out=unconstrained in=denied [#0] macro=unconstrained
+  crate -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] macro=unconstrained
+  crate::a -> crate::closed: denied items=1 out=unconstrained in=denied [#0] macro=unconstrained
+  crate::a -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] macro=unconstrained
+  crate::b -> crate::closed: denied items=1 out=unconstrained in=denied [#0] macro=unconstrained
+  crate::b -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] macro=unconstrained
+  crate::c -> crate::closed: denied items=1 out=unconstrained in=denied [#0] macro=unconstrained
+  crate::c -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] macro=unconstrained
+  crate::closed -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] macro=unconstrained
+  crate::either -> crate: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::a: allowed items=1 out=allowed [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::b: allowed items=1 out=allowed [#2] in=unconstrained macro=unconstrained
+  crate::either -> crate::c: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::closed: denied items=1 out=denied [#1] in=denied [#0] macro=unconstrained
+  crate::either -> crate::guarded: denied items=1 out=denied [#1] in=denied [#4] macro=unconstrained
+  crate::either -> crate::mixed: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::open: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::parent: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::parent::child: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::parent::free: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::sealed: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::stranger: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::user: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::either -> crate::user::nested: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::guarded -> crate::closed: denied items=1 out=unconstrained in=denied [#0] macro=unconstrained
+  crate::mixed -> crate: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::a: allowed items=1 out=allowed [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::b: allowed items=1 out=allowed [#7] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::c: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::closed: denied items=1 out=denied [#8] in=denied [#0] macro=unconstrained
+  crate::mixed -> crate::either: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::guarded: denied items=1 out=denied [#8] in=denied [#4] macro=unconstrained
+  crate::mixed -> crate::open: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::parent: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::parent::child: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::parent::free: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::sealed: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::stranger: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::user: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::mixed -> crate::user::nested: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::open -> crate: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::a: allowed items=1 out=allowed [#9] in=unconstrained macro=unconstrained
+  crate::open -> crate::b: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::c: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::closed: denied items=1 out=denied [#11] in=denied [#0] macro=unconstrained
+  crate::open -> crate::either: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::guarded: denied items=1 out=denied [#11] in=denied [#4] macro=unconstrained
+  crate::open -> crate::mixed: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::parent: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::parent::child: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::parent::free: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::sealed: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::stranger: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::user: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::open -> crate::user::nested: denied items=1 out=denied [#11] in=unconstrained macro=unconstrained
+  crate::parent -> crate: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent -> crate::a: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent -> crate::b: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent -> crate::c: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent -> crate::closed: denied items=1 out=denied [#13] in=denied [#0] macro=unconstrained
+  crate::parent -> crate::either: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent -> crate::guarded: denied items=1 out=denied [#13] in=denied [#4] macro=unconstrained
+  crate::parent -> crate::mixed: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent -> crate::open: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent -> crate::sealed: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent -> crate::stranger: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent -> crate::user: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent -> crate::user::nested: denied items=1 out=denied [#13] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::a: allowed items=1 out=allowed [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::b: allowed items=1 out=allowed [#15] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::c: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::closed: denied items=1 out=denied [#16] in=denied [#0] macro=unconstrained
+  crate::parent::child -> crate::either: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::guarded: denied items=1 out=denied [#16] in=denied [#4] macro=unconstrained
+  crate::parent::child -> crate::mixed: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::open: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::parent: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::parent::free: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::sealed: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::stranger: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::user: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::user::nested: denied items=1 out=denied [#16] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::a: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::b: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::c: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::closed: denied items=1 out=allowed [#17] in=denied [#0] macro=unconstrained
+  crate::parent::free -> crate::either: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::guarded: denied items=1 out=allowed [#17] in=denied [#4] macro=unconstrained
+  crate::parent::free -> crate::mixed: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::open: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::parent: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::parent::child: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::sealed: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::stranger: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::user: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::parent::free -> crate::user::nested: allowed items=1 out=allowed [#17] in=unconstrained macro=unconstrained
+  crate::sealed -> crate: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::a: allowed items=1 out=allowed [#19] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::b: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::c: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::closed: denied items=1 out=denied [#20] in=denied [#0] macro=unconstrained
+  crate::sealed -> crate::either: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::guarded: denied items=1 out=denied [#20] in=denied [#4] macro=unconstrained
+  crate::sealed -> crate::mixed: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::open: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::parent: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::parent::child: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::parent::free: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::stranger: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::user: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::sealed -> crate::user::nested: denied items=1 out=denied [#20] in=unconstrained macro=unconstrained
+  crate::stranger -> crate::closed: denied items=1 out=unconstrained in=denied [#0] macro=unconstrained
+  crate::stranger -> crate::guarded: denied items=1 out=unconstrained in=denied [#4] macro=unconstrained
+  crate::user -> crate::closed: denied items=1 out=unconstrained in=denied [#0] macro=unconstrained
+  crate::user -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] macro=unconstrained
+  crate::user::nested -> crate::closed: denied items=1 out=unconstrained in=denied [#0] macro=unconstrained
+  crate::user::nested -> crate::guarded: allowed items=1 out=unconstrained in=allowed [#3] macro=unconstrained

@@ -11,16 +11,19 @@ use crate::{
 };
 use std::collections::{BTreeSet, HashSet, VecDeque};
 
-/// The modules and the definitions of the active configuration: everything a local
-/// target can match.
+/// The modules and the definitions of the active configuration, with the other local
+/// items its references name: everything a rule with a local target can be asked about.
 #[derive(Clone, Copy)]
 pub struct Universe<'a> {
     pub modules: &'a [String],
     pub definitions: &'a [Definition],
+    /// The defining module and the path of each referenced item that is neither a module
+    /// nor a definition, such as a path in macro tokens that goes through a re-export.
+    pub referenced: &'a [(String, String)],
 }
 
 impl<'a> Universe<'a> {
-    // Each module and definition as its defining module and its path. A module defines
+    // Each module, definition and referenced item as its defining module and its path. A module defines
     // itself, as in a reference to it.
     fn items(self) -> impl Iterator<Item = (&'a str, &'a str)> {
         let modules = self.modules.iter().map(|m| (m.as_str(), m.as_str()));
@@ -28,7 +31,11 @@ impl<'a> Universe<'a> {
             .definitions
             .iter()
             .map(|d| (d.module.as_str(), d.item.as_str()));
-        modules.chain(definitions)
+        let referenced = self
+            .referenced
+            .iter()
+            .map(|(module, item)| (module.as_str(), item.as_str()));
+        modules.chain(definitions).chain(referenced)
     }
 }
 
@@ -282,6 +289,7 @@ mod tests {
     const NOTHING: Universe = Universe {
         modules: &[],
         definitions: &[],
+        referenced: &[],
     };
 
     fn t(path: &str, mode: Match) -> Target {
@@ -434,6 +442,7 @@ mod tests {
         let universe = Universe {
             modules: &modules,
             definitions: &definitions,
+            referenced: &[],
         };
         for (path, other, expected) in [
             // The other target covers the whole subtree, whatever is defined.
@@ -528,6 +537,7 @@ mod tests {
         let universe = Universe {
             modules: &modules,
             definitions: &definitions,
+            referenced: &[],
         };
         for (left, right, owner, witness) in [
             (

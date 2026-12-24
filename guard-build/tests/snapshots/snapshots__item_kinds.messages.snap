@@ -1,0 +1,28 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/item_kinds/lib.rs) with the default cfg
+---
+errors: 22
+  tests/item_kinds/lib.rs:72: crate::ui -> crate::defs::m violates incoming(macro) deny(crate::ui) at tests/item_kinds/lib.rs:15
+  tests/item_kinds/lib.rs:73: crate::ui -> crate::defs::Bits violates incoming(union) deny(crate::ui) at tests/item_kinds/lib.rs:11
+  tests/item_kinds/lib.rs:73: crate::ui -> crate::defs::Id violates incoming(type) deny(crate::ui) at tests/item_kinds/lib.rs:12
+  tests/item_kinds/lib.rs:73: crate::ui -> crate::defs::User violates incoming(struct) deny(crate::ui) at tests/item_kinds/lib.rs:9
+  tests/item_kinds/lib.rs:75: crate::ui -> crate::defs::MAX violates incoming(const) deny(crate::ui) at tests/item_kinds/lib.rs:13
+  tests/item_kinds/lib.rs:76: crate::ui -> crate::defs::COUNTER violates incoming(static) deny(crate::ui) at tests/item_kinds/lib.rs:14
+  tests/item_kinds/lib.rs:77: crate::ui -> crate::defs::User violates incoming(struct) deny(crate::ui) at tests/item_kinds/lib.rs:9
+  tests/item_kinds/lib.rs:77: crate::ui -> crate::defs::User::LIMIT violates incoming(inherent) deny(crate::ui) at tests/item_kinds/lib.rs:7
+  tests/item_kinds/lib.rs:78: crate::ui -> crate::defs::Status::Ready violates incoming(enum) deny(crate::ui) at tests/item_kinds/lib.rs:10
+  tests/item_kinds/lib.rs:79: crate::ui -> crate::defs::Shape violates incoming(trait) deny(crate::ui) at tests/item_kinds/lib.rs:6
+  tests/item_kinds/lib.rs:79: crate::ui -> crate::defs::Shape::SIDES violates incoming(trait) deny(crate::ui) at tests/item_kinds/lib.rs:6
+  tests/item_kinds/lib.rs:79: crate::ui -> crate::defs::User violates incoming(struct) deny(crate::ui) at tests/item_kinds/lib.rs:9
+  tests/item_kinds/lib.rs:80: crate::ui -> crate::defs::free violates incoming(fn) deny(crate::ui) at tests/item_kinds/lib.rs:8
+  tests/item_kinds/lib.rs:83: crate::ui -> crate::defs::Id violates incoming(type) deny(crate::ui) at tests/item_kinds/lib.rs:12
+  tests/item_kinds/lib.rs:83: crate::ui -> crate::defs::User::new violates incoming(inherent) deny(crate::ui) at tests/item_kinds/lib.rs:7
+  tests/item_kinds/lib.rs:86: crate::ui -> crate::defs::m violates incoming(macro) deny(crate::ui) at tests/item_kinds/lib.rs:15
+  tests/item_kinds/lib.rs:87: crate::ui -> crate::defs::m violates incoming(macro) deny(crate::ui) at tests/item_kinds/lib.rs:15
+  tests/item_kinds/lib.rs:88: crate::ui -> crate::defs::exported violates incoming(macro) deny(crate::ui) at tests/item_kinds/lib.rs:15
+  tests/item_kinds/lib.rs:89: crate::ui -> crate::defs::modern violates incoming(macro) deny(crate::ui) at tests/item_kinds/lib.rs:15
+  tests/item_kinds/lib.rs:90: crate::ui -> crate::textual::legacy violates incoming(macro) deny(crate::ui) at tests/item_kinds/lib.rs:63
+  tests/item_kinds/lib.rs:96: crate::caller -> crate::defs::m violates outgoing deny(exact(crate::defs::m), exact(crate::textual::legacy)) at tests/item_kinds/lib.rs:94
+  tests/item_kinds/lib.rs:97: crate::caller -> crate::textual::legacy violates outgoing deny(exact(crate::defs::m), exact(crate::textual::legacy)) at tests/item_kinds/lib.rs:94
+warnings: 0

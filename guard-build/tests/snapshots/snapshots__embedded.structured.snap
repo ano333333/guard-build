@@ -96,8 +96,8 @@ effective(all kinds): 21
 effective(trait): 6 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
   crate::entities -> crate::stores: denied items=1 out=denied [#0] in=unconstrained trait=unconstrained
 
-effective(impl): 6 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
-  crate::entities -> crate::stores: denied items=1 out=denied [#0] in=unconstrained impl=unconstrained
+effective(inherent): 6 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+  crate::entities -> crate::stores: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained
 
 effective(fn): 6 pairs, 3 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate -> crate::entities: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
@@ -109,3 +109,18 @@ effective(struct): 6 pairs, 1 not of the form `unconstrained items=1 out=unconst
 
 effective(enum): 6 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
   crate::entities -> crate::stores: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained
+
+effective(union): 6 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+  crate::entities -> crate::stores: denied items=1 out=denied [#0] in=unconstrained union=unconstrained
+
+effective(type): 6 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+  crate::entities -> crate::stores: denied items=1 out=denied [#0] in=unconstrained type=unconstrained
+
+effective(const): 6 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+  crate::entities -> crate::stores: denied items=1 out=denied [#0] in=unconstrained const=unconstrained
+
+effective(static): 6 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+  crate::entities -> crate::stores: denied items=1 out=denied [#0] in=unconstrained static=unconstrained
+
+effective(macro): 6 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+  crate::entities -> crate::stores: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained

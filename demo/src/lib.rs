@@ -1,6 +1,6 @@
 mod data {
     import_guard::architecture! {
-        incoming(impl) { allow_only(crate::consumer); }
+        incoming(inherent) { allow_only(crate::consumer); }
         incoming(trait) { allow_only(crate::consumer); }
         incoming { allow_only(crate::consumer, exact(crate::api)); }
     }

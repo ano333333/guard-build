@@ -119,10 +119,10 @@ references: 44
     incoming(struct): unconstrained
   tests/direct/lib.rs:22 crate::exact_module -> crate::domain::User target=crate::domain kind=struct qualifier
     incoming(struct): unconstrained
-  tests/direct/lib.rs:22 crate::exact_module -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:22 crate::exact_module -> crate::domain::User::new target=crate::domain kind=inherent
     outgoing: unconstrained
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/direct/lib.rs:23 crate::exact_module -> crate::domain::load target=crate::domain kind=fn
     outgoing: unconstrained
     incoming: unconstrained
@@ -140,10 +140,10 @@ references: 44
     incoming(struct): unconstrained
   tests/direct/lib.rs:32 crate::direct_module -> crate::domain::User target=crate::domain kind=struct qualifier
     incoming(struct): unconstrained
-  tests/direct/lib.rs:32 crate::direct_module -> crate::domain::User::new target=crate::domain kind=impl VIOLATES
+  tests/direct/lib.rs:32 crate::direct_module -> crate::domain::User::new target=crate::domain kind=inherent VIOLATES
     outgoing: denied #2
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/direct/lib.rs:33 crate::direct_module -> crate::domain::load target=crate::domain kind=fn VIOLATES
     outgoing: denied #2
     incoming: unconstrained
@@ -161,10 +161,10 @@ references: 44
     incoming(struct): unconstrained
   tests/direct/lib.rs:42 crate::members -> crate::domain::User target=crate::domain kind=struct qualifier
     incoming(struct): unconstrained
-  tests/direct/lib.rs:42 crate::members -> crate::domain::User::new target=crate::domain kind=impl VIOLATES
+  tests/direct/lib.rs:42 crate::members -> crate::domain::User::new target=crate::domain kind=inherent VIOLATES
     outgoing: denied #15
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/direct/lib.rs:43 crate::members -> crate::domain::load target=crate::domain kind=fn
     outgoing: unconstrained
     incoming: unconstrained
@@ -182,10 +182,10 @@ references: 44
     incoming(struct): unconstrained
   tests/direct/lib.rs:53 crate::lifted -> crate::domain::User target=crate::domain kind=struct qualifier
     incoming(struct): unconstrained
-  tests/direct/lib.rs:53 crate::lifted -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:53 crate::lifted -> crate::domain::User::new target=crate::domain kind=inherent
     outgoing: allowed #6
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/direct/lib.rs:54 crate::lifted -> crate::domain::load target=crate::domain kind=fn
     outgoing: allowed #6
     incoming: unconstrained
@@ -203,10 +203,10 @@ references: 44
     incoming(struct): unconstrained
   tests/direct/lib.rs:64 crate::narrowed -> crate::domain::User target=crate::domain kind=struct qualifier
     incoming(struct): unconstrained
-  tests/direct/lib.rs:64 crate::narrowed -> crate::domain::User::new target=crate::domain kind=impl VIOLATES
+  tests/direct/lib.rs:64 crate::narrowed -> crate::domain::User::new target=crate::domain kind=inherent VIOLATES
     outgoing: denied #17
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/direct/lib.rs:65 crate::narrowed -> crate::domain::load target=crate::domain kind=fn
     outgoing: allowed #16
     incoming: unconstrained
@@ -224,10 +224,10 @@ references: 44
     incoming(struct): unconstrained
   tests/direct/lib.rs:75 crate::apart -> crate::domain::User target=crate::domain kind=struct qualifier
     incoming(struct): unconstrained
-  tests/direct/lib.rs:75 crate::apart -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:75 crate::apart -> crate::domain::User::new target=crate::domain kind=inherent
     outgoing: allowed #0
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/direct/lib.rs:76 crate::apart -> crate::domain::load target=crate::domain kind=fn
     outgoing: allowed #0
     incoming: unconstrained
@@ -245,10 +245,10 @@ references: 44
     incoming(struct): unconstrained
   tests/direct/lib.rs:86 crate::globbed -> crate::domain::User target=crate::domain kind=struct qualifier
     incoming(struct): unconstrained
-  tests/direct/lib.rs:86 crate::globbed -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:86 crate::globbed -> crate::domain::User::new target=crate::domain kind=inherent
     outgoing: unconstrained
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/direct/lib.rs:87 crate::globbed -> crate::domain::load target=crate::domain kind=fn
     outgoing: unconstrained
     incoming: unconstrained
@@ -275,7 +275,7 @@ external groups: 0
 effective(all kinds): 240
   crate -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate -> crate::domain::sub: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -290,7 +290,7 @@ effective(all kinds): 240
   crate -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
   crate::apart -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::apart -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::apart -> crate::domain: partly-allowed items=4 out=partly-allowed [#0] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::apart -> crate::domain: partly-allowed items=4 out=partly-allowed [#0] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::apart -> crate::domain::sub: denied items=2 out=denied [#1] in=unconstrained fn=unconstrained
   crate::apart -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::apart -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -305,7 +305,7 @@ effective(all kinds): 240
   crate::apart -> crate::parent::child: unconstrained items=1 out=unconstrained in=unconstrained
   crate::direct_module -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::direct_module -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::direct_module -> crate::domain: mixed items=4 out=mixed [#2] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::direct_module -> crate::domain: mixed items=4 out=mixed [#2] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::direct_module -> crate::domain::sub: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::direct_module -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::direct_module -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -336,7 +336,7 @@ effective(all kinds): 240
   crate::domain::sub -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::domain::sub -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::domain::sub -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::domain::sub -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::domain::sub -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::domain::sub -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::domain::sub -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::domain::sub -> crate::exact_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
@@ -351,7 +351,7 @@ effective(all kinds): 240
   crate::empty -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::empty -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::empty -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::empty -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::empty -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::empty -> crate::domain::sub: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::empty -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::empty -> crate::exact_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
@@ -366,7 +366,7 @@ effective(all kinds): 240
   crate::entry -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::entry -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::entry -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::entry -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::entry -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::entry -> crate::domain::sub: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained transitive=[#3]
   crate::entry -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::entry -> crate::exact_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
@@ -381,7 +381,7 @@ effective(all kinds): 240
   crate::exact_module -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exact_module -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::exact_module -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::exact_module -> crate::domain: mixed items=4 out=mixed [#4] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::exact_module -> crate::domain: mixed items=4 out=mixed [#4] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::exact_module -> crate::domain::sub: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::exact_module -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exact_module -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -396,7 +396,7 @@ effective(all kinds): 240
   crate::globbed -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::globbed -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::globbed -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::globbed -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::globbed -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::globbed -> crate::domain::sub: mixed items=2 out=mixed [#5] in=unconstrained fn=unconstrained
   crate::globbed -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::globbed -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -411,7 +411,7 @@ effective(all kinds): 240
   crate::hop -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::hop -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::hop -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::hop -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::hop -> crate::domain: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::hop -> crate::domain::sub: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::hop -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::hop -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -426,7 +426,7 @@ effective(all kinds): 240
   crate::lifted -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::lifted -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::lifted -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::lifted -> crate::domain: mixed items=4 out=mixed [#6, #7] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::lifted -> crate::domain: mixed items=4 out=mixed [#6, #7] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::lifted -> crate::domain::sub: denied items=2 out=denied [#7] in=unconstrained fn=unconstrained
   crate::lifted -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::lifted -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -441,7 +441,7 @@ effective(all kinds): 240
   crate::lints -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::lints -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::lints -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::lints -> crate::domain: partly-allowed items=4 out=partly-allowed [#9] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::lints -> crate::domain: partly-allowed items=4 out=partly-allowed [#9] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::lints -> crate::domain::sub: partly-allowed items=2 out=partly-allowed [#9] in=unconstrained fn=unconstrained
   crate::lints -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::lints -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -456,7 +456,7 @@ effective(all kinds): 240
   crate::members -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::members -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::members -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::members -> crate::domain: mixed items=4 out=mixed [#15] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::members -> crate::domain: mixed items=4 out=mixed [#15] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::members -> crate::domain::sub: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::members -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::members -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -471,7 +471,7 @@ effective(all kinds): 240
   crate::narrowed -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::narrowed -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::narrowed -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::narrowed -> crate::domain: mixed items=4 out=mixed [#16, #17] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::narrowed -> crate::domain: mixed items=4 out=mixed [#16, #17] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::narrowed -> crate::domain::sub: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::narrowed -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::narrowed -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -486,7 +486,7 @@ effective(all kinds): 240
   crate::parent -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::parent -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::parent -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::parent -> crate::domain: mixed items=4 out=mixed [#18] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::parent -> crate::domain: mixed items=4 out=mixed [#18] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::parent -> crate::domain::sub: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::parent -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::parent -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -501,7 +501,7 @@ effective(all kinds): 240
   crate::parent::child -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::parent::child -> crate::apart: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::parent::child -> crate::direct_module: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::parent::child -> crate::domain: mixed items=4 out=mixed [#18, #19] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::parent::child -> crate::domain: mixed items=4 out=mixed [#18, #19] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::parent::child -> crate::domain::sub: allowed items=2 out=allowed [#19] in=unconstrained fn=unconstrained
   crate::parent::child -> crate::empty: unconstrained items=1 out=unconstrained in=unconstrained
   crate::parent::child -> crate::entry: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -531,23 +531,23 @@ effective(trait): 240 pairs, 15 not of the form `unconstrained items=1 out=uncon
   crate::parent::child -> crate::domain: denied items=1 out=denied [#18] in=unconstrained trait=unconstrained
   crate::parent::child -> crate::domain::sub: allowed items=1 out=allowed [#19] in=unconstrained trait=unconstrained
 
-effective(impl): 240 pairs, 16 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
-  crate::apart -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained impl=unconstrained
-  crate::apart -> crate::domain::sub: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::direct_module -> crate::domain: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
-  crate::entry -> crate::domain::sub: unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained transitive=[#3]
-  crate::globbed -> crate::domain::sub: denied items=1 out=denied [#5] in=unconstrained impl=unconstrained
-  crate::lifted -> crate::domain: allowed items=1 out=allowed [#6] in=unconstrained impl=unconstrained
-  crate::lifted -> crate::domain::sub: denied items=1 out=denied [#7] in=unconstrained impl=unconstrained
-  crate::lints -> crate::domain: allowed items=1 out=allowed [#9] in=unconstrained impl=unconstrained
-  crate::lints -> crate::domain::sub: allowed items=1 out=allowed [#9] in=unconstrained impl=unconstrained
-  crate::lints -> crate::empty: denied items=1 out=denied [#12] in=unconstrained impl=unconstrained
-  crate::lints -> crate::hop: allowed items=1 out=allowed [#8] in=unconstrained impl=unconstrained
-  crate::members -> crate::domain: denied items=1 out=denied [#15] in=unconstrained impl=unconstrained
-  crate::narrowed -> crate::domain: denied items=1 out=denied [#17] in=unconstrained impl=unconstrained
-  crate::parent -> crate::domain: denied items=1 out=denied [#18] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::domain: denied items=1 out=denied [#18] in=unconstrained impl=unconstrained
-  crate::parent::child -> crate::domain::sub: allowed items=1 out=allowed [#19] in=unconstrained impl=unconstrained
+effective(inherent): 240 pairs, 16 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+  crate::apart -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained inherent=unconstrained
+  crate::apart -> crate::domain::sub: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::direct_module -> crate::domain: denied items=1 out=denied [#2] in=unconstrained inherent=unconstrained
+  crate::entry -> crate::domain::sub: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#3]
+  crate::globbed -> crate::domain::sub: denied items=1 out=denied [#5] in=unconstrained inherent=unconstrained
+  crate::lifted -> crate::domain: allowed items=1 out=allowed [#6] in=unconstrained inherent=unconstrained
+  crate::lifted -> crate::domain::sub: denied items=1 out=denied [#7] in=unconstrained inherent=unconstrained
+  crate::lints -> crate::domain: allowed items=1 out=allowed [#9] in=unconstrained inherent=unconstrained
+  crate::lints -> crate::domain::sub: allowed items=1 out=allowed [#9] in=unconstrained inherent=unconstrained
+  crate::lints -> crate::empty: denied items=1 out=denied [#12] in=unconstrained inherent=unconstrained
+  crate::lints -> crate::hop: allowed items=1 out=allowed [#8] in=unconstrained inherent=unconstrained
+  crate::members -> crate::domain: denied items=1 out=denied [#15] in=unconstrained inherent=unconstrained
+  crate::narrowed -> crate::domain: denied items=1 out=denied [#17] in=unconstrained inherent=unconstrained
+  crate::parent -> crate::domain: denied items=1 out=denied [#18] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::domain: denied items=1 out=denied [#18] in=unconstrained inherent=unconstrained
+  crate::parent::child -> crate::domain::sub: allowed items=1 out=allowed [#19] in=unconstrained inherent=unconstrained
 
 effective(fn): 240 pairs, 120 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate -> crate::apart: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -704,3 +704,88 @@ effective(enum): 240 pairs, 15 not of the form `unconstrained items=1 out=uncons
   crate::parent -> crate::domain: denied items=1 out=denied [#18] in=unconstrained enum=unconstrained
   crate::parent::child -> crate::domain: denied items=1 out=denied [#18] in=unconstrained enum=unconstrained
   crate::parent::child -> crate::domain::sub: allowed items=1 out=allowed [#19] in=unconstrained enum=unconstrained
+
+effective(union): 240 pairs, 15 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+  crate::apart -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained union=unconstrained
+  crate::apart -> crate::domain::sub: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::direct_module -> crate::domain: denied items=1 out=denied [#2] in=unconstrained union=unconstrained
+  crate::entry -> crate::domain::sub: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#3]
+  crate::globbed -> crate::domain::sub: denied items=1 out=denied [#5] in=unconstrained union=unconstrained
+  crate::lifted -> crate::domain: allowed items=1 out=allowed [#6] in=unconstrained union=unconstrained
+  crate::lifted -> crate::domain::sub: denied items=1 out=denied [#7] in=unconstrained union=unconstrained
+  crate::lints -> crate::domain: allowed items=1 out=allowed [#9] in=unconstrained union=unconstrained
+  crate::lints -> crate::domain::sub: allowed items=1 out=allowed [#9] in=unconstrained union=unconstrained
+  crate::lints -> crate::empty: denied items=1 out=denied [#12] in=unconstrained union=unconstrained
+  crate::lints -> crate::hop: allowed items=1 out=allowed [#8] in=unconstrained union=unconstrained
+  crate::narrowed -> crate::domain: allowed items=1 out=allowed [#16] in=unconstrained union=unconstrained
+  crate::parent -> crate::domain: denied items=1 out=denied [#18] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::domain: denied items=1 out=denied [#18] in=unconstrained union=unconstrained
+  crate::parent::child -> crate::domain::sub: allowed items=1 out=allowed [#19] in=unconstrained union=unconstrained
+
+effective(type): 240 pairs, 15 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+  crate::apart -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained type=unconstrained
+  crate::apart -> crate::domain::sub: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::direct_module -> crate::domain: denied items=1 out=denied [#2] in=unconstrained type=unconstrained
+  crate::entry -> crate::domain::sub: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#3]
+  crate::globbed -> crate::domain::sub: denied items=1 out=denied [#5] in=unconstrained type=unconstrained
+  crate::lifted -> crate::domain: allowed items=1 out=allowed [#6] in=unconstrained type=unconstrained
+  crate::lifted -> crate::domain::sub: denied items=1 out=denied [#7] in=unconstrained type=unconstrained
+  crate::lints -> crate::domain: allowed items=1 out=allowed [#9] in=unconstrained type=unconstrained
+  crate::lints -> crate::domain::sub: allowed items=1 out=allowed [#9] in=unconstrained type=unconstrained
+  crate::lints -> crate::empty: denied items=1 out=denied [#12] in=unconstrained type=unconstrained
+  crate::lints -> crate::hop: allowed items=1 out=allowed [#8] in=unconstrained type=unconstrained
+  crate::narrowed -> crate::domain: allowed items=1 out=allowed [#16] in=unconstrained type=unconstrained
+  crate::parent -> crate::domain: denied items=1 out=denied [#18] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::domain: denied items=1 out=denied [#18] in=unconstrained type=unconstrained
+  crate::parent::child -> crate::domain::sub: allowed items=1 out=allowed [#19] in=unconstrained type=unconstrained
+
+effective(const): 240 pairs, 15 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+  crate::apart -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained const=unconstrained
+  crate::apart -> crate::domain::sub: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::direct_module -> crate::domain: denied items=1 out=denied [#2] in=unconstrained const=unconstrained
+  crate::entry -> crate::domain::sub: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#3]
+  crate::globbed -> crate::domain::sub: denied items=1 out=denied [#5] in=unconstrained const=unconstrained
+  crate::lifted -> crate::domain: allowed items=1 out=allowed [#6] in=unconstrained const=unconstrained
+  crate::lifted -> crate::domain::sub: denied items=1 out=denied [#7] in=unconstrained const=unconstrained
+  crate::lints -> crate::domain: allowed items=1 out=allowed [#9] in=unconstrained const=unconstrained
+  crate::lints -> crate::domain::sub: allowed items=1 out=allowed [#9] in=unconstrained const=unconstrained
+  crate::lints -> crate::empty: denied items=1 out=denied [#12] in=unconstrained const=unconstrained
+  crate::lints -> crate::hop: allowed items=1 out=allowed [#8] in=unconstrained const=unconstrained
+  crate::narrowed -> crate::domain: allowed items=1 out=allowed [#16] in=unconstrained const=unconstrained
+  crate::parent -> crate::domain: denied items=1 out=denied [#18] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::domain: denied items=1 out=denied [#18] in=unconstrained const=unconstrained
+  crate::parent::child -> crate::domain::sub: allowed items=1 out=allowed [#19] in=unconstrained const=unconstrained
+
+effective(static): 240 pairs, 15 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+  crate::apart -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained static=unconstrained
+  crate::apart -> crate::domain::sub: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::direct_module -> crate::domain: denied items=1 out=denied [#2] in=unconstrained static=unconstrained
+  crate::entry -> crate::domain::sub: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#3]
+  crate::globbed -> crate::domain::sub: denied items=1 out=denied [#5] in=unconstrained static=unconstrained
+  crate::lifted -> crate::domain: allowed items=1 out=allowed [#6] in=unconstrained static=unconstrained
+  crate::lifted -> crate::domain::sub: denied items=1 out=denied [#7] in=unconstrained static=unconstrained
+  crate::lints -> crate::domain: allowed items=1 out=allowed [#9] in=unconstrained static=unconstrained
+  crate::lints -> crate::domain::sub: allowed items=1 out=allowed [#9] in=unconstrained static=unconstrained
+  crate::lints -> crate::empty: denied items=1 out=denied [#12] in=unconstrained static=unconstrained
+  crate::lints -> crate::hop: allowed items=1 out=allowed [#8] in=unconstrained static=unconstrained
+  crate::narrowed -> crate::domain: allowed items=1 out=allowed [#16] in=unconstrained static=unconstrained
+  crate::parent -> crate::domain: denied items=1 out=denied [#18] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::domain: denied items=1 out=denied [#18] in=unconstrained static=unconstrained
+  crate::parent::child -> crate::domain::sub: allowed items=1 out=allowed [#19] in=unconstrained static=unconstrained
+
+effective(macro): 240 pairs, 15 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+  crate::apart -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained macro=unconstrained
+  crate::apart -> crate::domain::sub: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::direct_module -> crate::domain: denied items=1 out=denied [#2] in=unconstrained macro=unconstrained
+  crate::entry -> crate::domain::sub: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#3]
+  crate::globbed -> crate::domain::sub: denied items=1 out=denied [#5] in=unconstrained macro=unconstrained
+  crate::lifted -> crate::domain: allowed items=1 out=allowed [#6] in=unconstrained macro=unconstrained
+  crate::lifted -> crate::domain::sub: denied items=1 out=denied [#7] in=unconstrained macro=unconstrained
+  crate::lints -> crate::domain: allowed items=1 out=allowed [#9] in=unconstrained macro=unconstrained
+  crate::lints -> crate::domain::sub: allowed items=1 out=allowed [#9] in=unconstrained macro=unconstrained
+  crate::lints -> crate::empty: denied items=1 out=denied [#12] in=unconstrained macro=unconstrained
+  crate::lints -> crate::hop: allowed items=1 out=allowed [#8] in=unconstrained macro=unconstrained
+  crate::narrowed -> crate::domain: allowed items=1 out=allowed [#16] in=unconstrained macro=unconstrained
+  crate::parent -> crate::domain: denied items=1 out=denied [#18] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::domain: denied items=1 out=denied [#18] in=unconstrained macro=unconstrained
+  crate::parent::child -> crate::domain::sub: allowed items=1 out=allowed [#19] in=unconstrained macro=unconstrained

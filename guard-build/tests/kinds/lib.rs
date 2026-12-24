@@ -1,6 +1,6 @@
 mod domain {
     architecture! {
-        incoming(impl) { allow_only(crate::service); }
+        incoming(inherent) { allow_only(crate::service); }
         incoming(fn) { deny(crate::ui); }
         incoming(struct, enum) { deny(crate::adapter); }
         incoming(trait) { deny(crate::ui); }
@@ -54,7 +54,7 @@ mod contracts {
 }
 impl crate::contracts::ports::Save for crate::domain::User {}
 mod embedded {
-    architecture! { incoming(fn, impl) { allow_only(crate::adapter); } }
+    architecture! { incoming(fn, inherent) { allow_only(crate::adapter); } }
     pub fn default_id() -> usize { 0 }
     pub struct Id;
     impl Id { pub fn new() -> Self { Self } }

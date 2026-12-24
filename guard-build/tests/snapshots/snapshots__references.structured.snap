@@ -68,10 +68,10 @@ references: 25
     outgoing: denied #2
     incoming: unconstrained
     incoming(struct): unconstrained
-  tests/references/lib.rs:28 crate::methods -> crate::store::Db::get target=crate::store kind=impl VIOLATES
+  tests/references/lib.rs:28 crate::methods -> crate::store::Db::get target=crate::store kind=inherent VIOLATES
     outgoing: denied #2
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/references/lib.rs:31 crate::tokens -> crate::store target=crate::store kind=- VIOLATES
     outgoing: denied #7
     incoming: unconstrained
@@ -142,7 +142,7 @@ effective(all kinds): 90
   crate -> crate::methods: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::modules: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::serde_attrs: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate -> crate::store: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate -> crate::store: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate -> crate::store::cache: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -152,7 +152,7 @@ effective(all kinds): 90
   crate::codec -> crate::methods: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::codec -> crate::modules: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::codec -> crate::serde_attrs: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::codec -> crate::store: denied items=5 out=denied [#1] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::codec -> crate::store: denied items=5 out=denied [#1] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::codec -> crate::store::cache: denied items=2 out=denied [#1] in=unconstrained fn=unconstrained
   crate::codec -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::codec -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -162,7 +162,7 @@ effective(all kinds): 90
   crate::methods -> crate::codec: denied items=3 out=denied [#2] in=unconstrained fn=unconstrained struct=unconstrained
   crate::methods -> crate::modules: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::methods -> crate::serde_attrs: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::methods -> crate::store: denied items=5 out=denied [#2] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::methods -> crate::store: denied items=5 out=denied [#2] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::methods -> crate::store::cache: denied items=2 out=denied [#2] in=unconstrained fn=unconstrained
   crate::methods -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::methods -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -172,7 +172,7 @@ effective(all kinds): 90
   crate::modules -> crate::codec: denied items=3 out=denied [#3] in=unconstrained fn=unconstrained struct=unconstrained
   crate::modules -> crate::methods: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::modules -> crate::serde_attrs: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::modules -> crate::store: denied items=5 out=denied [#3] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::modules -> crate::store: denied items=5 out=denied [#3] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::modules -> crate::store::cache: denied items=2 out=denied [#3] in=unconstrained fn=unconstrained
   crate::modules -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::modules -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -182,7 +182,7 @@ effective(all kinds): 90
   crate::serde_attrs -> crate::codec: denied items=3 out=denied [#4] in=unconstrained fn=unconstrained struct=unconstrained
   crate::serde_attrs -> crate::methods: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::serde_attrs -> crate::modules: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::serde_attrs -> crate::store: denied items=5 out=denied [#4] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::serde_attrs -> crate::store: denied items=5 out=denied [#4] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::serde_attrs -> crate::store::cache: denied items=2 out=denied [#4] in=unconstrained fn=unconstrained
   crate::serde_attrs -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::serde_attrs -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -203,7 +203,7 @@ effective(all kinds): 90
   crate::store::cache -> crate::methods: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::store::cache -> crate::modules: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::store::cache -> crate::serde_attrs: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::store::cache -> crate::store: denied items=5 out=denied [#6] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::store::cache -> crate::store: denied items=5 out=denied [#6] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::store::cache -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::store::cache -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::tokens -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
@@ -213,7 +213,7 @@ effective(all kinds): 90
   crate::tokens -> crate::methods: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::tokens -> crate::modules: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::tokens -> crate::serde_attrs: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::tokens -> crate::store: denied items=5 out=denied [#7] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::tokens -> crate::store: denied items=5 out=denied [#7] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::tokens -> crate::store::cache: denied items=2 out=denied [#7] in=unconstrained fn=unconstrained
   crate::tokens -> crate::tokens::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::tokens::inner -> ::std (external): unconstrained items=5 out=unconstrained in=unconstrained
@@ -223,7 +223,7 @@ effective(all kinds): 90
   crate::tokens::inner -> crate::methods: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::tokens::inner -> crate::modules: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::tokens::inner -> crate::serde_attrs: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::tokens::inner -> crate::store: denied items=5 out=denied [#8] in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained
+  crate::tokens::inner -> crate::store: denied items=5 out=denied [#8] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained
   crate::tokens::inner -> crate::store::cache: denied items=2 out=denied [#8] in=unconstrained fn=unconstrained
   crate::tokens::inner -> crate::tokens: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
 
@@ -249,28 +249,28 @@ effective(trait): 72 pairs, 20 not of the form `unconstrained items=1 out=uncons
   crate::tokens::inner -> crate::store: denied items=1 out=denied [#8] in=unconstrained trait=unconstrained
   crate::tokens::inner -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained trait=unconstrained
 
-effective(impl): 72 pairs, 21 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
-  crate -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::codec -> crate::store: denied items=2 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::codec -> crate::store::cache: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::methods -> crate::codec: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
-  crate::methods -> crate::store: denied items=2 out=denied [#2] in=unconstrained impl=unconstrained
-  crate::methods -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
-  crate::modules -> crate::codec: denied items=1 out=denied [#3] in=unconstrained impl=unconstrained
-  crate::modules -> crate::store: denied items=2 out=denied [#3] in=unconstrained impl=unconstrained
-  crate::modules -> crate::store::cache: denied items=1 out=denied [#3] in=unconstrained impl=unconstrained
-  crate::serde_attrs -> crate::codec: denied items=1 out=denied [#4] in=unconstrained impl=unconstrained
-  crate::serde_attrs -> crate::store: denied items=2 out=denied [#4] in=unconstrained impl=unconstrained
-  crate::serde_attrs -> crate::store::cache: denied items=1 out=denied [#4] in=unconstrained impl=unconstrained
-  crate::store -> crate::codec: denied items=1 out=denied [#5] in=unconstrained impl=unconstrained
-  crate::store::cache -> crate::codec: denied items=1 out=denied [#6] in=unconstrained impl=unconstrained
-  crate::store::cache -> crate::store: denied items=2 out=denied [#6] in=unconstrained impl=unconstrained
-  crate::tokens -> crate::codec: denied items=1 out=denied [#7] in=unconstrained impl=unconstrained
-  crate::tokens -> crate::store: denied items=2 out=denied [#7] in=unconstrained impl=unconstrained
-  crate::tokens -> crate::store::cache: denied items=1 out=denied [#7] in=unconstrained impl=unconstrained
-  crate::tokens::inner -> crate::codec: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::tokens::inner -> crate::store: denied items=2 out=denied [#8] in=unconstrained impl=unconstrained
-  crate::tokens::inner -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained impl=unconstrained
+effective(inherent): 72 pairs, 21 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+  crate -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::codec -> crate::store: denied items=2 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::codec -> crate::store::cache: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::methods -> crate::codec: denied items=1 out=denied [#2] in=unconstrained inherent=unconstrained
+  crate::methods -> crate::store: denied items=2 out=denied [#2] in=unconstrained inherent=unconstrained
+  crate::methods -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained inherent=unconstrained
+  crate::modules -> crate::codec: denied items=1 out=denied [#3] in=unconstrained inherent=unconstrained
+  crate::modules -> crate::store: denied items=2 out=denied [#3] in=unconstrained inherent=unconstrained
+  crate::modules -> crate::store::cache: denied items=1 out=denied [#3] in=unconstrained inherent=unconstrained
+  crate::serde_attrs -> crate::codec: denied items=1 out=denied [#4] in=unconstrained inherent=unconstrained
+  crate::serde_attrs -> crate::store: denied items=2 out=denied [#4] in=unconstrained inherent=unconstrained
+  crate::serde_attrs -> crate::store::cache: denied items=1 out=denied [#4] in=unconstrained inherent=unconstrained
+  crate::store -> crate::codec: denied items=1 out=denied [#5] in=unconstrained inherent=unconstrained
+  crate::store::cache -> crate::codec: denied items=1 out=denied [#6] in=unconstrained inherent=unconstrained
+  crate::store::cache -> crate::store: denied items=2 out=denied [#6] in=unconstrained inherent=unconstrained
+  crate::tokens -> crate::codec: denied items=1 out=denied [#7] in=unconstrained inherent=unconstrained
+  crate::tokens -> crate::store: denied items=2 out=denied [#7] in=unconstrained inherent=unconstrained
+  crate::tokens -> crate::store::cache: denied items=1 out=denied [#7] in=unconstrained inherent=unconstrained
+  crate::tokens::inner -> crate::codec: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::tokens::inner -> crate::store: denied items=2 out=denied [#8] in=unconstrained inherent=unconstrained
+  crate::tokens::inner -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained inherent=unconstrained
 
 effective(fn): 72 pairs, 28 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -345,3 +345,113 @@ effective(enum): 72 pairs, 20 not of the form `unconstrained items=1 out=unconst
   crate::tokens::inner -> crate::codec: denied items=1 out=denied [#8] in=unconstrained enum=unconstrained
   crate::tokens::inner -> crate::store: denied items=1 out=denied [#8] in=unconstrained enum=unconstrained
   crate::tokens::inner -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained enum=unconstrained
+
+effective(union): 72 pairs, 20 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+  crate::codec -> crate::store: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::codec -> crate::store::cache: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::methods -> crate::codec: denied items=1 out=denied [#2] in=unconstrained union=unconstrained
+  crate::methods -> crate::store: denied items=1 out=denied [#2] in=unconstrained union=unconstrained
+  crate::methods -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained union=unconstrained
+  crate::modules -> crate::codec: denied items=1 out=denied [#3] in=unconstrained union=unconstrained
+  crate::modules -> crate::store: denied items=1 out=denied [#3] in=unconstrained union=unconstrained
+  crate::modules -> crate::store::cache: denied items=1 out=denied [#3] in=unconstrained union=unconstrained
+  crate::serde_attrs -> crate::codec: denied items=1 out=denied [#4] in=unconstrained union=unconstrained
+  crate::serde_attrs -> crate::store: denied items=1 out=denied [#4] in=unconstrained union=unconstrained
+  crate::serde_attrs -> crate::store::cache: denied items=1 out=denied [#4] in=unconstrained union=unconstrained
+  crate::store -> crate::codec: denied items=1 out=denied [#5] in=unconstrained union=unconstrained
+  crate::store::cache -> crate::codec: denied items=1 out=denied [#6] in=unconstrained union=unconstrained
+  crate::store::cache -> crate::store: denied items=1 out=denied [#6] in=unconstrained union=unconstrained
+  crate::tokens -> crate::codec: denied items=1 out=denied [#7] in=unconstrained union=unconstrained
+  crate::tokens -> crate::store: denied items=1 out=denied [#7] in=unconstrained union=unconstrained
+  crate::tokens -> crate::store::cache: denied items=1 out=denied [#7] in=unconstrained union=unconstrained
+  crate::tokens::inner -> crate::codec: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::tokens::inner -> crate::store: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+  crate::tokens::inner -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained union=unconstrained
+
+effective(type): 72 pairs, 20 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+  crate::codec -> crate::store: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::codec -> crate::store::cache: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::methods -> crate::codec: denied items=1 out=denied [#2] in=unconstrained type=unconstrained
+  crate::methods -> crate::store: denied items=1 out=denied [#2] in=unconstrained type=unconstrained
+  crate::methods -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained type=unconstrained
+  crate::modules -> crate::codec: denied items=1 out=denied [#3] in=unconstrained type=unconstrained
+  crate::modules -> crate::store: denied items=1 out=denied [#3] in=unconstrained type=unconstrained
+  crate::modules -> crate::store::cache: denied items=1 out=denied [#3] in=unconstrained type=unconstrained
+  crate::serde_attrs -> crate::codec: denied items=1 out=denied [#4] in=unconstrained type=unconstrained
+  crate::serde_attrs -> crate::store: denied items=1 out=denied [#4] in=unconstrained type=unconstrained
+  crate::serde_attrs -> crate::store::cache: denied items=1 out=denied [#4] in=unconstrained type=unconstrained
+  crate::store -> crate::codec: denied items=1 out=denied [#5] in=unconstrained type=unconstrained
+  crate::store::cache -> crate::codec: denied items=1 out=denied [#6] in=unconstrained type=unconstrained
+  crate::store::cache -> crate::store: denied items=1 out=denied [#6] in=unconstrained type=unconstrained
+  crate::tokens -> crate::codec: denied items=1 out=denied [#7] in=unconstrained type=unconstrained
+  crate::tokens -> crate::store: denied items=1 out=denied [#7] in=unconstrained type=unconstrained
+  crate::tokens -> crate::store::cache: denied items=1 out=denied [#7] in=unconstrained type=unconstrained
+  crate::tokens::inner -> crate::codec: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::tokens::inner -> crate::store: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+  crate::tokens::inner -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained type=unconstrained
+
+effective(const): 72 pairs, 20 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+  crate::codec -> crate::store: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::codec -> crate::store::cache: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::methods -> crate::codec: denied items=1 out=denied [#2] in=unconstrained const=unconstrained
+  crate::methods -> crate::store: denied items=1 out=denied [#2] in=unconstrained const=unconstrained
+  crate::methods -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained const=unconstrained
+  crate::modules -> crate::codec: denied items=1 out=denied [#3] in=unconstrained const=unconstrained
+  crate::modules -> crate::store: denied items=1 out=denied [#3] in=unconstrained const=unconstrained
+  crate::modules -> crate::store::cache: denied items=1 out=denied [#3] in=unconstrained const=unconstrained
+  crate::serde_attrs -> crate::codec: denied items=1 out=denied [#4] in=unconstrained const=unconstrained
+  crate::serde_attrs -> crate::store: denied items=1 out=denied [#4] in=unconstrained const=unconstrained
+  crate::serde_attrs -> crate::store::cache: denied items=1 out=denied [#4] in=unconstrained const=unconstrained
+  crate::store -> crate::codec: denied items=1 out=denied [#5] in=unconstrained const=unconstrained
+  crate::store::cache -> crate::codec: denied items=1 out=denied [#6] in=unconstrained const=unconstrained
+  crate::store::cache -> crate::store: denied items=1 out=denied [#6] in=unconstrained const=unconstrained
+  crate::tokens -> crate::codec: denied items=1 out=denied [#7] in=unconstrained const=unconstrained
+  crate::tokens -> crate::store: denied items=1 out=denied [#7] in=unconstrained const=unconstrained
+  crate::tokens -> crate::store::cache: denied items=1 out=denied [#7] in=unconstrained const=unconstrained
+  crate::tokens::inner -> crate::codec: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::tokens::inner -> crate::store: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+  crate::tokens::inner -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained const=unconstrained
+
+effective(static): 72 pairs, 20 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+  crate::codec -> crate::store: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::codec -> crate::store::cache: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::methods -> crate::codec: denied items=1 out=denied [#2] in=unconstrained static=unconstrained
+  crate::methods -> crate::store: denied items=1 out=denied [#2] in=unconstrained static=unconstrained
+  crate::methods -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained static=unconstrained
+  crate::modules -> crate::codec: denied items=1 out=denied [#3] in=unconstrained static=unconstrained
+  crate::modules -> crate::store: denied items=1 out=denied [#3] in=unconstrained static=unconstrained
+  crate::modules -> crate::store::cache: denied items=1 out=denied [#3] in=unconstrained static=unconstrained
+  crate::serde_attrs -> crate::codec: denied items=1 out=denied [#4] in=unconstrained static=unconstrained
+  crate::serde_attrs -> crate::store: denied items=1 out=denied [#4] in=unconstrained static=unconstrained
+  crate::serde_attrs -> crate::store::cache: denied items=1 out=denied [#4] in=unconstrained static=unconstrained
+  crate::store -> crate::codec: denied items=1 out=denied [#5] in=unconstrained static=unconstrained
+  crate::store::cache -> crate::codec: denied items=1 out=denied [#6] in=unconstrained static=unconstrained
+  crate::store::cache -> crate::store: denied items=1 out=denied [#6] in=unconstrained static=unconstrained
+  crate::tokens -> crate::codec: denied items=1 out=denied [#7] in=unconstrained static=unconstrained
+  crate::tokens -> crate::store: denied items=1 out=denied [#7] in=unconstrained static=unconstrained
+  crate::tokens -> crate::store::cache: denied items=1 out=denied [#7] in=unconstrained static=unconstrained
+  crate::tokens::inner -> crate::codec: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::tokens::inner -> crate::store: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+  crate::tokens::inner -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained static=unconstrained
+
+effective(macro): 72 pairs, 20 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+  crate::codec -> crate::store: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::codec -> crate::store::cache: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::methods -> crate::codec: denied items=1 out=denied [#2] in=unconstrained macro=unconstrained
+  crate::methods -> crate::store: denied items=1 out=denied [#2] in=unconstrained macro=unconstrained
+  crate::methods -> crate::store::cache: denied items=1 out=denied [#2] in=unconstrained macro=unconstrained
+  crate::modules -> crate::codec: denied items=1 out=denied [#3] in=unconstrained macro=unconstrained
+  crate::modules -> crate::store: denied items=1 out=denied [#3] in=unconstrained macro=unconstrained
+  crate::modules -> crate::store::cache: denied items=1 out=denied [#3] in=unconstrained macro=unconstrained
+  crate::serde_attrs -> crate::codec: denied items=1 out=denied [#4] in=unconstrained macro=unconstrained
+  crate::serde_attrs -> crate::store: denied items=1 out=denied [#4] in=unconstrained macro=unconstrained
+  crate::serde_attrs -> crate::store::cache: denied items=1 out=denied [#4] in=unconstrained macro=unconstrained
+  crate::store -> crate::codec: denied items=1 out=denied [#5] in=unconstrained macro=unconstrained
+  crate::store::cache -> crate::codec: denied items=1 out=denied [#6] in=unconstrained macro=unconstrained
+  crate::store::cache -> crate::store: denied items=1 out=denied [#6] in=unconstrained macro=unconstrained
+  crate::tokens -> crate::codec: denied items=1 out=denied [#7] in=unconstrained macro=unconstrained
+  crate::tokens -> crate::store: denied items=1 out=denied [#7] in=unconstrained macro=unconstrained
+  crate::tokens -> crate::store::cache: denied items=1 out=denied [#7] in=unconstrained macro=unconstrained
+  crate::tokens::inner -> crate::codec: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::tokens::inner -> crate::store: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained
+  crate::tokens::inner -> crate::store::cache: denied items=1 out=denied [#8] in=unconstrained macro=unconstrained

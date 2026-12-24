@@ -3,12 +3,13 @@
 use super::{Definition, Kind, Location, config, db, embedded, external, path, prelude::Prelude};
 use ra_ap_cfg::CfgOptions;
 use ra_ap_hir::{
-    Adt, AsAssocItem, Crate, Module, ModuleDef, PathResolution, Semantics, SemanticsScope,
+    Adt, AsAssocItem, Crate, Impl, Macro, MacroKind, Module, ModuleDef, PathResolution, Semantics,
+    SemanticsScope,
 };
 use ra_ap_ide_db::RootDatabase;
 use ra_ap_syntax::{AstNode, SyntaxNode, ast, ast::make};
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
     path::Path,
 };
 
@@ -45,6 +46,11 @@ pub(crate) struct Extraction {
     /// The type in `Type::member`, checked only by `incoming(kind)`.
     pub qualifiers: Vec<Edge>,
     pub definitions: Vec<Definition>,
+    /// The defining module and the path of every local item an edge or a qualifier
+    /// names that is neither a module nor among `definitions`, sorted and deduplicated:
+    /// a path written in macro tokens that goes through a re-export, for one. Rules are
+    /// asked about these too, so target comparisons count them.
+    pub referenced: Vec<(String, String)>,
     /// The prelude the crate root selects, std's or core's.
     pub prelude: Prelude,
 }
@@ -132,6 +138,12 @@ pub(crate) fn extract(
     let mut edges = vec![];
     let mut qualifiers = vec![];
     let mut declared = false;
+    // Written anywhere, also in a block: `const _: () = { impl User { ... } };`.
+    let mut impls = vec![];
+    let mut macros = vec![];
+    // Indices of the edges read from macro tokens and serde strings, with whether the
+    // path is the name of a macro call.
+    let mut textual = vec![];
     let krate = Crate::all(&db)[0];
     let modules = krate.modules(&db);
     let names = modules.iter().map(|m| name(&db, *m)).collect::<Vec<_>>();
@@ -190,6 +202,12 @@ pub(crate) fn extract(
             imports.record_extern(ext)
         }
         for node in nodes {
+            if let Some(found) = ast::Impl::cast(node.clone()).and_then(|i| sem.to_impl_def(&i)) {
+                impls.push(found);
+            }
+            if let Some(found) = ast::Macro::cast(node.clone()).and_then(|m| sem.to_macro_def(&m)) {
+                macros.push(found);
+            }
             if let Some(call) = ast::MacroCall::cast(node.clone())
                 && is_architecture(&call, &imports)
             {
@@ -210,7 +228,7 @@ pub(crate) fn extract(
                 });
                 continue;
             }
-            for (raw, single) in embedded::paths(&node) {
+            for (raw, single, call) in embedded::paths(&node) {
                 let Some(scope) = sem.scope(&node) else {
                     continue;
                 };
@@ -232,6 +250,7 @@ pub(crate) fn extract(
                         continue;
                     };
                     if target.as_ref() != Some(&source) {
+                        textual.push((edges.len(), call));
                         edges.push(Edge {
                             source: source.clone(),
                             target,
@@ -291,18 +310,52 @@ pub(crate) fn extract(
                 continue;
             };
             let source = name(&db, scope.module());
+            // A macro call names a macro, whatever else has its name.
+            let resolution = match node.parent().and_then(ast::MacroCall::cast) {
+                Some(call) => sem
+                    .resolve_macro_call(&call)
+                    .map(|m| PathResolution::Def(ModuleDef::Macro(m))),
+                None => sem.resolve_path(&p),
+            };
+            // A `use` imports the name in every namespace: a macro beside the function
+            // or type of the same name is a reference of its own.
+            if node
+                .parent()
+                .is_some_and(|n| ast::UseTree::can_cast(n.kind()))
+                && !matches!(resolution, Some(PathResolution::Def(ModuleDef::Macro(_))))
+                && let Some(PathResolution::Def(found @ ModuleDef::Macro(_))) =
+                    sem.resolve_path_per_ns(&p).and_then(|r| r.macro_ns)
+                && let Some(found) = definition(&db, found)
+                && found.module != source
+            {
+                edges.push(Edge {
+                    source: source.clone(),
+                    target: Some(found.module),
+                    item: found.item,
+                    loc: location(&node),
+                    kind: found.kind,
+                });
+            }
             let Definition {
                 module: target,
                 item,
                 kind,
-            } = match sem.resolve_path(&p) {
+            } = match resolution {
                 Some(PathResolution::Def(def)) => {
                     // Type::member explicitly names a type as well as an operation.
                     // Keep that classification separate from outgoing item matching.
-                    if def.as_assoc_item(&db).is_some()
-                        && let Some(prefix) = p.qualifier()
-                        && let Some(PathResolution::Def(ty @ ModuleDef::Adt(_))) =
-                            sem.resolve_path(&prefix)
+                    // The type is named as written: an alias in `Id::new()` is a
+                    // reference to the alias, not to the type it stands for. An alias
+                    // is also the only trace of itself in `Alias::Variant`, where the
+                    // variant belongs to the enum.
+                    if let Some(prefix) = p.qualifier()
+                        && let Some(PathResolution::Def(ty)) = sem.resolve_path(&prefix)
+                        && ty.as_assoc_item(&db).is_none()
+                        && match ty {
+                            ModuleDef::Adt(_) => def.as_assoc_item(&db).is_some(),
+                            ModuleDef::TypeAlias(_) => true,
+                            _ => false,
+                        }
                         && let Some(Definition {
                             module: target,
                             item,
@@ -354,16 +407,37 @@ pub(crate) fn extract(
     }
     // Macro tokens and serde strings lack HIR path nodes. Only classify a reconstructed
     // path when it matches a known definition, never by guessing from capitalization.
-    let definitions = definitions(&db, &modules);
+    let definitions = definitions(&db, &modules, impls, macros);
+    // A macro may share its path with a module, a function or a type. So the defining
+    // module must agree too, and only `path!` names a macro.
     let kinds: HashMap<_, _> = definitions
         .iter()
-        .filter_map(|d| Some((d.item.as_str(), d.kind?)))
+        .filter_map(|d| {
+            let kind = d.kind?;
+            let key = (d.module.as_str(), d.item.as_str(), kind == Kind::Macro);
+            Some((key, kind))
+        })
         .collect();
-    for edge in &mut edges {
-        if edge.kind.is_none() && edge.target.is_some() {
-            edge.kind = kinds.get(edge.item.as_str()).copied();
+    for (index, call) in textual {
+        let edge = &mut edges[index];
+        if let Some(target) = &edge.target {
+            edge.kind = kinds
+                .get(&(target.as_str(), edge.item.as_str(), call))
+                .copied();
         }
     }
+    let known: HashSet<_> = names
+        .iter()
+        .map(String::as_str)
+        .chain(definitions.iter().map(|d| d.item.as_str()))
+        .collect();
+    let referenced: BTreeSet<_> = edges
+        .iter()
+        .chain(&qualifiers)
+        .filter(|edge| !known.contains(edge.item.as_str()))
+        .filter_map(|edge| Some((edge.target.clone()?, edge.item.clone())))
+        .collect();
+    let referenced = referenced.into_iter().collect();
     Extraction {
         modules: names,
         declarations,
@@ -371,6 +445,7 @@ pub(crate) fn extract(
         edges,
         qualifiers,
         definitions,
+        referenced,
         prelude,
     }
 }
@@ -396,7 +471,7 @@ fn definition(db: &RootDatabase, def: ModuleDef) -> Option<Definition> {
                     .implementing_ty(db)
                     .and_then(|ty| ty.as_adt())
                     .map(ModuleDef::Adt),
-                Some(Kind::Impl),
+                Some(Kind::Inherent),
             )
         }
     } else {
@@ -407,8 +482,18 @@ fn definition(db: &RootDatabase, def: ModuleDef) -> Option<Definition> {
             ),
             ModuleDef::Adt(Adt::Enum(_)) => (None, Some(Kind::Enum)),
             ModuleDef::Adt(Adt::Struct(_)) => (None, Some(Kind::Struct)),
+            ModuleDef::Adt(Adt::Union(_)) => (None, Some(Kind::Union)),
             ModuleDef::Trait(_) => (None, Some(Kind::Trait)),
             ModuleDef::Function(_) => (None, Some(Kind::Function)),
+            // The alias itself, never the type it stands for.
+            ModuleDef::TypeAlias(_) => (None, Some(Kind::Type)),
+            ModuleDef::Const(_) => (None, Some(Kind::Const)),
+            ModuleDef::Static(_) => (None, Some(Kind::Static)),
+            // `macro_rules!` and `macro`, in the module that writes them even under
+            // `#[macro_export]`. Procedural and builtin macros have no kind.
+            ModuleDef::Macro(m) if m.kind(db) == MacroKind::Declarative => {
+                (None, Some(Kind::Macro))
+            }
             _ => (None, None),
         }
     };
@@ -424,8 +509,16 @@ fn definition(db: &RootDatabase, def: ModuleDef) -> Option<Definition> {
     })
 }
 
-// Every named definition except modules, sorted and deduplicated.
-fn definitions(db: &RootDatabase, modules: &[Module]) -> Vec<Definition> {
+// Every named definition except modules, sorted and deduplicated. `impls` and `macros`
+// are those found in the syntax, which adds what no module scope lists: the impls written
+// in a block, and the macros in one or without a path (a `macro_rules!` that is neither
+// exported nor re-exported by a `use` is only in textual scope).
+fn definitions(
+    db: &RootDatabase,
+    modules: &[Module],
+    mut impls: Vec<Impl>,
+    macros: Vec<Macro>,
+) -> Vec<Definition> {
     let mut found = vec![];
     let mut record = |def| {
         if !matches!(def, ModuleDef::Module(_))
@@ -451,13 +544,24 @@ fn definitions(db: &RootDatabase, modules: &[Module]) -> Vec<Definition> {
                 _ => {}
             }
         }
-        for implementation in module.impl_defs(db) {
-            if implementation.trait_(db).is_none() {
-                for item in implementation.items(db) {
-                    record(item.into())
-                }
+        impls.extend(module.impl_defs(db));
+        // Textual scope also holds the macros a macro expansion defines, which are not
+        // in the syntax, beside those inherited from the enclosing modules.
+        for found in module.legacy_macros(db) {
+            if found.module(db) == module {
+                record(ModuleDef::Macro(found))
             }
         }
+    }
+    for implementation in impls {
+        if implementation.trait_(db).is_none() {
+            for item in implementation.items(db) {
+                record(item.into())
+            }
+        }
+    }
+    for found in macros {
+        record(ModuleDef::Macro(found))
     }
     found.sort();
     found.dedup();

@@ -188,10 +188,20 @@ effective(all kinds): 78
 
 effective(trait): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
 
-effective(impl): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
+effective(inherent): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
 
 effective(fn): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
 
 effective(struct): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
 
 effective(enum): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
+
+effective(union): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+
+effective(type): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+
+effective(const): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+
+effective(static): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+
+effective(macro): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:

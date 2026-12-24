@@ -127,43 +127,43 @@ references: 44
   tests/direct/lib.rs:19 crate::exact_module -> crate::domain target=crate::domain kind=-
   tests/direct/lib.rs:20 crate::exact_module -> crate::domain::User target=crate::domain kind=struct
   tests/direct/lib.rs:22 crate::exact_module -> crate::domain::User target=crate::domain kind=struct qualifier
-  tests/direct/lib.rs:22 crate::exact_module -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:22 crate::exact_module -> crate::domain::User::new target=crate::domain kind=inherent
   tests/direct/lib.rs:23 crate::exact_module -> crate::domain::load target=crate::domain kind=fn
   tests/direct/lib.rs:24 crate::exact_module -> crate::domain::sub::f target=crate::domain::sub kind=fn
   tests/direct/lib.rs:29 crate::direct_module -> crate::domain target=crate::domain kind=-
   tests/direct/lib.rs:30 crate::direct_module -> crate::domain::User target=crate::domain kind=struct
   tests/direct/lib.rs:32 crate::direct_module -> crate::domain::User target=crate::domain kind=struct qualifier
-  tests/direct/lib.rs:32 crate::direct_module -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:32 crate::direct_module -> crate::domain::User::new target=crate::domain kind=inherent
   tests/direct/lib.rs:33 crate::direct_module -> crate::domain::load target=crate::domain kind=fn
   tests/direct/lib.rs:34 crate::direct_module -> crate::domain::sub::f target=crate::domain::sub kind=fn
   tests/direct/lib.rs:39 crate::members -> crate::domain target=crate::domain kind=-
   tests/direct/lib.rs:40 crate::members -> crate::domain::User target=crate::domain kind=struct
   tests/direct/lib.rs:42 crate::members -> crate::domain::User target=crate::domain kind=struct qualifier
-  tests/direct/lib.rs:42 crate::members -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:42 crate::members -> crate::domain::User::new target=crate::domain kind=inherent
   tests/direct/lib.rs:43 crate::members -> crate::domain::load target=crate::domain kind=fn
   tests/direct/lib.rs:44 crate::members -> crate::domain::sub::f target=crate::domain::sub kind=fn
   tests/direct/lib.rs:50 crate::lifted -> crate::domain target=crate::domain kind=-
   tests/direct/lib.rs:51 crate::lifted -> crate::domain::User target=crate::domain kind=struct
   tests/direct/lib.rs:53 crate::lifted -> crate::domain::User target=crate::domain kind=struct qualifier
-  tests/direct/lib.rs:53 crate::lifted -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:53 crate::lifted -> crate::domain::User::new target=crate::domain kind=inherent
   tests/direct/lib.rs:54 crate::lifted -> crate::domain::load target=crate::domain kind=fn
   tests/direct/lib.rs:55 crate::lifted -> crate::domain::sub::f target=crate::domain::sub kind=fn
   tests/direct/lib.rs:61 crate::narrowed -> crate::domain target=crate::domain kind=-
   tests/direct/lib.rs:62 crate::narrowed -> crate::domain::User target=crate::domain kind=struct
   tests/direct/lib.rs:64 crate::narrowed -> crate::domain::User target=crate::domain kind=struct qualifier
-  tests/direct/lib.rs:64 crate::narrowed -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:64 crate::narrowed -> crate::domain::User::new target=crate::domain kind=inherent
   tests/direct/lib.rs:65 crate::narrowed -> crate::domain::load target=crate::domain kind=fn
   tests/direct/lib.rs:66 crate::narrowed -> crate::domain::sub::f target=crate::domain::sub kind=fn
   tests/direct/lib.rs:72 crate::apart -> crate::domain target=crate::domain kind=-
   tests/direct/lib.rs:73 crate::apart -> crate::domain::User target=crate::domain kind=struct
   tests/direct/lib.rs:75 crate::apart -> crate::domain::User target=crate::domain kind=struct qualifier
-  tests/direct/lib.rs:75 crate::apart -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:75 crate::apart -> crate::domain::User::new target=crate::domain kind=inherent
   tests/direct/lib.rs:76 crate::apart -> crate::domain::load target=crate::domain kind=fn
   tests/direct/lib.rs:77 crate::apart -> crate::domain::sub::f target=crate::domain::sub kind=fn
   tests/direct/lib.rs:83 crate::globbed -> crate::domain target=crate::domain kind=-
   tests/direct/lib.rs:84 crate::globbed -> crate::domain::User target=crate::domain kind=struct
   tests/direct/lib.rs:86 crate::globbed -> crate::domain::User target=crate::domain kind=struct qualifier
-  tests/direct/lib.rs:86 crate::globbed -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:86 crate::globbed -> crate::domain::User::new target=crate::domain kind=inherent
   tests/direct/lib.rs:87 crate::globbed -> crate::domain::load target=crate::domain kind=fn
   tests/direct/lib.rs:88 crate::globbed -> crate::domain::sub::f target=crate::domain::sub kind=fn
   tests/direct/lib.rs:111 crate::entry -> crate::hop::go target=crate::hop kind=fn
@@ -177,10 +177,20 @@ effective(all kinds): 0
 
 effective(trait): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
 
-effective(impl): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
+effective(inherent): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
 
 effective(fn): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
 
 effective(struct): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
 
 effective(enum): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
+
+effective(union): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+
+effective(type): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+
+effective(const): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+
+effective(static): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+
+effective(macro): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:

@@ -44,30 +44,61 @@ impl Direction {
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum Kind {
+    /// A trait and its associated items: methods, constants and types.
     Trait,
-    Impl,
+    /// The associated functions, methods and constants of a type's own `impl` blocks.
+    Inherent,
+    /// A free function.
     Function,
     Struct,
+    /// An enum and its variants.
     Enum,
+    Union,
+    /// A free type alias, `type X = ...;`. A reference to it is not one to the aliased
+    /// type.
+    Type,
+    /// A free constant. Associated constants are [`Kind::Trait`] or [`Kind::Inherent`].
+    Const,
+    Static,
+    /// A `macro_rules!` or `macro` definition of the crate.
+    Macro,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 5] = [
+    pub const ALL: [Kind; 10] = [
         Kind::Trait,
-        Kind::Impl,
+        Kind::Inherent,
         Kind::Function,
         Kind::Struct,
         Kind::Enum,
+        Kind::Union,
+        Kind::Type,
+        Kind::Const,
+        Kind::Static,
+        Kind::Macro,
     ];
 
     pub fn keyword(self) -> &'static str {
         match self {
             Self::Trait => "trait",
-            Self::Impl => "impl",
+            Self::Inherent => "inherent",
             Self::Function => "fn",
             Self::Struct => "struct",
             Self::Enum => "enum",
+            Self::Union => "union",
+            Self::Type => "type",
+            Self::Const => "const",
+            Self::Static => "static",
+            Self::Macro => "macro",
         }
+    }
+
+    /// What a declaration or a command line may write for a kind: `trait, inherent, ...,
+    /// static or macro`.
+    pub fn expected() -> String {
+        let (last, rest) = Self::ALL.split_last().expect("kinds");
+        let rest: Vec<_> = rest.iter().map(|k| k.keyword()).collect();
+        format!("{} or {}", rest.join(", "), last.keyword())
     }
 
     /// Parse the keyword accepted by `incoming(...)`.
@@ -309,6 +340,18 @@ mod tests {
             assert_eq!(Kind::parse(kind.keyword()), Some(kind));
         }
         assert_eq!(Kind::parse("mod"), None);
+        assert_eq!(Kind::parse("impl"), None);
+        assert_eq!(
+            Kind::expected(),
+            "trait, inherent, fn, struct, enum, union, type, const, static or macro"
+        );
+        assert_eq!(
+            Kind::ALL.map(Kind::keyword),
+            [
+                "trait", "inherent", "fn", "struct", "enum", "union", "type", "const", "static",
+                "macro"
+            ]
+        );
         assert_eq!(Action::parse("deny"), Some(Action::Deny));
         assert_eq!(Action::parse("forbid"), None);
     }

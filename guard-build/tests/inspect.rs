@@ -82,7 +82,7 @@ fn effective_pairs_combine_kinds_and_directions() {
     let ui = pair(&pairs, "crate::ui", "crate::domain");
     assert_eq!(ui.status, Status::Mixed);
     let kind = |p: &EffectivePair, k| p.kinds.iter().find(|(x, _)| *x == k).unwrap().1.status;
-    assert_eq!(kind(ui, Kind::Impl), Status::Denied);
+    assert_eq!(kind(ui, Kind::Inherent), Status::Denied);
     assert_eq!(kind(ui, Kind::Trait), Status::Denied);
     assert_eq!(kind(ui, Kind::Struct), Status::Unconstrained);
     assert_eq!(

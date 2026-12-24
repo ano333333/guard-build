@@ -102,6 +102,12 @@ pub const VARIANTS: &[Variant] = &[
         None,
     ),
     (
+        "reached",
+        "conflict",
+        &[("CARGO_CFG_FEATURE", "conflict")],
+        None,
+    ),
+    (
         "transitive",
         "direct_secret",
         &[("CARGO_CFG_FEATURE", "direct,secret")],

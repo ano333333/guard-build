@@ -175,10 +175,10 @@ references: 85
     outgoing: denied #0
   tests/external_names/lib.rs:95 crate::f -> crate::e::Vec target=crate::e kind=struct qualifier
     incoming(struct): unconstrained
-  tests/external_names/lib.rs:95 crate::f -> crate::e::Vec::new target=crate::e kind=impl
+  tests/external_names/lib.rs:95 crate::f -> crate::e::Vec::new target=crate::e kind=inherent
     outgoing: unconstrained
     incoming: unconstrained
-    incoming(impl): unconstrained
+    incoming(inherent): unconstrained
   tests/external_names/lib.rs:96 crate::f -> ::other::format target=<external> kind=- VIOLATES
     outgoing: denied #0
   tests/external_names/lib.rs:97 crate::f -> ::println target=<external> kind=- VIOLATES
@@ -285,11 +285,11 @@ effective(all kinds): 243
   crate -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
   crate -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
-  crate -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate -> crate::f: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained macro=unconstrained
   crate -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::a -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
@@ -312,11 +312,11 @@ effective(all kinds): 243
   crate::a -> ::tokio (external): denied items=5 out=denied [#0] in=unconstrained
   crate::a -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::a -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::a -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::a -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::a -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::a -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::a -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::a -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::a -> crate::f: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained macro=unconstrained
   crate::a -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::a -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::b -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
@@ -342,8 +342,8 @@ effective(all kinds): 243
   crate::b -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
   crate::b -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::b -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::b -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::b -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::b -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::b -> crate::f: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained macro=unconstrained
   crate::b -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::b -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::c -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
@@ -367,10 +367,10 @@ effective(all kinds): 243
   crate::c -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::c -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::c -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::c -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::c -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::c -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::c -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::c -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::c -> crate::f: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained macro=unconstrained
   crate::c -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::c -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::d -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
@@ -394,10 +394,10 @@ effective(all kinds): 243
   crate::d -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
   crate::d -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::d -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::d -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::d -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::d -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
-  crate::d -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::d -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::d -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::d -> crate::f: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained macro=unconstrained
   crate::d -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::d -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::e -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
@@ -421,10 +421,10 @@ effective(all kinds): 243
   crate::e -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
   crate::e -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::e -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::e -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::e -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::e -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::e -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::e -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::e -> crate::f: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained macro=unconstrained
   crate::e -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::e -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::f -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
@@ -448,10 +448,10 @@ effective(all kinds): 243
   crate::f -> ::vec (external): denied items=3 out=denied [#0] in=unconstrained
   crate::f -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::f -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::f -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::f -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::f -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::f -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::f -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::f -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
   crate::f -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::f -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::h -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
@@ -475,11 +475,11 @@ effective(all kinds): 243
   crate::h -> ::vec (external): denied items=3 out=denied [#1] in=unconstrained
   crate::h -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::h -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::h -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::h -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::h -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::h -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::h -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::h -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::h -> crate::f: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained macro=unconstrained
   crate::h -> crate::h::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::h::inner -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::h::inner -> ::Box (external): denied items=3 out=denied [#0] in=unconstrained
@@ -502,24 +502,24 @@ effective(all kinds): 243
   crate::h::inner -> ::vec (external): denied items=3 out=denied [#1] in=unconstrained
   crate::h::inner -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::h::inner -> crate::a: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::h::inner -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained impl=unconstrained struct=unconstrained
+  crate::h::inner -> crate::b: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained
   crate::h::inner -> crate::c: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
   crate::h::inner -> crate::d: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::h::inner -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained impl=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::h::inner -> crate::f: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::h::inner -> crate::e: unconstrained items=6 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained enum=unconstrained
+  crate::h::inner -> crate::f: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained macro=unconstrained
   crate::h::inner -> crate::h: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
 
 effective(trait): 72 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
 
-effective(impl): 72 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
-  crate -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::a -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::c -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::d -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::e -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::f -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::h -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
-  crate::h::inner -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained impl=unconstrained
+effective(inherent): 72 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+  crate -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::a -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::c -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::d -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::e -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::f -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::h -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
+  crate::h::inner -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained
 
 effective(fn): 72 pairs, 16 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
@@ -558,3 +558,13 @@ effective(enum): 72 pairs, 8 not of the form `unconstrained items=1 out=unconstr
   crate::f -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
   crate::h -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
   crate::h::inner -> crate::e: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
+
+effective(union): 72 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+
+effective(type): 72 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+
+effective(const): 72 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+
+effective(static): 72 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+
+effective(macro): 72 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:

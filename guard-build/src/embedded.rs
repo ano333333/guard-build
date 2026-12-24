@@ -6,8 +6,12 @@ use proc_macro2::{TokenStream, TokenTree};
 use ra_ap_syntax::{AstNode, SyntaxNode, ast};
 use syn::{Meta, Token, parse::Parser, punctuated::Punctuated, visit::Visit};
 
+/// A path, how an unimported single-segment name in it is treated, and whether it is
+/// the name of a macro call (`path!`).
+pub type Found = (String, Single, bool);
+
 /// Paths with how an unimported single-segment name in them is treated.
-struct Paths(Vec<(String, Single)>, Single);
+struct Paths(Vec<Found>, Single);
 
 impl<'ast> Visit<'ast> for Paths {
     fn visit_path(&mut self, path: &'ast syn::Path) {
@@ -22,12 +26,12 @@ impl<'ast> Visit<'ast> for Paths {
             .map(|s| s.ident.to_string())
             .collect::<Vec<_>>()
             .join("::");
-        self.0.push((format!("{prefix}{name}"), self.1));
+        self.0.push((format!("{prefix}{name}"), self.1, false));
         syn::visit::visit_path(self, path);
     }
 }
 
-fn serde_paths(attr: ast::Attr) -> Vec<(String, Single)> {
+fn serde_paths(attr: ast::Attr) -> Vec<Found> {
     let Some((_, tokens)) = attr.as_simple_call() else {
         return vec![];
     };
@@ -82,7 +86,7 @@ fn serde_paths(attr: ast::Attr) -> Vec<(String, Single)> {
 // A name after `.` is a method or field, and a bare `name(` call is treated like an
 // ordinary expression name, while `name!` is a macro name. A bare prelude type, trait or
 // variant such as `Vec` or `None` counts wherever it appears.
-fn scan(tokens: TokenStream, out: &mut Vec<(String, Single)>) {
+fn scan(tokens: TokenStream, out: &mut Vec<Found>) {
     let tokens: Vec<_> = tokens.into_iter().collect();
     let punct = |i, ch| matches!(tokens.get(i),Some(TokenTree::Punct(p)) if p.as_char()==ch);
     let mut i = 0;
@@ -117,17 +121,18 @@ fn scan(tokens: TokenStream, out: &mut Vec<(String, Single)>) {
         if member {
             continue;
         }
-        if path.contains("::") || punct(i, '!') {
-            out.push((path, Single::Root))
+        let call = punct(i, '!');
+        if path.contains("::") || call {
+            out.push((path, Single::Root, call))
         } else if matches!(tokens.get(i),Some(TokenTree::Group(g)) if g.delimiter()==proc_macro2::Delimiter::Parenthesis)
             || prelude::capitalized(&path)
         {
-            out.push((path, Single::Glob))
+            out.push((path, Single::Glob, false))
         }
     }
 }
 
-pub fn paths(node: &SyntaxNode) -> Vec<(String, Single)> {
+pub fn paths(node: &SyntaxNode) -> Vec<Found> {
     if let Some(attr) = ast::Attr::cast(node.clone()) {
         return serde_paths(attr);
     }

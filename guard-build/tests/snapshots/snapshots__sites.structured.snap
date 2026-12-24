@@ -130,12 +130,12 @@ effective(trait): 42 pairs, 5 not of the form `unconstrained items=1 out=unconst
   crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained trait=unconstrained
   crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained trait=unconstrained
 
-effective(impl): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
-  crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained impl=unconstrained
-  crate::blank -> crate::target: denied items=1 out=denied [#1] in=unconstrained impl=unconstrained
-  crate::block -> crate::target: denied items=1 out=denied [#2] in=unconstrained impl=unconstrained
-  crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained impl=unconstrained
-  crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained impl=unconstrained
+effective(inherent): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+  crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained
+  crate::blank -> crate::target: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained
+  crate::block -> crate::target: denied items=1 out=denied [#2] in=unconstrained inherent=unconstrained
+  crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained inherent=unconstrained
+  crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained inherent=unconstrained
 
 effective(fn): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
   crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained fn=unconstrained
@@ -157,3 +157,38 @@ effective(enum): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstr
   crate::block -> crate::target: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained
   crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained enum=unconstrained
   crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained enum=unconstrained
+
+effective(union): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+  crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained union=unconstrained
+  crate::blank -> crate::target: denied items=1 out=denied [#1] in=unconstrained union=unconstrained
+  crate::block -> crate::target: denied items=1 out=denied [#2] in=unconstrained union=unconstrained
+  crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained union=unconstrained
+  crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained union=unconstrained
+
+effective(type): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+  crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained type=unconstrained
+  crate::blank -> crate::target: denied items=1 out=denied [#1] in=unconstrained type=unconstrained
+  crate::block -> crate::target: denied items=1 out=denied [#2] in=unconstrained type=unconstrained
+  crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained type=unconstrained
+  crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained type=unconstrained
+
+effective(const): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+  crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained const=unconstrained
+  crate::blank -> crate::target: denied items=1 out=denied [#1] in=unconstrained const=unconstrained
+  crate::block -> crate::target: denied items=1 out=denied [#2] in=unconstrained const=unconstrained
+  crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained const=unconstrained
+  crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained const=unconstrained
+
+effective(static): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+  crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained static=unconstrained
+  crate::blank -> crate::target: denied items=1 out=denied [#1] in=unconstrained static=unconstrained
+  crate::block -> crate::target: denied items=1 out=denied [#2] in=unconstrained static=unconstrained
+  crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained static=unconstrained
+  crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained static=unconstrained
+
+effective(macro): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+  crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained
+  crate::blank -> crate::target: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained
+  crate::block -> crate::target: denied items=1 out=denied [#2] in=unconstrained macro=unconstrained
+  crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained macro=unconstrained
+  crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained macro=unconstrained
