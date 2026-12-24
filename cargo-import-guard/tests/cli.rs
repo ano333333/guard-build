@@ -1889,6 +1889,17 @@ incoming(struct): unconstrained
     no rules
 "
     );
+    // The articles on `explain` show exactly this output.
+    for article in ["docs/cli-explain.md", "docs/ja/cli-explain.md"] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(article);
+        let shown = format!("```text\n{text}```");
+        assert!(
+            std::fs::read_to_string(path).unwrap().contains(&shown),
+            "{article} lacks:\n{shown}"
+        );
+    }
     // A function of the same module is allowed by the allow_only the deny left alone.
     let text = explain("--from crate::widgets::editor --to crate::stores::load");
     assert!(text.starts_with("Decision: ALLOW\n"), "{text}");

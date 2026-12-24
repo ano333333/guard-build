@@ -147,16 +147,43 @@ fn what_features_defines_itself_is_denied_until_direct_super_allows_it() {
     assert!(plain.warnings.is_empty(), "{:?}", plain.warnings);
 }
 
-/// README.md quotes the declaration of the fixture, and the line the variant adds.
+/// The documents quote the declaration of the fixture, the line the variant adds and a
+/// violation the fixture reports. The English documents translate the reason.
 #[test]
-fn the_readme_shows_the_declaration_of_the_fixture() {
+fn the_documents_show_the_declaration_and_the_output_of_the_fixture() {
+    const JAPANESE: &str = "feature 同士は直接依存しない。共有するものは shared に置く";
+    const ENGLISH: &str =
+        "Features do not depend on each other directly. Put shared code in shared.";
     let fixture = std::fs::read_to_string(DECLARATION).unwrap();
     let end = fixture.find("\n}\n").unwrap() + 3;
     let declaration = &fixture[..end];
     assert!(declaration.starts_with("import_guard::architecture! {\n    for(*) {"));
-    let readme = std::fs::read_to_string("../README.md").unwrap();
-    let quoted = format!("```rust\n// features/mod.rs\n{declaration}```");
-    assert!(readme.contains(&quoted), "README.md lacks:\n{quoted}");
+    assert!(declaration.contains(JAPANESE));
     assert!(fixture.contains("            allow(direct(super));\n"));
-    assert!(readme.contains("`allow(direct(super));`"));
+    let violation = (errors(&analysis("")).into_iter())
+        .find(|e| e.contains("crate::features::auth -> crate::features::billing::Invoice"))
+        .unwrap()
+        .replace("tests/siblings/", "src/");
+    assert!(violation.contains(JAPANESE), "{violation}");
+    for (document, reason, article) in [
+        ("../README.ja.md", JAPANESE, false),
+        ("../docs/ja/for.md", JAPANESE, true),
+        ("../README.md", ENGLISH, false),
+        ("../docs/for.md", ENGLISH, true),
+    ] {
+        let text = std::fs::read_to_string(document).unwrap();
+        let quoted =
+            format!("```rust\n// features/mod.rs\n{declaration}```").replace(JAPANESE, reason);
+        assert!(text.contains(&quoted), "{document} lacks:\n{quoted}");
+        let output = format!("```text\n{violation}\n```").replace(JAPANESE, reason);
+        assert!(text.contains(&output), "{document} lacks:\n{output}");
+        if article {
+            let extended = quoted.replace(
+                &format!("{reason}\");\n"),
+                &format!("{reason}\");\n            allow(direct(super));\n"),
+            );
+            assert!(text.contains(&extended), "{document} lacks:\n{extended}");
+            assert!(text.contains("`allow(direct(super));`"), "{document}");
+        }
+    }
 }
