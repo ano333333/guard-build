@@ -1,0 +1,10 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/reached/lib.rs) with the default cfg
+---
+errors: 3
+  tests/reached/lib.rs:33: crate::by_macro -> crate::macros::other violates outgoing deny(direct(crate::macros)) at tests/reached/lib.rs:30
+  tests/reached/lib.rs:40: crate::by_block -> crate::domain::other violates outgoing deny(direct(crate::domain)) at tests/reached/lib.rs:37
+  tests/reached/lib.rs:48: crate::by_reexport -> crate::facade::other violates outgoing deny(direct(crate::facade)) at tests/reached/lib.rs:45
+warnings: 1
+  unknown_target: tests/reached/lib.rs:45: crate::facade::User::NAME in outgoing allow(crate::facade::User::NAME) of crate::by_reexport matches no active module or definition

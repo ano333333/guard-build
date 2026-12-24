@@ -1,0 +1,9 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/reached/lib.rs) with cfg variant conflict
+---
+errors: 3
+  crate::parent::block_child outgoing: allow(crate::domain::User::hidden) at tests/reached/lib.rs:61 overlaps forbid(direct(crate::domain)) of crate::parent at tests/reached/lib.rs:55, which cannot be overridden; forbidden path: crate::domain::User::hidden
+  crate::parent::macro_child outgoing: allow(crate::macros::mac) at tests/reached/lib.rs:58 overlaps forbid(direct(crate::macros)) of crate::parent at tests/reached/lib.rs:55, which cannot be overridden; forbidden path: crate::macros::mac
+  crate::parent::reexport_child outgoing: allow(crate::facade::User::NAME) at tests/reached/lib.rs:64 overlaps forbid(direct(crate::facade)) of crate::parent at tests/reached/lib.rs:55, which cannot be overridden; forbidden path: crate::facade::User::NAME
+warnings: 0

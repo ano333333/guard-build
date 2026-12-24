@@ -8,7 +8,7 @@
 
 ## 型
 
-`guard-build/src/diagnostic.rs` を新設し、`lib.rs` から公開する。
+`import-guard-build/src/diagnostic.rs` を新設し、`lib.rs` から公開する。
 
 ```rust
 pub struct Location {
@@ -92,7 +92,7 @@ build.rs の `check` の出力とスナップショットに使う。1行目の�
 
 ## 利用側
 
-- `guard-build/src/lib.rs` の `build_check`: 警告は `cargo:warning={Display}`、エラーは `Display` を連結して panic。
+- `import-guard-build/src/lib.rs` の `build_check`: 警告は `cargo:warning={Display}`、エラーは `Display` を連結して panic。
 - `cargo-import-guard/src/diagnostic.rs`:
   - `location()`（文字列からの位置の復元）を削除し、`Diagnostic` を直接受け取る。
   - JSON の `code` は `{"code": "import_guard::outgoing", "explanation": null}`。
@@ -108,7 +108,7 @@ build.rs の `check` の出力とスナップショットに使う。1行目の�
 
   - `--strict` では警告を `Level::Error` にして出す（今と同じ）。
 - `cargo import-guard graph` の標準エラー出力も `Diagnostic` から作る。
-- `guard-build/tests/common/mod.rs` の `messages` は `Display` を使う。
+- `import-guard-build/tests/common/mod.rs` の `messages` は `Display` を使う。
 
 ## README
 

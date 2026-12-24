@@ -1,0 +1,22 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/positions/lib.rs) with the default cfg
+---
+errors: 9
+  crate::graph::a -> crate::graph::b -> crate::graph::a violates acyclic() at tests/positions/lib.rs:33
+  tests/positions/lib.rs:38: crate::graph::a -> crate::graph::b
+  tests/positions/lib.rs:39: crate::graph::b -> crate::graph::a
+  crate::graph::b -> crate::store -> crate::clients::Client violates outgoing deny_transitive(crate::clients) at tests/positions/lib.rs:35
+  tests/positions/lib.rs:39: crate::graph::b -> crate::store
+  tests/positions/lib.rs:43: crate::store -> crate::clients::Client
+  tests/positions/lib.rs:11: crate::ui -> crate::store::Store violates outgoing deny(crate::store) at tests/positions/lib.rs:6
+  tests/positions/lib.rs:12: crate::ui -> crate::clients::Client violates outgoing deny(crate::clients) at tests/positions/lib.rs:7
+  tests/positions/lib.rs:13: crate::ui -> ::std::fs::read violates outgoing forbid(::std::fs) at tests/positions/lib.rs:7
+  tests/positions/lib.rs:24: crate::features::one -> crate::store::Store violates outgoing deny(crate::store) at tests/positions/lib.rs:19
+  tests/positions/lib.rs:28: crate::features::two -> crate::store::Store violates outgoing deny(crate::store) at tests/positions/lib.rs:19
+  tests/positions/lib.rs:28: crate::features::two -> crate::store::Store violates outgoing deny(crate::store) at tests/positions/lib.rs:19
+  tests/positions/lib.rs:44: crate::store -> crate::ui::read violates incoming deny(crate::store) at tests/positions/lib.rs:9
+warnings: 3
+  ineffective_rule: tests/positions/lib.rs:20: acyclic() in crate::features::one never applies: it has no submodules
+  ineffective_rule: tests/positions/lib.rs:20: acyclic() in crate::features::two never applies: it has no submodules
+  unused_allow: tests/positions/lib.rs:7: unused allow(::unused) in crate::ui

@@ -1,0 +1,77 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/external_names/lib.rs) with cfg variant core
+---
+errors: 71
+  tests/external_names/lib.rs:107: crate::h -> ::println violates outgoing deny(::println, ::std::fs, ::vec) at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:108: crate::h -> ::std::fs::read violates outgoing deny(::println, ::std::fs, ::vec) at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:109: crate::h -> ::eprintln violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:110: crate::h -> ::vec violates outgoing deny(::println, ::std::fs, ::vec) at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:113: crate::h::inner -> ::std::fs violates outgoing deny(::println, ::std::fs, ::vec) at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:115: crate::h::inner -> ::std::fs::read violates outgoing deny(::println, ::std::fs, ::vec) at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:116: crate::h::inner -> ::core::assert violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:116: crate::h::inner -> ::std::fs::write violates outgoing deny(::println, ::std::fs, ::vec) at tests/external_names/lib.rs:105
+  tests/external_names/lib.rs:15: crate::b -> ::other::Widget violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:15: crate::b -> ::other::helper violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:16: crate::b -> ::serde::Deserialize violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:20: crate::b -> ::core::option::Option violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:20: crate::b -> ::other::Widget violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:21: crate::b -> ::core::assert violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:21: crate::b -> ::core::matches violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:21: crate::b -> ::core::option::Option::Some violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:21: crate::b -> ::other::helper violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:22: crate::b -> ::core::option::Option::None violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:22: crate::b -> ::dbg violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:23: crate::b -> ::tokio::spawn violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:24: crate::b -> ::tokio::select violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:24: crate::b -> ::tokio::time::sleep violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:25: crate::b -> ::println violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:26: crate::b -> ::core::assert violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:27: crate::b -> ::log::info violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:27: crate::b -> ::serde_json::to_string violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:33: crate::b -> ::serde_bytes violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:35: crate::b -> ::core::default::Default::default violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:35: crate::b -> ::core::option::Option violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:43: crate::c -> ::core::assert violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:45: crate::c -> ::fs::metadata violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:54: crate::d -> ::core::clone::Clone violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:54: crate::d -> ::core::cmp::PartialEq violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:54: crate::d -> ::core::convert::From violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:54: crate::d -> ::core::default::Default violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:54: crate::d -> ::core::ops::FnOnce violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:56: crate::d -> ::core::option::Option violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:57: crate::d -> ::Vec::new violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:58: crate::d -> ::Box::new violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:59: crate::d -> ::String::new violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:5: crate::a -> ::core::option::Option violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:60: crate::d -> ::core::option::Option violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:60: crate::d -> ::core::option::Option::None violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:61: crate::d -> ::core::option::Option::is_none violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:62: crate::d -> ::core::result::Result violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:62: crate::d -> ::core::result::Result::Ok violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:63: crate::d -> ::core::result::Result::Err violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:64: crate::d -> ::core::convert::Into::into violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:65: crate::d -> ::core::iter::Iterator::next violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:69: crate::d -> ::core::assert violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:6: crate::a -> ::vec violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:70: crate::d -> ::core::option::Option::None violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:70: crate::d -> ::core::option::Option::Some violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:70: crate::d -> ::vec violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:71: crate::d -> ::core::mem::drop violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:72: crate::d -> ::core::mem::size_of violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:73: crate::d -> ::core::option::Option::Some violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:7: crate::a -> ::core::assert violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:85: crate::e -> ::core::assert violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:85: crate::e -> ::core::matches violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:8: crate::a -> ::core::option::Option::Some violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:8: crate::a -> ::format violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:92: crate::f -> ::other::Option violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:92: crate::f -> ::other::format violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:94: crate::f -> ::other::Option violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:96: crate::f -> ::other::format violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:97: crate::f -> ::println violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:98: crate::f -> ::other::Option::make violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:98: crate::f -> ::println violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:98: crate::f -> ::tokio::spawn violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+  tests/external_names/lib.rs:99: crate::f -> ::other::Option::make violates outgoing allow_only(::std) at tests/external_names/lib.rs:2
+warnings: 0

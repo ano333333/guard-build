@@ -1,0 +1,18 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/expect/lib.rs) with the default cfg
+---
+errors: 0
+warnings: 11
+  ineffective_rule: tests/expect/lib.rs:117: outgoing expect(crate::explained::inner) in crate::explained never applies: crate::explained does not check references within its own subtree
+  redundant_rule: tests/expect/lib.rs:119: outgoing expect(crate::a::b) in crate::explained repeats outgoing expect(crate::a::b) at tests/expect/lib.rs:118
+  unfulfilled_expect: tests/expect/lib.rs:102: expect(crate::ranged_user) in crate::ranged: no reference needs this exception
+  unfulfilled_expect: tests/expect/lib.rs:118: expect(crate::a::b) in crate::explained: no reference needs this exception
+  unfulfilled_expect: tests/expect/lib.rs:119: expect(crate::a::b) in crate::explained: no reference needs this exception
+  unfulfilled_expect: tests/expect/lib.rs:39: expect(crate::legacy) in crate::nothing_denies: no reference needs this exception
+  reason: nothing forbids this
+  unfulfilled_expect: tests/expect/lib.rs:46: expect(crate::legacy::x) in crate::no_reference: no reference needs this exception
+  unfulfilled_expect: tests/expect/lib.rs:53: expect(crate::legacy) in crate::beside_allow::child: no reference needs this exception
+  unfulfilled_expect: tests/expect/lib.rs:60: expect(crate::legacy) in crate::child_allows: no reference needs this exception
+  unfulfilled_expect: tests/expect/lib.rs:93: expect(crate::legacy::Plugin) in crate::scoped: no reference needs this exception
+  unknown_target: tests/expect/lib.rs:116: crate::missing in outgoing expect(crate::missing) of crate::explained matches no active module or definition

@@ -1,0 +1,207 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/specificity/lib.rs) with the default cfg
+---
+valid: true
+errors: 4, warnings: 0
+
+modules: 6
+  crate
+  crate::combined
+  crate::example
+  crate::glob
+  crate::limited
+  crate::reversed
+
+blocks: 5
+  tests/specificity/lib.rs:18 in crate::limited
+    selected: [crate::limited]
+  tests/specificity/lib.rs:2 in crate::example
+    selected: [crate::example]
+  tests/specificity/lib.rs:23 in crate::glob
+    selected: [crate::glob]
+  tests/specificity/lib.rs:31 in crate::combined
+    selected: [crate::combined]
+  tests/specificity/lib.rs:41 in crate::reversed
+    selected: [crate::reversed]
+
+rules: 12
+  #0 crate::combined outgoing allow(::image) @ tests/specificity/lib.rs:31 in crate::combined
+    op=allow directions=[outgoing] targets=[::image] domains=[] default_action=-
+    decisions=0 violations=0 matched=true
+  #1 crate::combined outgoing allow_only(::std, ::image) @ tests/specificity/lib.rs:31 in crate::combined
+    op=allow_only directions=[outgoing] targets=[::std, ::image] domains=[external] default_action=deny
+    decisions=2 violations=0 matched=true
+  #2 crate::combined outgoing allow_only(::std, ::tokio) @ tests/specificity/lib.rs:31 in crate::combined
+    op=allow_only directions=[outgoing] targets=[::std, ::tokio] domains=[external] default_action=deny
+    decisions=1 violations=0 matched=true
+  #3 crate::example outgoing allow(::std::string) @ tests/specificity/lib.rs:2 in crate::example
+    op=allow directions=[outgoing] targets=[::std::string] domains=[] default_action=-
+    decisions=2 violations=0 matched=true
+  #4 crate::example outgoing deny(::std) @ tests/specificity/lib.rs:2 in crate::example
+    op=deny directions=[outgoing] targets=[::std] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #5 crate::example outgoing deny(exact(::std::string::String::new)) @ tests/specificity/lib.rs:2 in crate::example
+    op=deny directions=[outgoing] targets=[exact(::std::string::String::new)] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #6 crate::glob outgoing allow(::lib::*::widget) @ tests/specificity/lib.rs:23 in crate::glob
+    op=allow directions=[outgoing] targets=[::lib::*::widget] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+  #7 crate::glob outgoing deny(::lib::**::widget) @ tests/specificity/lib.rs:23 in crate::glob
+    op=deny directions=[outgoing] targets=[::lib::**::widget] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #8 crate::limited outgoing allow_only(::std::string) @ tests/specificity/lib.rs:18 in crate::limited
+    op=allow_only directions=[outgoing] targets=[::std::string] domains=[external] default_action=deny
+    decisions=2 violations=1 matched=true
+  #9 crate::limited outgoing deny(::std) @ tests/specificity/lib.rs:18 in crate::limited
+    op=deny directions=[outgoing] targets=[::std] domains=[] default_action=-
+    decisions=0 violations=0 matched=true
+  #10 crate::reversed outgoing allow(::std::string) @ tests/specificity/lib.rs:41 in crate::reversed
+    op=allow directions=[outgoing] targets=[::std::string] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+  #11 crate::reversed outgoing deny(::std) @ tests/specificity/lib.rs:41 in crate::reversed
+    op=deny directions=[outgoing] targets=[::std] domains=[] default_action=-
+    decisions=0 violations=0 matched=true
+
+references: 13
+  tests/specificity/lib.rs:9 crate::example -> ::std::string::String target=<external> kind=-
+    outgoing: allowed #3
+  tests/specificity/lib.rs:11 crate::example -> ::std::string::String::new target=<external> kind=- VIOLATES
+    outgoing: denied #5
+  tests/specificity/lib.rs:12 crate::example -> ::std::fs::read target=<external> kind=- VIOLATES
+    outgoing: denied #4
+  tests/specificity/lib.rs:13 crate::example -> ::std::string::String::from target=<external> kind=-
+    outgoing: allowed #3
+  tests/specificity/lib.rs:14 crate::example -> ::ratatui::Frame::new target=<external> kind=-
+    outgoing: unconstrained
+  tests/specificity/lib.rs:19 crate::limited -> ::std::string::String target=<external> kind=-
+    outgoing: allowed #8
+  tests/specificity/lib.rs:20 crate::limited -> ::ratatui::Frame target=<external> kind=- VIOLATES
+    outgoing: denied #8
+  tests/specificity/lib.rs:27 crate::glob -> ::lib::ui::widget::Allowed target=<external> kind=-
+    outgoing: allowed #6
+  tests/specificity/lib.rs:28 crate::glob -> ::lib::ui::sub::widget::Denied target=<external> kind=- VIOLATES
+    outgoing: denied #7
+  tests/specificity/lib.rs:36 crate::combined -> ::std::fmt target=<external> kind=-
+    outgoing: allowed #1
+  tests/specificity/lib.rs:37 crate::combined -> ::image::Reader target=<external> kind=-
+    outgoing: allowed #1
+  tests/specificity/lib.rs:38 crate::combined -> ::tokio::task target=<external> kind=-
+    outgoing: allowed #2
+  tests/specificity/lib.rs:42 crate::reversed -> ::std::string::String target=<external> kind=-
+    outgoing: allowed #10
+
+path violations: 0
+
+external groups: 11
+  ::image::Reader => ::image
+  ::lib::ui::sub::widget::Denied => ::lib
+  ::lib::ui::widget::Allowed => ::lib
+  ::ratatui::Frame => ::ratatui
+  ::ratatui::Frame::new => ::ratatui
+  ::std::fmt => ::std
+  ::std::fs::read => ::std
+  ::std::string::String => ::std::string
+  ::std::string::String::from => ::std::string
+  ::std::string::String::new => ::std::string::String::new
+  ::tokio::task => ::tokio
+
+effective(all kinds): 78
+  crate -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate -> ::lib (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate -> ::ratatui (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate -> ::std (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate -> ::std::string (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate -> ::std::string::String::new (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate -> ::tokio (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate -> crate::combined: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::example: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::glob: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::limited: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::reversed: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::combined -> ::* (external): denied items=2 out=denied [#1] in=unconstrained
+  crate::combined -> ::image (external): allowed items=3 out=allowed [#1] in=unconstrained
+  crate::combined -> ::lib (external): denied items=4 out=denied [#1] in=unconstrained
+  crate::combined -> ::ratatui (external): denied items=4 out=denied [#1] in=unconstrained
+  crate::combined -> ::std (external): allowed items=4 out=allowed [#1] in=unconstrained
+  crate::combined -> ::std::string (external): allowed items=4 out=allowed [#1] in=unconstrained
+  crate::combined -> ::std::string::String::new (external): allowed items=2 out=allowed [#1] in=unconstrained
+  crate::combined -> ::tokio (external): allowed items=3 out=allowed [#2] in=unconstrained
+  crate::combined -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::combined -> crate::example: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::combined -> crate::glob: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::combined -> crate::limited: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::combined -> crate::reversed: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::example -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::example -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::example -> ::lib (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate::example -> ::ratatui (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate::example -> ::std (external): denied items=4 out=denied [#4] in=unconstrained
+  crate::example -> ::std::string (external): allowed items=4 out=allowed [#3] in=unconstrained
+  crate::example -> ::std::string::String::new (external): denied items=2 out=denied [#5] in=unconstrained
+  crate::example -> ::tokio (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::example -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::example -> crate::combined: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::example -> crate::glob: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::example -> crate::limited: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::example -> crate::reversed: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::glob -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::glob -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::glob -> ::lib (external): mixed items=4 out=mixed [#6, #7] in=unconstrained
+  crate::glob -> ::ratatui (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate::glob -> ::std (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate::glob -> ::std::string (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate::glob -> ::std::string::String::new (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::glob -> ::tokio (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::glob -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::glob -> crate::combined: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::glob -> crate::example: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::glob -> crate::limited: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::glob -> crate::reversed: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::limited -> ::* (external): denied items=2 out=denied [#8] in=unconstrained
+  crate::limited -> ::image (external): denied items=3 out=denied [#8] in=unconstrained
+  crate::limited -> ::lib (external): denied items=4 out=denied [#8] in=unconstrained
+  crate::limited -> ::ratatui (external): denied items=4 out=denied [#8] in=unconstrained
+  crate::limited -> ::std (external): denied items=4 out=denied [#9] in=unconstrained
+  crate::limited -> ::std::string (external): allowed items=4 out=allowed [#8] in=unconstrained
+  crate::limited -> ::std::string::String::new (external): allowed items=2 out=allowed [#8] in=unconstrained
+  crate::limited -> ::tokio (external): denied items=3 out=denied [#8] in=unconstrained
+  crate::limited -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::limited -> crate::combined: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::limited -> crate::example: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::limited -> crate::glob: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::limited -> crate::reversed: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::reversed -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::reversed -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::reversed -> ::lib (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate::reversed -> ::ratatui (external): unconstrained items=4 out=unconstrained in=unconstrained
+  crate::reversed -> ::std (external): denied items=4 out=denied [#11] in=unconstrained
+  crate::reversed -> ::std::string (external): allowed items=4 out=allowed [#10] in=unconstrained
+  crate::reversed -> ::std::string::String::new (external): allowed items=2 out=allowed [#10] in=unconstrained
+  crate::reversed -> ::tokio (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::reversed -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::reversed -> crate::combined: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::reversed -> crate::example: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::reversed -> crate::glob: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::reversed -> crate::limited: unconstrained items=1 out=unconstrained in=unconstrained
+
+effective(trait): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
+
+effective(inherent): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
+
+effective(fn): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
+
+effective(struct): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
+
+effective(enum): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
+
+effective(union): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
+
+effective(type): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
+
+effective(const): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
+
+effective(static): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
+
+effective(macro): 30 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:

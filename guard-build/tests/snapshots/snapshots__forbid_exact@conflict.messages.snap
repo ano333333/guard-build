@@ -1,8 +1,0 @@
----
-source: guard-build/tests/snapshots.rs
-description: inspect(tests/forbid_exact/lib.rs) with cfg variant conflict
----
-errors: 2
-  crate::domain::child outgoing: allow(crate::infra::query) at tests/forbid_exact/lib.rs:22 overlaps forbid(direct(crate::infra)) of crate::domain at tests/forbid_exact/lib.rs:16, which cannot be overridden; forbidden path: crate::infra::query
-  crate::reverse outgoing: allow_only(direct(crate::*)) at tests/forbid_exact/lib.rs:41 overlaps forbid(crate::infra::query) of crate::reverse at tests/forbid_exact/lib.rs:40, which cannot be overridden; forbidden path: crate::infra::query
-warnings: 0

@@ -1,0 +1,8 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/sealed/lib.rs) with the default cfg
+---
+errors: 2
+  tests/sealed/lib.rs:2: crate -> ::std::fmt violates outgoing allow_only() at tests/sealed/lib.rs:1
+  tests/sealed/lib.rs:5: crate::a -> ::std::fs::read violates outgoing allow_only() at tests/sealed/lib.rs:1
+warnings: 0

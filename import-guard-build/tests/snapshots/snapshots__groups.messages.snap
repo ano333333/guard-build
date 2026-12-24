@@ -1,0 +1,28 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/groups/lib.rs) with the default cfg
+---
+errors: 20
+  tests/groups/lib.rs:16: crate::shared -> ::rand::random violates outgoing deny(::rand) at tests/groups/lib.rs:5
+  tests/groups/lib.rs:18: crate::infra -> ::log::info violates outgoing deny(::log::info, ::log::warn) at tests/groups/lib.rs:4
+  tests/groups/lib.rs:19: crate::infra::db -> ::log::warn violates outgoing deny(::log::info, ::log::warn) at tests/groups/lib.rs:4
+  tests/groups/lib.rs:20: crate::infra::http -> ::log::warn violates outgoing deny(::log::info, ::log::warn) at tests/groups/lib.rs:4
+  tests/groups/lib.rs:24: crate::infra::cache::hot -> ::log::info violates outgoing deny(::log::info, ::log::warn) at tests/groups/lib.rs:4
+  tests/groups/lib.rs:25: crate::infra::cache::cold -> ::log::warn violates outgoing deny(::log::info, ::log::warn) at tests/groups/lib.rs:4
+  tests/groups/lib.rs:26: crate::infra::cache::warm -> ::log::info violates outgoing deny(::log::info, ::log::warn) at tests/groups/lib.rs:4
+  tests/groups/lib.rs:40: crate::service -> crate::infra::db::Pool violates outgoing deny(crate::infra::db, crate::infra::http, crate::infra::filesystem, ::std::fs, ::std::net, ::std::process, ::tokio::fs, ::tokio::net) at tests/groups/lib.rs:32
+  tests/groups/lib.rs:41: crate::service -> crate::infra::filesystem::Disk violates outgoing deny(crate::infra::db, crate::infra::http, crate::infra::filesystem, ::std::fs, ::std::net, ::std::process, ::tokio::fs, ::tokio::net) at tests/groups/lib.rs:32
+  tests/groups/lib.rs:43: crate::service -> ::std::fs::File violates outgoing deny(crate::infra::db, crate::infra::http, crate::infra::filesystem, ::std::fs, ::std::net, ::std::process, ::tokio::fs, ::tokio::net) at tests/groups/lib.rs:32
+  tests/groups/lib.rs:44: crate::service -> ::tokio::net::TcpStream violates outgoing deny(crate::infra::db, crate::infra::http, crate::infra::filesystem, ::std::fs, ::std::net, ::std::process, ::tokio::fs, ::tokio::net) at tests/groups/lib.rs:32
+  tests/groups/lib.rs:58: crate::handler -> crate::application::usecases::Run violates outgoing allow_only(crate::domain::entities, crate::domain::value_objects, crate::application::ports, crate::shared) at tests/groups/lib.rs:50
+  tests/groups/lib.rs:60: crate::handler -> crate::domain::services::Pricing violates outgoing allow_only(crate::domain::entities, crate::domain::value_objects, crate::application::ports, crate::shared) at tests/groups/lib.rs:50
+  tests/groups/lib.rs:74: crate::relative -> crate::domain::value_objects::Id violates outgoing deny(crate::shared, crate::domain, crate::domain::entities, direct(crate::infra::db), direct(crate::infra::cache)) at tests/groups/lib.rs:69
+  tests/groups/lib.rs:75: crate::relative -> crate::infra::cache::Lru violates outgoing deny(crate::shared, crate::domain, crate::domain::entities, direct(crate::infra::db), direct(crate::infra::cache)) at tests/groups/lib.rs:69
+  tests/groups/lib.rs:76: crate::relative -> crate::infra::db::Pool violates outgoing deny(crate::shared, crate::domain, crate::domain::entities, direct(crate::infra::db), direct(crate::infra::cache)) at tests/groups/lib.rs:69
+  tests/groups/lib.rs:77: crate::relative -> crate::shared::Clock violates outgoing deny(crate::shared, crate::domain, crate::domain::entities, direct(crate::infra::db), direct(crate::infra::cache)) at tests/groups/lib.rs:69
+  tests/groups/lib.rs:8: crate::domain::entities -> ::rand::random violates outgoing deny(::rand) at tests/groups/lib.rs:5
+  tests/groups/lib.rs:91: crate::repeated -> crate::infra::http::Client violates outgoing deny(crate::infra::db, crate::infra::http) at tests/groups/lib.rs:85
+  tests/groups/lib.rs:92: crate::repeated -> crate::shared::Clock violates outgoing deny(crate::shared, crate::domain::services) at tests/groups/lib.rs:88
+warnings: 2
+  ineffective_rule: tests/groups/lib.rs:72: incoming deny(crate::relative, crate::relative::inner::*) in crate::relative never applies: crate::relative does not check references within its own subtree
+  redundant_rule: tests/groups/lib.rs:86: outgoing deny(crate::infra::http, crate::infra::db) in crate::repeated repeats outgoing deny(crate::infra::db, crate::infra::http) at tests/groups/lib.rs:85

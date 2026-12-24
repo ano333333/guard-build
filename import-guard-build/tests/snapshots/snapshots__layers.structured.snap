@@ -1,0 +1,1132 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/layers/lib.rs) with the default cfg
+---
+valid: true
+errors: 4, warnings: 4
+
+modules: 31
+  crate
+  crate::inner
+  crate::inner::a
+  crate::inner::a::one
+  crate::inner::a::two
+  crate::layered
+  crate::layered::a
+  crate::layered::a::one
+  crate::layered::a::two
+  crate::layered::b
+  crate::layered::b::one
+  crate::layered::b::two
+  crate::leaf
+  crate::repeated
+  crate::repeated::a
+  crate::rooted
+  crate::rooted::a
+  crate::rooted::a::deep
+  crate::scoped
+  crate::scoped::features
+  crate::scoped::features::p
+  crate::scoped::features::p::deep
+  crate::scoped::features::p::other
+  crate::scoped::features::q
+  crate::scoped::features::q::deep
+  crate::scoped::features::q::other
+  crate::scoped::features::x
+  crate::scoped::features::z
+  crate::scoped::outside
+  crate::thrice
+  crate::thrice::a
+
+blocks: 7
+  tests/layers/lib.rs:20 in crate::inner
+    selected: [crate::inner]
+  tests/layers/lib.rs:29 in crate::scoped for(features)
+    selected: [crate::scoped::features]
+  tests/layers/lib.rs:4 in crate::layered
+    selected: [crate::layered]
+  tests/layers/lib.rs:46 in crate::rooted
+    selected: [crate::rooted]
+  tests/layers/lib.rs:56 in crate::repeated
+    selected: [crate::repeated]
+  tests/layers/lib.rs:60 in crate::leaf
+    selected: [crate::leaf]
+  tests/layers/lib.rs:64 in crate::thrice
+    selected: [crate::thrice]
+
+rules: 15
+  #0 crate::inner acyclic() @ tests/layers/lib.rs:20 in crate::inner
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=1 matched=false
+  #1 crate::inner acyclic(depth = 1) @ tests/layers/lib.rs:20 in crate::inner
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #2 crate::layered acyclic() @ tests/layers/lib.rs:4 in crate::layered
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #3 crate::layered acyclic(depth = 1) @ tests/layers/lib.rs:4 in crate::layered
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    reason="layers depend one way"
+    decisions=0 violations=1 matched=false
+  #4 crate::layered acyclic(depth = 2) @ tests/layers/lib.rs:4 in crate::layered
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #5 crate::leaf acyclic(depth = 3) @ tests/layers/lib.rs:60 in crate::leaf
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #6 crate::repeated acyclic() @ tests/layers/lib.rs:56 in crate::repeated
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #7 crate::repeated acyclic(depth = 1) @ tests/layers/lib.rs:56 in crate::repeated
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #8 crate::repeated acyclic(depth = 1) @ tests/layers/lib.rs:56 in crate::repeated (duplicate 2)
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #9 crate::repeated acyclic(depth = 2) @ tests/layers/lib.rs:56 in crate::repeated
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #10 crate::rooted acyclic(depth = 1) @ tests/layers/lib.rs:46 in crate::rooted
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=1 matched=false
+  #11 crate::scoped::features acyclic(depth = 1) @ tests/layers/lib.rs:29 in crate::scoped for(features)
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=1 matched=false
+  #12 crate::thrice acyclic(depth = 1) @ tests/layers/lib.rs:64 in crate::thrice
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #13 crate::thrice acyclic(depth = 1) @ tests/layers/lib.rs:64 in crate::thrice (duplicate 2)
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #14 crate::thrice acyclic(depth = 1) @ tests/layers/lib.rs:64 in crate::thrice (duplicate 3)
+    op=acyclic directions=[] targets=[] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+
+references: 12
+  tests/layers/lib.rs:10 crate::layered::a::one -> crate::layered::b::one::One target=crate::layered::b::one kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:11 crate::layered::a::two -> crate::layered::b::one::One target=crate::layered::b::one kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:15 crate::layered::b::two -> crate::layered::a::two::Two target=crate::layered::a::two kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:22 crate::inner::a::one -> crate::inner::a::two::Two target=crate::inner::a::two kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:23 crate::inner::a::two -> crate::inner::a::one::One target=crate::inner::a::one kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:32 crate::scoped::features::p::deep -> crate::scoped::features::q::deep::Q target=crate::scoped::features::q::deep kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:37 crate::scoped::features::q::other -> crate::scoped::features::p::other::O target=crate::scoped::features::p::other kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:39 crate::scoped::features::x -> crate::scoped::outside::Y target=crate::scoped::outside kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:40 crate::scoped::features::z -> crate::scoped::features::x::X target=crate::scoped::features::x kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:42 crate::scoped::outside -> crate::scoped::features::z::Z target=crate::scoped::features::z kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:47 crate::rooted -> crate::rooted::a::deep::X target=crate::rooted::a::deep kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/layers/lib.rs:50 crate::rooted::a::deep -> crate::rooted::Error target=crate::rooted kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+
+path violations: 4
+  crate::inner::a::one -> crate::inner::a::two -> crate::inner::a::one by #0
+    at [tests/layers/lib.rs:22, tests/layers/lib.rs:23]
+  crate::layered::a -> crate::layered::b -> crate::layered::a by #3
+    at [tests/layers/lib.rs:10, tests/layers/lib.rs:15]
+    steps [crate::layered::a::one -> crate::layered::b::one, crate::layered::b::two -> crate::layered::a::two]
+  crate::rooted -> crate::rooted::a -> crate::rooted by #10
+    at [tests/layers/lib.rs:47, tests/layers/lib.rs:50]
+    steps [crate::rooted -> crate::rooted::a::deep, crate::rooted::a::deep -> crate::rooted]
+  crate::scoped::features::p -> crate::scoped::features::q -> crate::scoped::features::p by #11
+    at [tests/layers/lib.rs:32, tests/layers/lib.rs:37]
+    steps [crate::scoped::features::p::deep -> crate::scoped::features::q::deep, crate::scoped::features::q::other -> crate::scoped::features::p::other]
+
+external groups: 0
+
+effective(all kinds): 930
+  crate -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::inner -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::inner -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::inner::a -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::inner::a -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::inner::a::one -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::inner::a::one -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::one -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::one -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::inner::a::two -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::inner::a::two -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::inner::a::two -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::inner::a::two -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::a -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::a -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::a::one -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::a::one -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::one -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::one -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::a::two -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::a::two -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::a::two -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::a::two -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::b -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::b -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::b::one -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::b::one -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::one -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::one -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::layered::b::two -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layered::b::two -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::layered::b::two -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::leaf -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::leaf -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::leaf -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::leaf -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::repeated -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::repeated -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::repeated::a -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::repeated::a -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::repeated::a -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::repeated::a -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::rooted -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::rooted -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::rooted::a -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::rooted::a -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::rooted::a::deep -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::rooted::a::deep -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::rooted::a::deep -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::rooted::a::deep -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::p -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::p -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::p::deep -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::p::deep -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::deep -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::deep -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::p::other -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::p::other -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::p::other -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::p::other -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::q -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::q -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::q::deep -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::q::deep -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::deep -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::deep -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::q::other -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::q::other -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::q::other -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::x -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::x -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::x -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::x -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::z -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::features::z -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::features::z -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::features::z -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::outside -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::scoped::outside -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::scoped::outside -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::scoped::outside -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::thrice -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::thrice -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice -> crate::thrice::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::inner: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::inner::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::inner::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::inner::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::layered: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::layered::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::layered::a::one: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::layered::a::two: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::layered::b: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::layered::b::one: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::layered::b::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::thrice::a -> crate::leaf: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::repeated: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::repeated::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::rooted: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::rooted::a: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::rooted::a::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::scoped: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::scoped::features: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::scoped::features::p: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::scoped::features::p::deep: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::scoped::features::p::other: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::scoped::features::q: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::thrice::a -> crate::scoped::features::q::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::scoped::features::q::other: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::thrice::a -> crate::scoped::features::x: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::scoped::features::z: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::scoped::outside: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::thrice::a -> crate::thrice: unconstrained items=1 out=unconstrained in=unconstrained
+
+effective(trait): 930 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
+
+effective(inherent): 930 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
+
+effective(fn): 930 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
+
+effective(struct): 930 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
+
+effective(enum): 930 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
+
+effective(union): 930 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
+
+effective(type): 930 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
+
+effective(const): 930 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
+
+effective(static): 930 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
+
+effective(macro): 930 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:

@@ -1,0 +1,7 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/undeclared/lib.rs) with the default cfg
+---
+errors: 0
+warnings: 1
+  no_declarations: tests/undeclared/lib.rs: no active architecture! invocation in the crate

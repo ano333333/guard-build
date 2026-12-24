@@ -1,6 +1,6 @@
 [workspace]
-members = ["guard-build", "demo", "cargo-import-guard"]
-default-members = [".", "guard-build", "cargo-import-guard"]
+members = ["import-guard-build", "demo", "cargo-import-guard"]
+default-members = [".", "import-guard-build", "cargo-import-guard"]
 resolver = "3"
 
 [package]

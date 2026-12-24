@@ -1,0 +1,15 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/embedded/lib.rs) with the default cfg
+---
+errors: 9
+  tests/embedded/lib.rs:10: crate::entities -> ::std::fs::metadata violates outgoing deny(::std::fs, ::std::println, crate::stores) at tests/embedded/lib.rs:3
+  tests/embedded/lib.rs:11: crate::entities -> ::std::fs::read violates outgoing deny(::std::fs, ::std::println, crate::stores) at tests/embedded/lib.rs:3
+  tests/embedded/lib.rs:14: crate::entities -> crate::stores::T violates outgoing deny(::std::fs, ::std::println, crate::stores) at tests/embedded/lib.rs:3
+  tests/embedded/lib.rs:16: crate::entities -> crate::stores::probe_default violates outgoing deny(::std::fs, ::std::println, crate::stores) at tests/embedded/lib.rs:3
+  tests/embedded/lib.rs:6: crate::entities -> ::std::fs::metadata violates outgoing deny(::std::fs, ::std::println, crate::stores) at tests/embedded/lib.rs:3
+  tests/embedded/lib.rs:7: crate::entities -> ::std::fs::read violates outgoing deny(::std::fs, ::std::println, crate::stores) at tests/embedded/lib.rs:3
+  tests/embedded/lib.rs:8: crate::entities -> ::std::fs::read violates outgoing deny(::std::fs, ::std::println, crate::stores) at tests/embedded/lib.rs:3
+  tests/embedded/lib.rs:8: crate::entities -> ::std::println violates outgoing deny(::std::fs, ::std::println, crate::stores) at tests/embedded/lib.rs:3
+  tests/embedded/lib.rs:9: crate::entities -> ::std::fs::metadata violates outgoing deny(::std::fs, ::std::println, crate::stores) at tests/embedded/lib.rs:3
+warnings: 0

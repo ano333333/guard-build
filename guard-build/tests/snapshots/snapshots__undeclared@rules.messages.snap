@@ -1,6 +1,0 @@
----
-source: guard-build/tests/snapshots.rs
-description: inspect(tests/undeclared/lib.rs) with cfg variant rules
----
-errors: 0
-warnings: 0

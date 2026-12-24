@@ -1,0 +1,24 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/item_scope/lib.rs) with the default cfg
+---
+errors: 15
+  tests/item_scope/lib.rs:114: crate::raw -> crate::type::User violates incoming(item = crate::type::User) deny(crate::raw) at tests/item_scope/lib.rs:109
+  tests/item_scope/lib.rs:25: crate::factory -> crate::domain::User::delete violates incoming(item = crate::domain::User::delete) allow_only(crate::usecases::delete_user) at tests/item_scope/lib.rs:8
+  tests/item_scope/lib.rs:32: crate::usecases::rename_user -> crate::domain::User::delete violates incoming(item = crate::domain::User::delete) allow_only(crate::usecases::delete_user) at tests/item_scope/lib.rs:8
+  tests/item_scope/lib.rs:37: crate::ui -> crate::domain::User::new violates incoming(item = crate::domain::User::new) allow_only(crate::factory) at tests/item_scope/lib.rs:5
+  reason: User の生成は factory に集約する
+  tests/item_scope/lib.rs:39: crate::ui -> crate::ids::a::Id violates incoming(item = crate::ids::a::Id) deny(crate::ui) at tests/item_scope/lib.rs:73
+  tests/item_scope/lib.rs:39: crate::ui -> crate::ids::b::Id violates incoming(item = crate::ids::b::Id) deny(crate::ui) at tests/item_scope/lib.rs:73
+  tests/item_scope/lib.rs:40: crate::ui -> crate::grouped::User::delete violates incoming(item = crate::grouped::User::delete, crate::grouped::User::new) allow_only(crate::factory) at tests/item_scope/lib.rs:82
+  tests/item_scope/lib.rs:40: crate::ui -> crate::grouped::User::new violates incoming(item = crate::grouped::User::delete, crate::grouped::User::new) allow_only(crate::factory) at tests/item_scope/lib.rs:82
+  tests/item_scope/lib.rs:41: crate::ui -> crate::shapes::Thing violates incoming(item = exact(crate::shapes::Thing)) deny(crate::ui) at tests/item_scope/lib.rs:93
+  tests/item_scope/lib.rs:42: crate::ui -> crate::shapes::Thing violates incoming(item = exact(crate::shapes::Thing)) deny(crate::ui) at tests/item_scope/lib.rs:93
+  tests/item_scope/lib.rs:43: crate::ui -> crate::shapes::internal::helper violates incoming(item = crate::shapes::internal) deny(crate::ui) at tests/item_scope/lib.rs:94
+  tests/item_scope/lib.rs:44: crate::ui -> crate::shapes::internal::deep::Deep violates incoming(item = crate::shapes::internal) deny(crate::ui) at tests/item_scope/lib.rs:94
+  tests/item_scope/lib.rs:62: crate::tree::sibling -> crate::tree::user::User::new violates incoming(item = crate::tree::user::User::new) deny(crate::tree::sibling) at tests/item_scope/lib.rs:55
+  tests/item_scope/lib.rs:66: crate::app -> crate::tree::user::User::new violates incoming(item = crate::tree::user::User::new) deny(crate::ui, crate::app) at tests/item_scope/lib.rs:51
+  tests/item_scope/lib.rs:67: crate::app -> crate::shapes::free violates incoming(item = direct(crate::shapes)) deny(crate::app) at tests/item_scope/lib.rs:95
+warnings: 2
+  unknown_target: tests/item_scope/lib.rs:73: crate::ids::c::Id in incoming(item = crate::ids::c::Id) of crate::ids::c matches no active module or definition
+  unknown_target: tests/item_scope/lib.rs:96: crate::shapes::Missing::neww in incoming(item = crate::shapes::Missing::neww) of crate::shapes matches no active module or definition

@@ -1,0 +1,8 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/direct/lib.rs) with cfg variant conflict
+---
+errors: 2
+  crate::ambiguous outgoing: ambiguous architecture rules (incomparable): allow(direct(crate::**)) at tests/direct/lib.rs:104 and deny(crate::**::sub) at tests/direct/lib.rs:104; overlapping path: crate::domain::sub::f
+  crate::parent::child outgoing: allow(crate::domain::User) at tests/direct/lib.rs:97 overlaps forbid(direct(crate::domain)) of crate::parent at tests/direct/lib.rs:93, which cannot be overridden; forbidden path: crate::domain::User
+warnings: 0

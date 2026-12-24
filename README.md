@@ -13,6 +13,7 @@ import_guard_build::check("src/lib.rs");
 
 build.rs を使わずに、`cargo import-guard check` で `cargo check` と一緒に検査することもできます
 （[cargo check で検査する](#cargo-check-で検査するcargo-import-guard-check)を参照）。
+2つの方式の違いとビルド時間の実測値は[導入の方式とビルド時間](#導入の方式とビルド時間)にあります。
 
 各モジュールの冒頭に宣言を置きます。
 
@@ -55,6 +56,178 @@ flowchart LR
 通常の `use`、`pub use`、`pub(crate) use` には同じ規則が適用されます。
 例えば `clients` は `requests` の型を利用することも再公開することもできません。
 Rust の可視性による制限も引き続き適用されます。
+
+### incoming で定義の種類ごとに利用元を制限する
+
+`incoming(...)` の括弧には、定義の種類（何を参照しているか）と利用の種類（どのように利用しているか）を書けます。
+この2つは別の軸で、どちらも「分類」と呼びます。
+
+#### 定義の種類
+
+例えば `domain` の型は UI でも使えるようにし、型固有の操作はサービス層だけに、トレイトの利用はサービス層とアダプターに限定できます。
+
+```rust
+// src/domain/mod.rs
+import_guard::architecture! {
+    incoming(inherent) { allow_only(crate::service); }
+    incoming(trait) { allow_only(crate::service, crate::adapter); }
+    incoming(fn) { deny(crate::ui); }
+    incoming(struct, enum, union) { deny(crate::infra); }
+    incoming(const, static) { deny(crate::ui); }
+    incoming(type) { deny(crate::infra); }
+    incoming(macro) { allow_only(crate::service); }
+}
+```
+
+| 分類 | 検査対象 | 上の例での判定 |
+|---|---|---|
+| `trait` | トレイトの参照、境界、実装宣言、トレイト由来の関連項目 | adapter は `impl Repository for Db` を書ける |
+| `inherent` | 型固有の関連関数、メソッド、関連定数 | UI は `User` を受け取れるが `User::new()`、`user.save()`、`User::LIMIT` は禁止 |
+| `fn` | 自由関数（関連関数・メソッドを除く） | UI は `domain::load()` を呼べない |
+| `struct` | 構造体の定義への参照 | infra は `domain::User` を import できない |
+| `enum` | 列挙型とバリアントへの参照 | infra は `Status::Ready` を参照できない |
+| `union` | 共用体の定義への参照 | infra は `domain::Bits` を参照できない |
+| `type` | 型エイリアス（`type Id = User;`）への参照 | infra は `domain::Id` を参照できない |
+| `const` | 定数（関連定数を除く）への参照 | UI は `domain::MAX` を参照できない |
+| `static` | 静的変数への参照 | UI は `domain::COUNTER` を参照できない |
+| `macro` | 自クレートの `macro_rules!` と `macro` の呼び出しと import | UI は `domain::build!()` を呼べない |
+
+分類は参照先の定義で決まります。
+
+- トレイトの関連定数と関連型は `trait`、型固有の関連定数は `inherent` です。どちらも `const` や `type` には入りません。
+- 型エイリアスへの参照は `type` で、エイリアスの先の型は追いません。`type Id = User;` の `Id` への参照は `struct` ではありません。
+  `Id::new()` は、エイリアス `Id` への参照（`type`）と `User::new` への参照（`inherent`）として検査します。
+- マクロは、`#[macro_export]` を付けても、記述したモジュールの定義です。`defs` に書いた `m` は `crate::defs::m` で、
+  `crate::m!()` と呼んでも `defs` の `incoming(macro)` で検査します。`defs::m!()`、`use` で取り込んだ `m!()`、
+  `#[macro_use]` による `m!()` のどれも対象です。derive マクロ、属性マクロ、外部クレートのマクロは対象外です。
+- マクロが関数や型と同じ名前を持つ場合、`name!(...)` はマクロへの参照、`name(...)` は関数への参照です。
+  両方を取り込む `use` は、それぞれへの参照として検査します。
+- `Alias::Variant` のように型エイリアス経由で列挙型のバリアントを書いた場合も、エイリアスへの参照（`type`）とバリアントへの参照（`enum`）として検査します。
+- モジュールには分類がありません。`impl` という分類もありません（宣言エラー）。型固有の関連項目は `inherent`、トレイトの実装は利用の種類の `implement` です。
+
+`incoming(struct, enum)` のように複数指定すると、いずれかの分類に一致する参照に適用されます。
+分類なしの `incoming` と分類ごとの規則は独立して判定し、両方で許可が必要です。
+例えば `incoming` で禁止した利用元を `incoming(fn)` の `allow` だけで許可することはできません。
+親からの継承とパスの具体性は、分類ごとに判定します。
+
+型固有の操作は型の定義元、トレイト由来の操作はトレイトの定義元で検査します。
+例えば `user.save()` がトレイトのメソッドなら `incoming(trait)` の対象です。
+`User::new()` のように型名も明記した場合は、型への参照と関連関数への参照をそれぞれ検査します。
+`incoming(inherent)` は構造体リテラルによる生成を制限しません。生成を制限するには、次の[利用の種類](#利用の種類)の `construct` を使います。
+フィールドの読み取りは、どの分類でも制限できません。
+
+#### 利用の種類
+
+利用の種類は、参照がその定義をどのように使っているかで決まります。
+例えば「トレイトを使ってよいモジュール」と「トレイトを実装してよいモジュール」を分けられます。
+
+```rust
+// src/domain/mod.rs
+import_guard::architecture! {
+    incoming(implement) { allow_only(crate::adapters); }
+    incoming(construct) { allow_only(crate::factory); }
+}
+```
+
+```rust
+fn process(repo: &impl Repository) {}      // どこでも書ける
+impl Repository for MyRepository {}        // adapters 以外では違反
+let u = User { id: 1 };                    // factory 以外では違反
+```
+
+| 分類 | 検査対象 | 対象外 |
+|---|---|---|
+| `implement` | `impl Trait for Type` の `Trait`。`unsafe impl`、ジェネリックな impl、否定 impl（`impl !Trait for T`）を含みます | トレイト境界、`dyn Trait`、`impl Trait` 型、スーパートレイトの指定、トレイトメソッドの呼び出し、`#[derive(...)]`、マクロが生成した impl、型固有の `impl Type {}`。実装される型（`for Type` の側）も対象外です |
+| `construct` | 式の位置で構造体・共用体・列挙型のバリアントの値を直接作る参照（下の表） | パターン（`let User { id } = u;`、`match` の腕、分配代入 `User { id } = u;` の左辺）、型の位置、ファクトリ関数経由の生成（`User::new()`）、マクロ引数の中の式（`vec![User { .. }]`）、型エイリアス経由のレコード式 |
+
+`construct` の対象は次の形です。パス式は、呼び出していなくても（関数として渡すだけでも）生成とみなします。
+
+| 形 | 例 | 規則が照合する定義 | 定義の種類 |
+|---|---|---|---|
+| レコード式 | `User { id: 1 }`、`User { ..base }`、`Bits { a: 1 }` | 構造体または共用体 | `struct`・`union` |
+| レコード形式のバリアント | `Status::Failed { code }` | `Status::Failed` | `enum` |
+| タプル構造体・ユニット構造体のパス式 | `Id(1)`、`Marker`、`map(Id)` | 構造体 | `struct` |
+| タプル・ユニット形式のバリアントのパス式 | `Status::Ready`、`Status::Code(1)`、`map(Status::Code)` | `Status::Ready` など | `enum` |
+
+- 利用の種類が付いた参照は、定義の種類の検査も受けます。`impl Repository for X` は
+  `incoming(trait)` と `incoming(implement)` の両方で許可が必要です。例えば `incoming(trait) { allow_only(crate::service); }` と
+  `incoming(implement) { allow_only(crate::adapters); }` を併記すると、`adapters` の impl は `incoming(trait)` で違反になります。
+- `incoming(trait, implement)` のように定義の種類と並べて書けます。それぞれの分類に同じ規則を置いたのと同じです。
+- 分類ごとに独立して判定する点と、継承・具体性・既定の扱いは、定義の種類と同じです。
+- `Self { .. }` と `Self(..)`（関数として渡す `Self`、ユニット構造体の `Self` を含む）は、impl の対象型を定義したモジュールと
+  impl を書いたモジュールが異なる場合に、対象型への `construct` の参照として検査します。
+  例えば別モジュールに書いた `impl crate::domain::User { fn make() -> Self { Self { id: 0 } } }` の `Self { .. }` は違反になります。
+  それ以外の `Self`（戻り値の型、パターン、`Self::new()` の修飾子）は参照として数えません。`Self::Ready` はバリアントへの参照です。
+- `Alias::Failed { code }` のように型エイリアス経由でバリアントを書いた場合は、バリアントの生成として検査します。
+  エイリアス自体をレコード式に使う `Alias { id: 1 }` はエイリアスへの参照（`type`）だけで、`construct` の対象外です。
+- 修飾子（`User::new()` の `User`）とマクロ・属性内のトークンから読み取ったパスには、利用の種類が付きません。
+- 外部クレートは読み込まないため、外部パスには利用の種類もありません。外部のトレイトの実装や外部の型の生成は判定しません。
+
+### incoming で特定の定義の利用元を制限する
+
+`incoming(item = 対象)` は、特定の定義を利用できるモジュールを、定義する側で指定します。
+`item = ` に書く対象を「範囲」と呼びます。範囲に一致する定義への参照だけに、ブロック内の規則を適用します。
+
+```rust
+// src/domain/mod.rs
+import_guard::architecture! {
+    incoming(item = self::User::new) {
+        allow_only(crate::factory, reason = "User の生成は factory に集約する");
+    }
+    incoming(item = self::User::delete) {
+        allow_only(crate::usecases::delete_user);
+    }
+}
+```
+
+```rust
+let u = User::new();     // factory 以外では違反
+u.delete();              // usecases::delete_user 以外では違反（メソッド呼び出しも対象）
+fn show(u: &User) {}     // どこでも書ける（User 型は範囲の外）
+u.name();                // どこでも書ける（他のメソッドは範囲の外）
+```
+
+違反は `crate::ui -> crate::domain::User::new violates incoming(item = crate::domain::User::new) allow_only(crate::factory) at ...` と報告します。
+
+範囲の書き方は `outgoing` の規則の対象と同じです。`exact(...)`、`direct(...)`、`*`、`**`、`{...}` のグループを使えます。
+
+| 範囲 | 一致する定義 |
+|---|---|
+| `item = self::User` | `User` とその関連項目（`User::new` など） |
+| `item = exact(self::User)` | `User` 型そのもの。関連項目は含みません |
+| `item = self::User::{new, delete}` | `User::new` と `User::delete` |
+| `item = self::internal` | 子モジュール `internal` とその配下の全ての定義 |
+| `item = direct(self)` | 宣言したモジュールが直接定義する項目。子モジュールの定義は含みません |
+
+- ブロックの中には `incoming` と同じ操作（`allow`、`expect`、`allow_only`、`deny`、`forbid`、`default`）を書けます。操作の対象は利用元のモジュールです。
+- 範囲は宣言したモジュールの部分木の内側の定義だけを指せます。`self`・`super`・`for` を解決した後のパスのうち、
+  最初の `*`・`**` より前の部分が宣言元かその配下でない対象（`item = crate::other::X`、`domain` で書いた `item = crate::*::User`）と、
+  外部パス（`item = ::std::fs`）は宣言エラーです。規則のない空のブロックでも検査します。
+- `item = ` は1つの `incoming(...)` に1つだけ書けます。定義の種類や利用の種類とは併記できません（`incoming(item = self::A, fn)` は宣言エラー）。
+  複数の定義を1つの範囲にまとめるにはグループを使います。
+- `outgoing(item = ...)` は宣言エラーです。`outgoing` は規則の対象そのものが定義を指すので、`outgoing { deny(exact(crate::domain::User::new)); }` と書きます。
+- 範囲ごとに独立した検査です。分類なしの `incoming`、`incoming(種類)`、他の範囲の `incoming(item = ...)` とは別々に判定し、全てで許可が必要です。
+  例えば `incoming { allow(crate::ui); }` があっても、`incoming(item = self::User::new) { allow_only(crate::factory); }` は `ui` の `User::new()` を違反にします。
+- 1つの定義に複数の範囲が一致する場合（`item = self::User` と `item = self::User::new`）は、それぞれの範囲で判定します。
+- 修飾子（`User::new()` の `User`）も、範囲に一致すれば検査します。`item = exact(self::User)` は `User::new()` の `User` に一致します。
+- 継承と具体性、既定の扱いは他の方向と同じで、範囲が同じブロック同士を子から親へたどります。
+  範囲が同じとは、`self`・`super`・`for` を解決してグループを展開し、並べ替えて重複を除いた対象の列が等しいことです。
+  書き方が違っても解決後が同じなら同じ範囲です（`domain` の `item = self::user::User::new` と `domain::user` の `item = self::User::new`）。
+  対象の列が違えば、一致する定義が同じでも別の範囲です（`item = self::User` と `item = self::User::**`）。
+  同じモジュールに同じ範囲のブロックを複数書くと、1つの階層にまとめます。
+- 診断と `graph` は、範囲を解決後のパスで表示します。グループは展開して並べ替え、`incoming(item = crate::domain::User::delete, crate::domain::User::new)` のように示します。
+- `for(*) { incoming(item = self::Id) { deny(crate::ui); } }` は、選ばれた各モジュールの `Id` に適用します。
+- 生識別子（`r#type`）は `r#` を除いた名前として扱います。`mod r#type` の定義は `item = crate::r#type::User` と書け、`crate::type::User` と表示します。
+  規則の対象と `for(...)` のセレクタでも同じです。
+- 範囲の対象が現在の構成のモジュールにも定義にも一致しなければ、`unknown_target` を警告します（`item = self::User::neww`、`Id` のないモジュールに適用した上の `for`）。
+
+宣言したモジュールの部分木の内側からの参照には、他の規則と同じく適用しません。
+`domain` で宣言した範囲は、`domain::service` のような `domain` の中のモジュールからの利用を制限しません。
+同じ `domain` の中の兄弟モジュールからの利用も制限するには、その定義があるモジュール（例 `domain/user.rs`）で宣言します。
+同一モジュール内の参照は、どこで宣言しても検査しません。
+
+解析には見落としがあり得ます（[解析範囲](#解析範囲)を参照）。マクロの展開結果や型推論に失敗したメソッド呼び出しなどは参照として読み取れません。
+認可などの安全性に関わる制限は、この規則だけに頼らず、型と Rust の可視性でも確保してください。
 
 ### incoming で公開窓口を強制する（incoming(deep)）
 
@@ -144,181 +317,9 @@ flowchart LR
 全ての利用元に同じ経路を強制するだけなら、Rust の可視性で足ります（`mod internal` を非公開にして `pub use` する）。
 `incoming(deep)` が役立つのは、上の例のように利用元によって通ってよい経路が違う場合です。`pub(in path)` は祖先のモジュールしか指定できません。
 
-### incoming で定義の種類ごとに利用元を制限する
-
-`incoming(...)` の括弧には、定義の種類（何を参照しているか）と利用の種類（どのように利用しているか）を書けます。
-この2つは別の軸で、どちらも「分類」と呼びます。
-
-#### 定義の種類
-
-例えば `domain` の型は UI でも使えるようにし、型固有の操作はサービス層だけに、トレイトの利用はサービス層とアダプターに限定できます。
-
-```rust
-// src/domain/mod.rs
-import_guard::architecture! {
-    incoming(inherent) { allow_only(crate::service); }
-    incoming(trait) { allow_only(crate::service, crate::adapter); }
-    incoming(fn) { deny(crate::ui); }
-    incoming(struct, enum, union) { deny(crate::infra); }
-    incoming(const, static) { deny(crate::ui); }
-    incoming(type) { deny(crate::infra); }
-    incoming(macro) { allow_only(crate::service); }
-}
-```
-
-| 分類 | 検査対象 | 上の例での判定 |
-|---|---|---|
-| `trait` | トレイトの参照、境界、実装宣言、トレイト由来の関連項目 | adapter は `impl Repository for Db` を書ける |
-| `inherent` | 型固有の関連関数、メソッド、関連定数 | UI は `User` を受け取れるが `User::new()`、`user.save()`、`User::LIMIT` は禁止 |
-| `fn` | 自由関数（関連関数・メソッドを除く） | UI は `domain::load()` を呼べない |
-| `struct` | 構造体の定義への参照 | infra は `domain::User` を import できない |
-| `enum` | 列挙型とバリアントへの参照 | infra は `Status::Ready` を参照できない |
-| `union` | 共用体の定義への参照 | infra は `domain::Bits` を参照できない |
-| `type` | 型エイリアス（`type Id = User;`）への参照 | infra は `domain::Id` を参照できない |
-| `const` | 定数（関連定数を除く）への参照 | UI は `domain::MAX` を参照できない |
-| `static` | 静的変数への参照 | UI は `domain::COUNTER` を参照できない |
-| `macro` | 自クレートの `macro_rules!` と `macro` の呼び出しと import | UI は `domain::build!()` を呼べない |
-
-分類は参照先の定義で決まります。
-
-- トレイトの関連定数と関連型は `trait`、型固有の関連定数は `inherent` です。どちらも `const` や `type` には入りません。
-- 型エイリアスへの参照は `type` で、エイリアスの先の型は追いません。`type Id = User;` の `Id` への参照は `struct` ではありません。
-  `Id::new()` は、エイリアス `Id` への参照（`type`）と `User::new` への参照（`inherent`）として検査します。
-- マクロは、`#[macro_export]` を付けても、記述したモジュールの定義です。`defs` に書いた `m` は `crate::defs::m` で、
-  `crate::m!()` と呼んでも `defs` の `incoming(macro)` で検査します。`defs::m!()`、`use` で取り込んだ `m!()`、
-  `#[macro_use]` による `m!()` のどれも対象です。derive マクロ、属性マクロ、外部クレートのマクロは対象外です。
-- マクロが関数や型と同じ名前を持つ場合、`name!(...)` はマクロへの参照、`name(...)` は関数への参照です。
-  両方を取り込む `use` は、それぞれへの参照として検査します。
-- `Alias::Variant` のように型エイリアス経由で列挙型のバリアントを書いた場合も、エイリアスへの参照（`type`）とバリアントへの参照（`enum`）として検査します。
-- モジュールには分類がありません。旧称の `impl` は宣言エラーです。
-
-`incoming(struct, enum)` のように複数指定すると、いずれかの分類に一致する参照に適用されます。
-分類なしの `incoming` と分類ごとの規則は独立して判定し、両方で許可が必要です。
-例えば `incoming` で禁止した利用元を `incoming(fn)` の `allow` だけで許可することはできません。
-親からの継承とパスの具体性は、分類ごとに判定します。
-
-型固有の操作は型の定義元、トレイト由来の操作はトレイトの定義元で検査します。
-例えば `user.save()` がトレイトのメソッドなら `incoming(trait)` の対象です。
-`User::new()` のように型名も明記した場合は、型への参照と関連関数への参照をそれぞれ検査します。
-`incoming(inherent)` は構造体リテラルによる生成を制限しません。生成を制限するには、次の[利用の種類](#利用の種類)の `construct` を使います。
-フィールドの読み取りは、どの分類でも制限できません。
-
-#### 利用の種類
-
-利用の種類は、参照がその定義をどのように使っているかで決まります。
-例えば「トレイトを使ってよいモジュール」と「トレイトを実装してよいモジュール」を分けられます。
-
-```rust
-// src/domain/mod.rs
-import_guard::architecture! {
-    incoming(implement) { allow_only(crate::adapters); }
-    incoming(construct) { allow_only(crate::factory); }
-}
-```
-
-```rust
-fn process(repo: &impl Repository) {}      // どこでも書ける
-impl Repository for MyRepository {}        // adapters 以外では違反
-let u = User { id: 1 };                    // factory 以外では違反
-```
-
-| 分類 | 検査対象 | 対象外 |
-|---|---|---|
-| `implement` | `impl Trait for Type` の `Trait`。`unsafe impl`、ジェネリックな impl、否定 impl（`impl !Trait for T`）を含みます | トレイト境界、`dyn Trait`、`impl Trait` 型、スーパートレイトの指定、トレイトメソッドの呼び出し、`#[derive(...)]`、マクロが生成した impl、型固有の `impl Type {}`。実装される型（`for Type` の側）も対象外です |
-| `construct` | 式の位置で構造体・共用体・列挙型のバリアントの値を直接作る参照（下の表） | パターン（`let User { id } = u;`、`match` の腕、分配代入 `User { id } = u;` の左辺）、型の位置、ファクトリ関数経由の生成（`User::new()`）、マクロ引数の中の式（`vec![User { .. }]`）、型エイリアス経由のレコード式 |
-
-`construct` の対象は次の形です。パス式は、呼び出していなくても（関数として渡すだけでも）生成とみなします。
-
-| 形 | 例 | 規則が照合する定義 | 定義の種類 |
-|---|---|---|---|
-| レコード式 | `User { id: 1 }`、`User { ..base }`、`Bits { a: 1 }` | 構造体または共用体 | `struct`・`union` |
-| レコード形式のバリアント | `Status::Failed { code }` | `Status::Failed` | `enum` |
-| タプル構造体・ユニット構造体のパス式 | `Id(1)`、`Marker`、`map(Id)` | 構造体 | `struct` |
-| タプル・ユニット形式のバリアントのパス式 | `Status::Ready`、`Status::Code(1)`、`map(Status::Code)` | `Status::Ready` など | `enum` |
-
-- 利用の種類が付いた参照は、定義の種類の検査も今までどおり受けます。`impl Repository for X` は
-  `incoming(trait)` と `incoming(implement)` の両方で許可が必要です。例えば `incoming(trait) { allow_only(crate::service); }` と
-  `incoming(implement) { allow_only(crate::adapters); }` を併記すると、`adapters` の impl は `incoming(trait)` で違反になります。
-- `incoming(trait, implement)` のように定義の種類と並べて書けます。それぞれの分類に同じ規則を置いたのと同じです。
-- 分類ごとに独立して判定する点と、継承・具体性・既定の扱いは、定義の種類と同じです。
-- `Self { .. }` と `Self(..)`（関数として渡す `Self`、ユニット構造体の `Self` を含む）は、impl の対象型を定義したモジュールと
-  impl を書いたモジュールが異なる場合に、対象型への `construct` の参照として検査します。
-  例えば別モジュールに書いた `impl crate::domain::User { fn make() -> Self { Self { id: 0 } } }` の `Self { .. }` は違反になります。
-  それ以外の `Self`（戻り値の型、パターン、`Self::new()` の修飾子）は参照として数えません。`Self::Ready` はバリアントへの参照です。
-- `Alias::Failed { code }` のように型エイリアス経由でバリアントを書いた場合は、バリアントの生成として検査します。
-  エイリアス自体をレコード式に使う `Alias { id: 1 }` はエイリアスへの参照（`type`）だけで、`construct` の対象外です。
-- 修飾子（`User::new()` の `User`）とマクロ・属性内のトークンから読み取ったパスには、利用の種類が付きません。
-- 外部クレートは読み込まないため、外部パスには利用の種類もありません。外部のトレイトの実装や外部の型の生成は判定しません。
-
-### incoming で特定の定義の利用元を制限する
-
-`incoming(item = 対象)` は、特定の定義を利用できるモジュールを、定義する側で指定します。
-`item = ` に書く対象を「範囲」と呼びます。範囲に一致する定義への参照だけに、ブロック内の規則を適用します。
-
-```rust
-// src/domain/mod.rs
-import_guard::architecture! {
-    incoming(item = self::User::new) {
-        allow_only(crate::factory, reason = "User の生成は factory に集約する");
-    }
-    incoming(item = self::User::delete) {
-        allow_only(crate::usecases::delete_user);
-    }
-}
-```
-
-```rust
-let u = User::new();     // factory 以外では違反
-u.delete();              // usecases::delete_user 以外では違反（メソッド呼び出しも対象）
-fn show(u: &User) {}     // どこでも書ける（User 型は範囲の外）
-u.name();                // どこでも書ける（他のメソッドは範囲の外）
-```
-
-違反は `crate::ui -> crate::domain::User::new violates incoming(item = crate::domain::User::new) allow_only(crate::factory) at ...` と報告します。
-
-範囲の書き方は `outgoing` の規則の対象と同じです。`exact(...)`、`direct(...)`、`*`、`**`、`{...}` のグループを使えます。
-
-| 範囲 | 一致する定義 |
-|---|---|
-| `item = self::User` | `User` とその関連項目（`User::new` など） |
-| `item = exact(self::User)` | `User` 型そのもの。関連項目は含みません |
-| `item = self::User::{new, delete}` | `User::new` と `User::delete` |
-| `item = self::internal` | 子モジュール `internal` とその配下の全ての定義 |
-| `item = direct(self)` | 宣言したモジュールが直接定義する項目。子モジュールの定義は含みません |
-
-- ブロックの中には `incoming` と同じ操作（`allow`、`expect`、`allow_only`、`deny`、`forbid`、`default`）を書けます。操作の対象は利用元のモジュールです。
-- 範囲は宣言したモジュールの部分木の内側の定義だけを指せます。`self`・`super`・`for` を解決した後のパスのうち、
-  最初の `*`・`**` より前の部分が宣言元かその配下でない対象（`item = crate::other::X`、`domain` で書いた `item = crate::*::User`）と、
-  外部パス（`item = ::std::fs`）は宣言エラーです。規則のない空のブロックでも検査します。
-- `item = ` は1つの `incoming(...)` に1つだけ書けます。定義の種類や利用の種類とは併記できません（`incoming(item = self::A, fn)` は宣言エラー）。
-  複数の定義を1つの範囲にまとめるにはグループを使います。
-- `outgoing(item = ...)` は宣言エラーです。`outgoing` は規則の対象そのものが定義を指すので、`outgoing { deny(exact(crate::domain::User::new)); }` と書きます。
-- 範囲ごとに独立した検査です。分類なしの `incoming`、`incoming(種類)`、他の範囲の `incoming(item = ...)` とは別々に判定し、全てで許可が必要です。
-  例えば `incoming { allow(crate::ui); }` があっても、`incoming(item = self::User::new) { allow_only(crate::factory); }` は `ui` の `User::new()` を違反にします。
-- 1つの定義に複数の範囲が一致する場合（`item = self::User` と `item = self::User::new`）は、それぞれの範囲で判定します。
-- 修飾子（`User::new()` の `User`）も、範囲に一致すれば検査します。`item = exact(self::User)` は `User::new()` の `User` に一致します。
-- 継承と具体性、既定の扱いは他の方向と同じで、範囲が同じブロック同士を子から親へたどります。
-  範囲が同じとは、`self`・`super`・`for` を解決してグループを展開し、並べ替えて重複を除いた対象の列が等しいことです。
-  書き方が違っても解決後が同じなら同じ範囲です（`domain` の `item = self::user::User::new` と `domain::user` の `item = self::User::new`）。
-  対象の列が違えば、一致する定義が同じでも別の範囲です（`item = self::User` と `item = self::User::**`）。
-  同じモジュールに同じ範囲のブロックを複数書くと、1つの階層にまとめます。
-- 診断と `graph` は、範囲を解決後のパスで表示します。グループは展開して並べ替え、`incoming(item = crate::domain::User::delete, crate::domain::User::new)` のように示します。
-- `for(*) { incoming(item = self::Id) { deny(crate::ui); } }` は、選ばれた各モジュールの `Id` に適用します。
-- 生識別子（`r#type`）は `r#` を除いた名前として扱います。`mod r#type` の定義は `item = crate::r#type::User` と書け、`crate::type::User` と表示します。
-  規則の対象と `for(...)` のセレクタでも同じです。
-- 範囲の対象が現在の構成のモジュールにも定義にも一致しなければ、`unknown_target` を警告します（`item = self::User::neww`、`Id` のないモジュールに適用した上の `for`）。
-
-宣言したモジュールの部分木の内側からの参照には、他の規則と同じく適用しません。
-`domain` で宣言した範囲は、`domain::service` のような `domain` の中のモジュールからの利用を制限しません。
-同じ `domain` の中の兄弟モジュールからの利用も制限するには、その定義があるモジュール（例 `domain/user.rs`）で宣言します。
-同一モジュール内の参照は、どこで宣言しても検査しません。
-
-解析には見落としがあり得ます（[解析範囲](#解析範囲)を参照）。マクロの展開結果や型推論に失敗したメソッド呼び出しなどは参照として読み取れません。
-認可などの安全性に関わる制限は、この規則だけに頼らず、型と Rust の可視性でも確保してください。
-
 ### outgoing で定義の種類ごとに参照先を制限する
 
-`outgoing(種類)` は `incoming(種類)` の対になる書き方で、利用側から参照先の定義の種類ごとに制限します。
+`outgoing(種類)` は `incoming(種類)` の対になる書き方で、利用元の側から、参照先の定義の種類ごとに制限します。
 例えば UI から `domain` の型やトレイトは参照してよいが、ロジックの実行は禁止できます。
 
 ```rust
@@ -350,7 +351,7 @@ import_guard::architecture! {
 - `User::new()` の `User` のような型名の部分（修飾子）も、その種類の `outgoing(種類)` で検査します。
   関連項目を解決できない場合（外部クレートのトレイトのメソッドを呼ぶ `User::default()` など）も、型が解決できれば修飾子として検査します。
   例えば `outgoing(struct) { deny(crate::domain); }` は `User::new()` の `User` を禁止します。
-  分類なしの `outgoing` は、従来どおり修飾子を検査しません。
+  分類なしの `outgoing` は修飾子を検査しません。
 
 `outgoing(...)` の括弧にも、[利用の種類](#利用の種類)の `implement` と `construct` を書けます。定義の種類と並べて書くこともできます。
 例えば `outgoing(construct) { deny(crate::domain); }` は、宣言元の部分木から `domain` の値を直接作る参照を禁止します。
@@ -376,6 +377,7 @@ import_guard::architecture! {
 | `outgoing(利用の種類)` | 利用元 | 参照の利用の種類が一致する |
 | `incoming(利用の種類)` | 定義元 | 参照の利用の種類が一致する |
 | `incoming(item = ...)` | 定義元 | 参照先の定義が範囲に一致する。一致する範囲ごとに1回 |
+| `incoming(deep)` | 定義元 | 参照が、`incoming(deep)` を宣言したモジュール（定義元かその祖先）のどれかに対して deep である |
 
 ```mermaid
 flowchart TD
@@ -392,14 +394,16 @@ flowchart TD
     U -->|はい| N
     U -->|いいえ| R{"定義元の、参照先に一致する範囲の incoming(item = ...) のどれかが禁止？"}
     R -->|はい| N
-    R -->|いいえ| Y["許可"]
+    R -->|いいえ| D{"定義元かその祖先の incoming(deep) が、deep な参照を禁止？"}
+    D -->|はい| N
+    D -->|いいえ| Y["許可"]
 ```
 
 利用の種類の検査を受けるのは、`implement` か `construct` に当たる参照だけです。
 外部パスへの参照は定義の種類も利用の種類もなく定義元もないので、分類なしの `outgoing` だけで判定します。
 違反は検査ごとに報告するので、1つの参照が複数の検査で禁止なら、それぞれの規則の診断が出ます。
 `incoming(item = ...)` は、定義元とその祖先（利用元を部分木に含むものを除く）が宣言した範囲のうち、参照先の定義に一致するものを全て検査します。
-`Reference::checks` にはこの順で結果が入ります。範囲の検査は最後に、範囲の表示の辞書順で並びます。
+`Reference::checks` にはこの順で結果が入ります。範囲の検査は範囲の表示の辞書順に並び、`incoming(deep)` の検査が最後です。
 
 各方向で、まず宣言元とその祖先の [`forbid`](#上書きできない禁止forbid) を調べ、一致すれば禁止します。
 次に子から親へ順に規則を調べ、最初に許可か禁止が決まった階層を採用します。
@@ -550,14 +554,14 @@ import_guard::architecture! {
 | `default(local, deny)`、`default(local, allow)` | 自クレート内のパス |
 | `default(external, deny)`、`default(external, allow)` | 外部パス。分類なしの `outgoing` だけに書けます |
 
-`incoming` と `incoming(種別)` の利用元は常に自クレートのモジュールなので、`default(external, ...)` は宣言エラーです。
+`incoming` と `incoming(種類)` の利用元は常に自クレートのモジュールなので、`default(external, ...)` は宣言エラーです。
 `outgoing(種類)` も自クレート内の定義だけを照合するので、`default(external, ...)` は宣言エラーです。
-引数は上の形だけを受け付けます。分類なしの `incoming` と各 `incoming(種別)`、分類なしの `outgoing` と各 `outgoing(種類)` の既定は互いに独立です。利用の種類（`implement`、`construct`）の既定も同じです。
+引数は上の形だけを受け付けます。分類なしの `incoming` と各 `incoming(種類)`、分類なしの `outgoing` と各 `outgoing(種類)` の既定は互いに独立です。利用の種類（`implement`、`construct`）の既定も同じです。
 
 既定はパスの種類（自クレート内・外部）ごとに階層を決めます。例えば子が `default(local, allow)` だけを持つ場合、
 自クレート内のパスは子の既定で許可し、外部パスは親の階層の規則と既定で判定します。
 
-同じモジュール・同じ方向（`outgoing` と `incoming` は種別ごと）・同じパスの種類に、異なる既定を宣言すると宣言エラーです。
+同じモジュール・同じ方向（`outgoing` と `incoming` は分類ごと）・同じパスの種類に、異なる既定を宣言すると宣言エラーです。
 実際の参照がなくても、別の `architecture!` 呼び出しや `for(...)` で選ばれた規則同士でも報告します。同じ既定の重複は許します。
 
 ### allow_only は既定の省略形
@@ -574,32 +578,6 @@ import_guard::architecture! {
 そのため `allow_only(a); allow_only(b);` や `allow_only(a); allow(b);` は記述順や宣言の分け方にかかわらず
 `a` と `b` の両方を許可します。同じ種類のパスに明示的な `default(..., allow)` を書くと、省略形の `deny` と競合して宣言エラーです。
 `rules` ビューや `inspect` では `allow_only` の名前のまま表示し、対象外として禁止した参照もその規則の判定として数えます。
-
-### 旧版からの移行
-
-旧版では同じ種類の `allow_only` が複数あると、すべてを満たすパス（積集合）だけを許可していました。
-現在は和集合です。旧版の積集合に依存していた宣言は、共通部分を明示的に書き直してください。
-
-```rust
-// 旧版: ::std::fmt だけを許可していた
-outgoing { allow_only(::std); allow_only(::std::fmt, ::image); }
-// 現在: 同じ意味にするには共通部分だけを書く
-outgoing { allow_only(::std::fmt); }
-```
-
-旧版で同じ階層の `allow` が `allow_only` の範囲を広げられなかった宣言も、現在は `allow` の対象を許可します。
-禁止を残したい場合は `allow` を削除するか、`deny` で明示してください。
-
-`outgoing` の空の `allow_only()` は、旧版では自クレート内の依存だけを禁止していましたが、現在は外部依存も禁止します。
-クレートルートに書いた場合も、全モジュールの外部依存を禁止します。旧版の意味を保つには明示的に書き換えてください。
-`incoming` の `allow_only()` は従来どおり利用元のモジュールだけを対象にします。
-
-```rust
-// 旧版: 自クレート内の依存だけを禁止していた
-outgoing { allow_only(); }
-// 現在: 同じ意味にするには
-outgoing { default(local, deny); }
-```
 
 ## 親の制約と例外
 
@@ -659,7 +637,7 @@ flowchart LR
   `incoming` の対象は利用元のモジュールなので、`incoming` の `direct(...)` は宣言エラーです。
 - 外部クレートのモジュール構造は読み込まないため、`direct(::std::fs)` のような外部パスも宣言エラーです。
 
-std のマクロは `::std::println` のように std のパスで照合しますが、互換性のため対象に書いた `::println` は
+std のマクロは `::std::println` のように std のパスで照合します。規則の対象に書いた `::println` は
 `::std::println` と読み替えます（`exact(::println)` も同様）。std に同名のモジュールがある `::vec`、`::panic`、`::env` は
 モジュールを含まないよう `exact(::std::vec)` などとして扱います。宣言の表示や警告には読み替えた後のパスが出ます。
 読み替えるのは std のマクロ名1段だけのパスなので、`matches` など同名のクレートは `::matches` 全体ではなく
@@ -692,12 +670,12 @@ flowchart LR
     P["plugins"] -.->|forbid で禁止| A["app（宣言元）"]
 ```
 
-- `outgoing`（自クレート内と外部）、`outgoing(種類)`（自クレート内の定義）、`incoming`、`incoming(種別)` に書けます。対象の書き方は `allow` や `deny` と同じで、`exact`、`*`、`**` も使えます（`direct` は `outgoing` と `outgoing(種類)` だけ）。
+- `outgoing`（自クレート内と外部）、`outgoing(種類)`（自クレート内の定義）、`incoming`、`incoming(種類)` に書けます。対象の書き方は `allow` や `deny` と同じで、`exact`、`*`、`**` も使えます（`direct` は `outgoing` と `outgoing(種類)` だけ）。
 - 空の `forbid()`、`default(forbid)`、推移的な版はありません。到達の禁止には `deny_transitive` を使います。
 - 判定では、宣言元と祖先の `forbid` を明示的な規則や既定より先に調べます。一致すれば、より狭い `allow`、子の `allow`、`allow_only`、`default(allow)` に関係なく禁止です。
   複数の階層の `forbid` に一致した場合は、最も近い階層の規則を判定として表示し、他も使用済みとして数えます。
 - `forbid` を宣言したモジュールの部分木の内側だけで完結する依存には、他の規則と同じく適用しません。
-- `incoming` と各 `incoming(種別)` は従来どおり独立しています。例えば `incoming(fn)` の `forbid` は、分類なしの `incoming` の `allow` と競合しません。
+- `incoming` と各 `incoming(種類)` は独立しています。例えば `incoming(fn)` の `forbid` は、分類なしの `incoming` の `allow` と競合しません。
   `outgoing` と各 `outgoing(種類)` も同じです。
 
 ### 宣言時の検査
@@ -751,7 +729,7 @@ import_guard::architecture! {
 - 1つの規則に1つの理由で、規則の全ての対象で共有します。判定には影響しません。
   規則の表示（`deny(crate::stores)` など）にも含めないので、理由だけが違う同じ規則は `redundant_rule` として報告します。
 
-理由は、違反の1行目の次に2スペースの字下げで `reason: 文字列` と表示します。理由のない規則の表示は変わりません。
+理由は、違反の1行目の次に2スペースの字下げで `reason: 文字列` と表示します。理由のない規則には理由の行を表示しません。
 
 ```text
 src/widgets/editor.rs:24: crate::widgets::editor -> crate::stores::Store violates outgoing deny(crate::stores) at src/widgets/mod.rs:8
@@ -853,7 +831,7 @@ build.rs の `check` は警告を1行ごとに `cargo:warning=` として出力�
 glob の候補も同じく、先頭がクレートでない候補を除きます（`use std::collections::*;` の候補は `std` から始まるので残ります）。
 例外が2つあります。`::name::...` と絶対パスで書いたパスは、クレートを指定する意図とみなし、
 知らない名前でも外部パスとして照合します。1段だけのマクロ名・属性名（`legacy!` など）は
-`#[macro_use]` で読み込んだマクロの可能性があり、クレート名を持たないため、従来どおり `::name` として照合します。
+`#[macro_use]` で読み込んだマクロの可能性があり、クレート名を持たないため、`::name` として照合します。
 
 ルートの親ディレクトリ以下の Rust ファイルを単一の Edition 2024 クレートとして読み込みます。
 専用の src ディレクトリにルートを置いてください。宣言マクロ単体では検査しません。
@@ -871,7 +849,15 @@ glob の候補も同じく、先頭がクレートでない候補を除きます
 パターンに1段だけで書いた `None` は束縛として解析されるため照合しません。
 メソッド呼び出しは HIR で解決できる場合に検査します。型情報の不足や暗黙の呼び出しで見落としがあり得ます。
 マクロ名は検査しますが、展開結果、ワイルドカードによる個別の再公開、
-cfg_attr や生成コードは網羅しません。ルールのパスの存在確認は[警告](#宣言の警告)として行います。
+cfg_attr や生成コードは網羅しません。規則の対象のパスの存在確認は[警告](#宣言の警告)として行います。
+
+可視性指定は依存に含めません。解決できない1段だけの名前（式、型、パターン、serde 属性の関数名と型名）は、
+外部からの import、glob import の候補、prelude の名前のいずれでもない限り外部依存とみなしません。
+prelude の名前は位置によらず std への依存です。`Option<String>` も式の `Some(x)` や `drop(x)` も `::std::...` として照合します。
+マクロ名と、`tokio::spawn(..)` のように use なしで書いた2段以上のパスは外部依存とみなします。
+import していない std のマクロ（`println!`、`vec!`、`assert!` など std の直下にあるもの）は `::std::println` などの
+std のパス、それ以外のマクロ（`#[macro_use]` で取り込んだ `info!` など）は `::info` として照合します。
+use で取り込んだマクロや自クレートの `macro_rules!` は std のマクロより優先します。
 
 ## 複数のモジュールに同じ規則を適用する
 
@@ -891,15 +877,77 @@ import_guard::architecture! {
 `self` と `super` を解決し、通常の宣言と同様に子孫にも継承します。
 規則の対象にもワイルドカードを使えます。
 
-有効な構成でどの依存にも一致しなかった `allow(...)` は規則単位で
+有効な構成でどの依存にも一致しなかった `allow(...)` は、規則ごと（`for(...)` では選ばれたモジュールごと）に
 `check` が `unused_allow` 警告として報告します。他の警告は[宣言の警告](#宣言の警告)を参照してください。
-可視性指定は依存に含めません。解決できない1段だけの名前（式、型、パターン、serde 属性の関数名と型名）は、
-外部からの import、glob import の候補、prelude の名前のいずれでもない限り外部依存とみなしません。
-prelude の名前は位置によらず std への依存です。`Option<String>` も式の `Some(x)` や `drop(x)` も `::std::...` として照合します。
-マクロ名と、`tokio::spawn(..)` のように use なしで書いた2段以上のパスは外部依存とみなします。
-import していない std のマクロ（`println!`、`vec!`、`assert!` など std の直下にあるもの）は `::std::println` などの
-std のパス、それ以外のマクロ（`#[macro_use]` で取り込んだ `info!` など）は `::info` として照合します。
-use で取り込んだマクロや自クレートの `macro_rules!` は std のマクロより優先します。
+
+### 兄弟モジュール同士の依存を禁止する
+
+`for(*)` と `super::*` を組み合わせると、同じ親を持つモジュールが互いに依存することを禁止できます。
+例えば `features` の下の各 feature は `shared` を使ってよいが、他の feature を直接使ってはいけない、という方針です。
+
+```rust
+// features/mod.rs
+import_guard::architecture! {
+    for(*) {
+        outgoing {
+            deny(super::*, reason = "feature 同士は直接依存しない。共有するものは shared に置く");
+        }
+    }
+}
+```
+
+```mermaid
+flowchart TD
+    A["features::auth"] --> S["shared"]
+    B["features::billing"] --> S
+    C["features::profile"] --> S
+    A -. 禁止 .-> B
+    B -. 禁止 .-> C
+    C -. 禁止 .-> A
+```
+
+図の破線は例です。どの feature からどの feature への依存も禁止します。
+
+- `for(*)` は `features` の子モジュール（`auth`、`billing`、`profile`）をそれぞれ選びます。
+  `super::*` は選ばれたモジュールから解決するので、どの子でも `crate::features::*` になります。
+- 宣言元の部分木の内側で完結する参照には規則を適用しません。`auth` に適用した `deny(crate::features::*)` は `auth` 自身とその配下
+  （`auth::a` から `auth::b` など）を制限せず、他の feature への依存だけを禁止します。
+- 規則は子孫にも継承するので、`auth::b` から `crate::features::profile` への依存も違反です。
+- `crate::features::*` は `features` 直下の名前1段とその配下です。`features` モジュール自身（`use crate::features;`）と
+  `crate::shared` には一致しません。
+
+| 参照 | 判定 |
+|---|---|
+| `features::auth` → `crate::features::billing::Invoice` | 違反 |
+| `features::auth::b` → `crate::features::profile::load` | 違反 |
+| `features::auth` → `crate::shared::Clock` | 許可 |
+| `features::auth::a` → `features::auth::b::help` | 許可（`auth` の部分木の内側） |
+| `features::auth` → `crate::features::Registry` | 違反（下記） |
+
+```text
+src/features/mod.rs:26: crate::features::auth -> crate::features::billing::Invoice violates outgoing deny(crate::features::*) at src/features/mod.rs:4
+  reason: feature 同士は直接依存しない。共有するものは shared に置く
+```
+
+`crate::features::*` は、`features/mod.rs` に直接定義した項目（`crate::features::Registry` とその関連項目）にも一致します。
+これを許可するには、同じ `outgoing` に `allow(direct(super));` を足します。
+`direct(super)` は `features` 直下の定義だけを指し、`deny(super::*)` より具体的なので、競合の宣言エラーにはなりません。
+
+```rust
+// features/mod.rs
+import_guard::architecture! {
+    for(*) {
+        outgoing {
+            deny(super::*, reason = "feature 同士は直接依存しない。共有するものは shared に置く");
+            allow(direct(super));
+        }
+    }
+}
+```
+
+`for(...)` の `allow` が使われたかどうかは、選ばれたモジュールごとに調べます。`features` 直下の定義を使わない feature があると、
+その feature について `unused_allow: ...: unused allow(direct(crate::features)) in crate::features::profile` を警告します。
+警告を避けるには、`for({auth, billing}) { outgoing { allow(direct(super)); } }` のように、必要な feature だけを選んで許可します。
 
 ### 複数のモジュールを選ぶ
 
@@ -1024,16 +1072,16 @@ cfg で無効なモジュールや定義は存在しないものとして扱う�
 `acyclic` は深さが同じもの同士だけを比較します（`acyclic()` と `acyclic(depth = 1)` は重複ではありません）。
 同じ規則を3つ以上書いた場合は、2つ目以降のそれぞれを、最初に重複した規則を相手として1件ずつ報告します。
 `incoming(item = ...)` の規則は、範囲が同じ規則同士だけを比較します。
-`allow_only` 同士は和集合なので、対象が交わらなくても警告しません（旧版の `empty_allow_set` は廃止しました）。
+`allow_only` 同士は和集合なので、対象が交わらなくても警告しません。
 `default` と `allow_only` は `unused_allow` の対象外で、対象を持たない `default` は `unknown_target` にもなりません。
 `expect` にも `unused_allow` は出しません。一致する参照がない `expect` は `unfulfilled_expect` です。
 `redundant_rule` は `expect` 同士も比べます。`allow` と `expect` は別の操作なので、対象が同じでも重複とはみなしません。
 
 1つの規則には最も根本的な警告だけを出します。例えば対象が存在しない規則は `ineffective_rule` と
-`redundant_rule` の対象から外します（`unused_allow` は従来どおり報告します）。
+`redundant_rule` の対象から外します（`unused_allow` は報告します）。
 `unknown_target` か `ineffective_rule` を報告した `expect` には、`unfulfilled_expect` を重ねて出しません。
 `unfulfilled_expect` と `redundant_rule` は別の事柄なので、両方に当たる `expect` には両方を報告します。
-宣言にエラーや競合がある場合は、従来の `unused_allow` と同じくどの警告も出しません。
+宣言にエラーや競合がある場合は、どの警告も出しません。
 
 ### 限界
 
@@ -1105,7 +1153,7 @@ import_guard::architecture! {
 親子関係だけでは依存とみなしません。同一モジュール内の参照や範囲外を通る経路は除外します。
 直接の依存が許可されていても検査し、相互に到達できるグループごとに循環の実例を1つ、各参照位置とともに報告します。
 
-### 階層単位で循環を調べる（acyclic(depth = N)）
+### モジュールのまとまりの単位で循環を調べる（acyclic(depth = N)）
 
 `acyclic()` はモジュールを1つずつ調べます。次の依存では、どのモジュールも循環していませんが、
 `a` と `b` は互いに依存しています。
@@ -1148,8 +1196,8 @@ crate::a -> crate::b -> crate::a violates acyclic(depth = 1) at src/lib.rs:2
   それ以外は `acyclic()` と同じで、直接の依存が許可されていても数え、再公開も含めます。
 - 1行目の経路はまとめた後の単位です。各段には、その段を作った実際の参照を1つ、参照元と参照先のモジュールとともに示します。
   同じ段に参照が複数あれば、位置（ファイル、行、列の順）が最も前のものを示します。`acyclic()` でも同じ基準で選びます。
-- `acyclic()` と `acyclic(depth = N)` は別の検査で、どちらも他方を含みません。階層の中の循環（`a::one → a::two → a::one`）は
-  `depth = 1` では見えず、上の図のような階層の間の循環は `acyclic()` では見えません。
+- `acyclic()` と `acyclic(depth = N)` は別の検査で、どちらも他方を含みません。1つの単位の中の循環（`a::one → a::two → a::one`）は
+  `depth = 1` では見えず、上の図のような単位の間の循環は `acyclic()` では見えません。
   両方を調べるには `acyclic(); acyclic(depth = 1);` のように並べます。1つの宣言に複数書いた `acyclic` はそれぞれ別の規則です。
 - 宣言したモジュール自身も1つの単位です。ルートに置いた場合、`lib.rs` の `pub use a::X;` と `a` の中からの `crate::Error` の参照は
   循環になります。`acyclic()` でも同じです。
@@ -1175,12 +1223,94 @@ import_guard::architecture! {
 `deny_transitive(crate::clients)` はこの経路を検出します。
 直接の `entities → clients` があれば、短い方を報告します。
 
-- `outgoing` にだけ書けます。対象は自クレート内のモジュールや item です。
+- `outgoing` にだけ書けます。対象は自クレート内のモジュールや定義です。
   `exact(crate::clients::Client)` なら、最後の参照がその型に一致する経路を調べます。
   `direct(crate::clients)` なら、最後の参照が `clients` 直下の定義に一致する経路を調べます。
 - 起点は宣言範囲内の全モジュールです。再公開を含め、禁止先のモジュールごとに最短経路を1つ、各参照位置とともに報告します。
 - 通常の直接依存の規則とは独立しています。子の `allow(crate::vos)` で経由先を許可しても、到達禁止は解除されません。
 - モジュール単位で経路を調べます。実際に呼び出される関数や外部クレートの内部は追跡しません。
+
+## 導入の方式とビルド時間
+
+検査を実行する方式は2つあります。宣言の書き方と判定は同じです。
+
+| 方式 | 準備 | 検査のタイミング |
+|---|---|---|
+| build.rs | ビルド依存に import-guard-build を追加し、build.rs から `check` を呼ぶ | `cargo build`、`cargo check`、`cargo test` など、build.rs が動くたび |
+| CLI | `cargo install --path cargo-import-guard` を1回実行する。build.rs とビルド依存は不要 | `cargo import-guard check` を実行したとき（[cargo check で検査する](#cargo-check-で検査するcargo-import-guard-check)） |
+
+build.rs 方式は、import-guard-build が依存する rust-analyzer のクレート（`ra_ap_*`）を、検査するプロジェクトのビルド依存としてコンパイルします。
+初回のビルドと、`cargo clean` や依存の更新の後のビルドがその分だけ長くなります。
+これを避けたい場合は CLI 方式を使います。CLI 方式では `ra_ap_*` を導入時に1回コンパイルするだけで、プロジェクトのビルドには加わりません。
+
+### 実測値
+
+このリポジトリの [demo](demo/)（39 行、宣言2つ）で測った結果です。数値は測定日と環境に依存します。目安として読んでください。
+
+| 項目 | 中央値 | 3回の範囲 |
+|---|---|---|
+| build.rs 方式の初回ビルド（`cargo build -p guard-demo`、142 クレート） | 30.4 s | 29.7〜30.8 s |
+| build.rs なしの初回ビルド（比較の基準、2 クレート） | 0.11 s | 0.11〜0.12 s |
+| build.rs 方式の再ビルド（`demo/src/lib.rs` を1行変更） | 0.09 s | 0.09〜0.55 s |
+| build.rs なしの再ビルド（同じ変更） | 0.05 s | 0.05〜0.21 s |
+| CLI の導入（`cargo install --path cargo-import-guard`、release、141 クレート） | 47.4 s | 47.0〜54.4 s |
+| CLI 方式の初回の検査（`cargo import-guard check -p guard-demo`） | 0.17 s | 0.15〜0.18 s |
+| CLI 方式の検査（1行変更の後） | 0.08 s | 0.08〜0.09 s |
+| 通常の `cargo check -p guard-demo`（初回 / 1行変更の後） | 0.12 s / 0.05 s | 0.11〜0.12 s / 0.05 s |
+
+- build.rs 方式の初回ビルドは、基準より約 30 秒長くなります。この差はほぼ全て `ra_ap_*` とその依存のコンパイルです。
+  `cargo build --timings` で見ると、時間のかかるクレートは `ra_ap_hir_ty`（10.6 s）、`ra_ap_hir_def`（6.3 s）、`ra_ap_hir`（2.6 s）、
+  `syn`（2.3 s）、`ra_ap_ide_db`（2.0 s）で、demo の build.rs のコンパイルとリンクに 2.2 s かかります。
+  `ra_ap_hir_def` → `ra_ap_hir_ty` → `ra_ap_hir` → `ra_ap_ide_db` → import-guard-build → build.rs は、この順に依存しています。
+  Cargo は前のクレートのメタデータができた時点で次を始めるので一部は重なりますが、
+  この列の最初の開始から最後の終了までが、30 秒のうち約 22 秒を占めました。コア数を変えた場合の時間は測っていません。
+- 再ビルドでは、build.rs の再実行（解析を含む）は 0.02 s でした（`--timings` で1回測った値）。demo が小さいためで、解析時間はクレートの大きさに応じて増えます（下の参考値）。
+- CLI 方式の検査は、通常の `cargo check` より 0.03〜0.05 s 長いだけでした。`IMPORT_GUARD_TIMINGS=1` が出力した解析時間は、
+  demo が 14〜19 ms、同時に検査されるワークスペースのルートのクレート（import-guard、7 行）が 11〜16 ms です。
+- 大きめのクレートの参考として、このリポジトリの import-guard-build 自身（19 ファイル、約 9,300 行、宣言なし）を
+  `cargo import-guard check -p import-guard-build` で検査すると、解析時間は 93 ms（3回の範囲 90〜94 ms）、
+  1行変更の後のコマンド全体は 0.24 s でした。`cargo import-guard graph --manifest-path import-guard-build/Cargo.toml --format json` は 0.17 s です。
+
+測定の条件は次のとおりです。
+
+| | |
+|---|---|
+| 測定日 | 2026-12-25 |
+| CPU | AMD Ryzen 9 9900X（12 コア 24 スレッド）、メモリ 60 GB |
+| OS | NixOS 26.05、Linux 6.18.33 |
+| ツールチェーン | rustc 1.99.1、cargo 1.99.0（`nix develop` の開発シェル） |
+| プロファイル | dev（`cargo build`）。build.rs とビルド依存は Cargo の既定どおり最適化なしです。このワークスペースは `[profile.dev] debug = 0` を設定しています。`cargo install` は release です |
+| 回数 | 各項目3回。表の値は実時間（コマンドの開始から終了まで）の中央値です |
+| 対象外 | 依存クレートのダウンロード（取得済みの状態で、`CARGO_NET_OFFLINE=true` を付けて測定）、`RUSTC_WRAPPER` などのキャッシュ |
+| 他の負荷 | 測定中、無関係なプロセスが1コア強を使っていました |
+
+### 測定の手順
+
+リポジトリの作業用のコピーを2つ作って測ります。1つはそのまま、もう1つは `demo/build.rs` と `demo/Cargo.toml` の `[build-dependencies]` を削除したものです。
+どのコマンドも `nix develop` の中で、コピーのルートで実行します。
+
+```sh
+# build.rs 方式（そのままのコピー）
+rm -rf target && time cargo build -p guard-demo           # 初回ビルド
+echo '// edit' >> demo/src/lib.rs && time cargo build -p guard-demo   # 再ビルド
+rm -rf target && cargo build -p guard-demo --timings      # 内訳（target/cargo-timings/cargo-timing.html）
+
+# CLI の導入（そのままのコピー）
+rm -rf target && time cargo install --path cargo-import-guard --root /tmp/import-guard-root
+export PATH=/tmp/import-guard-root/bin:$PATH
+
+# 基準と CLI 方式（build.rs を外したコピー）
+rm -rf target && time cargo build -p guard-demo
+rm -rf target && time env IMPORT_GUARD_TIMINGS=1 cargo import-guard check -p guard-demo
+echo '// edit' >> demo/src/lib.rs && time env IMPORT_GUARD_TIMINGS=1 cargo import-guard check -p guard-demo
+
+# 大きめのクレート（そのままのコピー。初回は依存の cargo check に約 19 秒かかります）
+cargo import-guard check -p import-guard-build
+echo '// edit' >> import-guard-build/src/lib.rs && time env IMPORT_GUARD_TIMINGS=1 cargo import-guard check -p import-guard-build
+```
+
+build.rs を残したまま `cargo import-guard check` を実行すると、`cargo check` が build.rs のために `ra_ap_*` をコンパイルします。
+CLI 方式でビルド時間を避けるには、build.rs の `check` とビルド依存の import-guard-build を外してください。
 
 ## cargo check で検査する（cargo import-guard check）
 
@@ -1283,7 +1413,7 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 |---|---|
 | `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`expect` は `allow` と同じ許可の線で描いてラベルを `expect` とし、未充足なら「(未使用)」の代わりに「(未充足)」を付けます。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は覆うパスの種類ごとに「(境界外の自クレート)」と（`outgoing` では）「(外部クレート)」への禁止の破線、`default(...)` はパスの種類ごとに「(境界外の自クレート)」または「(外部クレート)」への許可の実線か禁止の破線、`acyclic()` と `acyclic(depth = N)` は宣言どおりのノードの注記、`forbid` は暗い赤の太い破線（JSON の `style` は `forbid`）、`deny_transitive` は紫の太い破線です |
 | `dependencies` | 実際の参照。モジュールの組ごとの参照数と違反数を示します。違反を含む組は赤の太線です。`acyclic()`、`acyclic(depth = N)`、`deny_transitive` の違反経路の各段にも注記を付けます。`acyclic(depth = N)` の段は、まとめた後の単位ではなく、段を作った実際の参照元と参照先のモジュールの組に付けます |
-| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。利用の種類の内訳（`out(construct)`、`in(implement)` など）も表示しますが、組全体の分類には含めません。`incoming(item = ...)` は、定義に一致した範囲の判定をまとめて `in(item)` として表示し、組全体の分類に含めます（JSON の `direction` は `incoming(item)`）。`incoming(deep)` は、それを宣言したモジュールの真の子孫を定義元とする組にだけ `in(deep)` として表示し、組全体の分類には含めません。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
+| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種類) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。利用の種類の内訳（`out(construct)`、`in(implement)` など）も表示しますが、組全体の分類には含めません。`incoming(item = ...)` は、定義に一致した範囲の判定をまとめて `in(item)` として表示し、組全体の分類に含めます（JSON の `direction` は `incoming(item)`）。`incoming(deep)` は、それを宣言したモジュールの真の子孫を定義元とする組にだけ `in(deep)` として表示し、組全体の分類には含めません。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
 
 `effective` では、定義元のモジュール自身と、そこに定義された項目（構造体、列挙型とバリアント、トレイトとその項目、型固有の関連項目、関数など）を
 1つずつ参照したとみなして判定します。例えば型は使えても `User::new()` は禁止される組は「混在」です。
@@ -1406,7 +1536,7 @@ incoming(struct): unconstrained
 
 `--to` は次の順で解釈します。
 
-1. 現在の構成にある定義のパスなら、その定義です。定義元のモジュールと種類が決まり、`outgoing(種類)`・`incoming(種別)` の検査も行います。
+1. 現在の構成にある定義のパスなら、その定義です。定義元のモジュールと種類が決まり、`outgoing(種類)`・`incoming(種類)` の検査も行います。
    `Type::new` のような関連項目や列挙型のバリアントも定義です。
 2. モジュールのパスなら、そのモジュール自身への参照です（種類なし）。
 3. どちらでもないローカルのパスは、パスを含む最も内側のモジュールにある種類のない定義とみなして判定し、
@@ -1415,7 +1545,7 @@ incoming(struct): unconstrained
 
 `--as` の仮定は次のとおりです。
 
-- `implement`・`construct` は、定義の種類にかかわらず、その利用の参照とみなして `outgoing(利用)`・`incoming(利用)` の検査を加えます。
+- `implement`・`construct` は、定義の種類にかかわらず、その利用の参照とみなして `outgoing(利用の種類)`・`incoming(利用の種類)` の検査を加えます。
 - `deep` は、定義元のモジュールを名指ししたパスで書いたとみなします（[`named`](#incoming-で公開窓口を強制するincomingdeep) に定義元のモジュールとその祖先が入ります）。
   `incoming(deep)` の検査は、この仮定があり、定義元の祖先に `incoming(deep)` を宣言したモジュールがあるときだけ表示します。
   `--as deep` がなければ、`use` した名前だけで書いた参照と同じく、どのモジュールも名指ししない参照です。
@@ -1424,7 +1554,7 @@ incoming(struct): unconstrained
 ### 出力の読み方
 
 - 1行目は総合の結果です。禁止した検査が1つでもあれば `DENY`、なければ許可した検査が1つ以上あれば `ALLOW`、どの検査も判定しなければ `UNCONSTRAINED` です。
-- 検査は[判定フロー](#複数の規則があるときの判定フロー)の順（`outgoing`、`incoming`、`outgoing(種類)`、`incoming(種別)`、`outgoing(利用)`、`incoming(利用)`、
+- 検査は[判定フロー](#複数の規則があるときの判定フロー)の順（`outgoing`、`incoming`、`outgoing(種類)`、`incoming(種類)`、`outgoing(利用の種類)`、`incoming(利用の種類)`、
   定義に一致する `incoming(item = ...)`、`incoming(deep)`）に、その参照に該当するものを全て並べます。
 - 検査ごとに、たどったモジュールを子から親の順に並べます。`outgoing` 側は利用元から、`incoming` 側は定義元から上にたどります。
   その方向の規則がないモジュールは `no rules`、規則はあるがどれも一致せず既定もないモジュールは `no matching rule` です。

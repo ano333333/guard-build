@@ -39,9 +39,9 @@
 
 ## 他への影響
 
-- `guard-build/src/extract.rs` の `definition()`、`definitions()`。
+- `import-guard-build/src/extract.rs` の `definition()`、`definitions()`。
 - `cargo-import-guard`: `--kind` の受け付けとヘルプ、`views.rs`・`presentation.rs` の `Kind` の列挙、JSON の `kind` の値。
-- `guard-build/tests/kinds/lib.rs`、`demo/src/lib.rs`、README の `incoming(impl)`。
+- `import-guard-build/tests/kinds/lib.rs`、`demo/src/lib.rs`、README の `incoming(impl)`。
 - `unknown_target` の「定義」にマクロが入る。README「限界」の「`macro_rules!` のマクロ…は定義として数えません」からマクロを外す。
 
 ## README

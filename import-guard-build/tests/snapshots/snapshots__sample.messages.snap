@@ -1,0 +1,12 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/sample/lib.rs) with the default cfg
+---
+errors: 6
+  tests/sample/lib.rs:10: crate::restricted -> crate::data::Value violates incoming allow_only(crate::good, exact(crate::api)) at tests/sample/data.rs:2
+  tests/sample/lib.rs:5: crate::bad -> crate::data::Value violates incoming allow_only(crate::good, exact(crate::api)) at tests/sample/data.rs:2
+  tests/sample/lib.rs:5: crate::bad -> crate::data::Value violates outgoing deny(crate::data) at tests/sample/lib.rs:4
+  tests/sample/lib.rs:6: crate::bad -> crate::data::Value violates incoming allow_only(crate::good, exact(crate::api)) at tests/sample/data.rs:2
+  tests/sample/lib.rs:6: crate::bad -> crate::data::Value violates outgoing deny(crate::data) at tests/sample/lib.rs:4
+  tests/sample/lib.rs:9: crate::leak -> crate::data::Value violates incoming allow_only(crate::good, exact(crate::api)) at tests/sample/data.rs:2
+warnings: 0

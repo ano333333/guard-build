@@ -1,0 +1,17 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/defaults/lib.rs) with the default cfg
+---
+errors: 11
+  tests/defaults/lib.rs:12: crate::open -> crate::b::B violates outgoing default(local, deny) at tests/defaults/lib.rs:6
+  tests/defaults/lib.rs:13: crate::open -> ::std::fs::read violates outgoing deny(::std::fs) at tests/defaults/lib.rs:9
+  tests/defaults/lib.rs:22: crate::either -> crate::c::C violates outgoing allow_only(crate::a) at tests/defaults/lib.rs:18
+  tests/defaults/lib.rs:29: crate::mixed -> crate::c::C violates outgoing allow_only(crate::a) at tests/defaults/lib.rs:26
+  tests/defaults/lib.rs:40: crate::parent::child -> crate::c::C violates outgoing allow_only(crate::a) at tests/defaults/lib.rs:34
+  tests/defaults/lib.rs:42: crate::parent::child -> ::tokio::task violates outgoing default(deny) at tests/defaults/lib.rs:33
+  tests/defaults/lib.rs:49: crate::parent -> crate::a::A violates outgoing default(deny) at tests/defaults/lib.rs:33
+  tests/defaults/lib.rs:61: crate::user::nested -> crate::guarded::G violates incoming(struct) deny(crate::user::nested) at tests/defaults/lib.rs:54
+  tests/defaults/lib.rs:63: crate::stranger -> crate::guarded::f violates incoming default(local, deny) at tests/defaults/lib.rs:53
+  tests/defaults/lib.rs:68: crate::sealed -> crate::b::B violates outgoing allow_only() at tests/defaults/lib.rs:66
+  tests/defaults/lib.rs:70: crate::sealed -> ::std::fs::read violates outgoing allow_only() at tests/defaults/lib.rs:66
+warnings: 0

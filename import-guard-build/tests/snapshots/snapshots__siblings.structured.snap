@@ -1,0 +1,361 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/siblings/lib.rs) with the default cfg
+---
+valid: true
+errors: 5, warnings: 0
+
+modules: 8
+  crate
+  crate::features
+  crate::features::auth
+  crate::features::auth::a
+  crate::features::auth::b
+  crate::features::billing
+  crate::features::profile
+  crate::shared
+
+blocks: 1
+  tests/siblings/features/mod.rs:1 in crate::features for(*)
+    selected: [crate::features::auth, crate::features::billing, crate::features::profile]
+
+rules: 3
+  #0 crate::features::auth outgoing deny(crate::features::*) @ tests/siblings/features/mod.rs:1 in crate::features for(*)
+    op=deny directions=[outgoing] targets=[crate::features::*] domains=[] default_action=-
+    reason="feature 同士は直接依存しない。共有するものは shared に置く"
+    decisions=3 violations=3 matched=true
+  #1 crate::features::billing outgoing deny(crate::features::*) @ tests/siblings/features/mod.rs:1 in crate::features for(*)
+    op=deny directions=[outgoing] targets=[crate::features::*] domains=[] default_action=-
+    reason="feature 同士は直接依存しない。共有するものは shared に置く"
+    decisions=2 violations=2 matched=true
+  #2 crate::features::profile outgoing deny(crate::features::*) @ tests/siblings/features/mod.rs:1 in crate::features for(*)
+    op=deny directions=[outgoing] targets=[crate::features::*] domains=[] default_action=-
+    reason="feature 同士は直接依存しない。共有するものは shared に置く"
+    decisions=0 violations=0 matched=false
+
+references: 11
+  tests/siblings/features/mod.rs:26 crate::features::auth -> crate::features::billing::Invoice target=crate::features::billing kind=struct VIOLATES
+    outgoing: denied #0
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/siblings/features/mod.rs:27 crate::features::auth -> crate::shared::Clock target=crate::shared kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/siblings/features/mod.rs:28 crate::features::auth -> crate::features::Registry target=crate::features kind=struct VIOLATES
+    outgoing: denied #0
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/siblings/features/mod.rs:32 crate::features::auth::a -> crate::features::auth::b::help target=crate::features::auth::b kind=fn
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): unconstrained
+    incoming(fn): unconstrained
+  tests/siblings/features/mod.rs:33 crate::features::auth::a -> crate::features::auth::Session target=crate::features::auth kind=struct usage=construct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+    outgoing(construct): unconstrained
+    incoming(construct): unconstrained
+  tests/siblings/features/mod.rs:38 crate::features::auth::b -> crate::features::profile::load target=crate::features::profile kind=fn VIOLATES
+    outgoing: denied #0
+    incoming: unconstrained
+    outgoing(fn): unconstrained
+    incoming(fn): unconstrained
+  tests/siblings/features/mod.rs:44 crate::features::billing -> crate::features::auth::Session target=crate::features::auth kind=struct VIOLATES
+    outgoing: denied #1
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/siblings/features/mod.rs:45 crate::features::billing -> crate::shared::now target=crate::shared kind=fn
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): unconstrained
+    incoming(fn): unconstrained
+  tests/siblings/features/mod.rs:46 crate::features::billing -> crate::features::Registry target=crate::features kind=struct qualifier
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/siblings/features/mod.rs:46 crate::features::billing -> crate::features::Registry::new target=crate::features kind=inherent VIOLATES
+    outgoing: denied #1
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+  tests/siblings/features/mod.rs:50 crate::features::profile -> crate::features target=crate::features kind=-
+    outgoing: unconstrained
+    incoming: unconstrained
+
+path violations: 0
+
+external groups: 0
+
+effective(all kinds): 56
+  crate -> crate::features: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::features::auth: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::features::auth::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::features::auth::b: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::features::billing: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::features::profile: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::shared: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::features -> crate::features::auth: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features -> crate::features::auth::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features -> crate::features::auth::b: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features -> crate::features::billing: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features -> crate::features::profile: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features -> crate::shared: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::features::auth -> crate::features: mixed items=3 out=mixed [#0] in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth -> crate::features::auth::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth -> crate::features::auth::b: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=3 out=denied [#0] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=2 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth -> crate::shared: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::features::auth::a -> crate::features: mixed items=3 out=mixed [#0] in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::a -> crate::features::auth: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::a -> crate::features::auth::b: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=3 out=denied [#0] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=2 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth::a -> crate::shared: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::b -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::features::auth::b -> crate::features: mixed items=3 out=mixed [#0] in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::b -> crate::features::auth: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::b -> crate::features::auth::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=3 out=denied [#0] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=2 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth::b -> crate::shared: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::billing -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::features::billing -> crate::features: mixed items=3 out=mixed [#1] in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=2 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=2 out=denied [#1] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=2 out=denied [#1] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=2 out=denied [#1] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::billing -> crate::shared: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::profile -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::features::profile -> crate::features: mixed items=3 out=mixed [#2] in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=2 out=denied [#2] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=2 out=denied [#2] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=3 out=denied [#2] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::profile -> crate::shared: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shared -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shared -> crate::features: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shared -> crate::features::auth: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shared -> crate::features::auth::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shared -> crate::features::auth::b: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shared -> crate::features::billing: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shared -> crate::features::profile: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+
+effective(trait): 56 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
+  crate::features::auth -> crate::features: denied items=1 out=denied [#0] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::auth::a -> crate::features: denied items=1 out=denied [#0] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::auth::b -> crate::features: denied items=1 out=denied [#0] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::billing -> crate::features: denied items=1 out=denied [#1] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=1 out=denied [#1] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=1 out=denied [#1] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=1 out=denied [#1] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=1 out=denied [#1] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::profile -> crate::features: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=1 out=denied [#2] in=unconstrained trait=unconstrained out(trait)=unconstrained
+
+effective(inherent): 56 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
+  crate::features::auth -> crate::features: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::auth::a -> crate::features: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::auth::b -> crate::features: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::billing -> crate::features: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=1 out=denied [#1] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::profile -> crate::features: denied items=1 out=denied [#2] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=1 out=denied [#2] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=1 out=denied [#2] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=1 out=denied [#2] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=1 out=denied [#2] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+
+effective(fn): 56 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
+  crate::features::auth -> crate::features: denied items=1 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth::a -> crate::features: denied items=1 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth::b -> crate::features: denied items=1 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::billing -> crate::features: denied items=1 out=denied [#1] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=1 out=denied [#1] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=1 out=denied [#1] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=1 out=denied [#1] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=1 out=denied [#1] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::profile -> crate::features: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=1 out=denied [#2] in=unconstrained fn=unconstrained out(fn)=unconstrained
+
+effective(struct): 56 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
+  crate::features::auth -> crate::features: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features::auth::a -> crate::features: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features::auth::b -> crate::features: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features::billing -> crate::features: denied items=1 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=1 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=1 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=1 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=1 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features::profile -> crate::features: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+
+effective(enum): 56 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
+  crate::features::auth -> crate::features: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::auth::a -> crate::features: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::auth::b -> crate::features: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::billing -> crate::features: denied items=1 out=denied [#1] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=1 out=denied [#1] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=1 out=denied [#1] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=1 out=denied [#1] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=1 out=denied [#1] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::profile -> crate::features: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=1 out=denied [#2] in=unconstrained enum=unconstrained out(enum)=unconstrained
+
+effective(union): 56 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
+  crate::features::auth -> crate::features: denied items=1 out=denied [#0] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::auth::a -> crate::features: denied items=1 out=denied [#0] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::auth::b -> crate::features: denied items=1 out=denied [#0] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::billing -> crate::features: denied items=1 out=denied [#1] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=1 out=denied [#1] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=1 out=denied [#1] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=1 out=denied [#1] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=1 out=denied [#1] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::profile -> crate::features: denied items=1 out=denied [#2] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=1 out=denied [#2] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=1 out=denied [#2] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=1 out=denied [#2] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=1 out=denied [#2] in=unconstrained union=unconstrained out(union)=unconstrained
+
+effective(type): 56 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
+  crate::features::auth -> crate::features: denied items=1 out=denied [#0] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::auth::a -> crate::features: denied items=1 out=denied [#0] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::auth::b -> crate::features: denied items=1 out=denied [#0] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::billing -> crate::features: denied items=1 out=denied [#1] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=1 out=denied [#1] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=1 out=denied [#1] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=1 out=denied [#1] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=1 out=denied [#1] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::profile -> crate::features: denied items=1 out=denied [#2] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=1 out=denied [#2] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=1 out=denied [#2] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=1 out=denied [#2] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=1 out=denied [#2] in=unconstrained type=unconstrained out(type)=unconstrained
+
+effective(const): 56 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
+  crate::features::auth -> crate::features: denied items=1 out=denied [#0] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::auth::a -> crate::features: denied items=1 out=denied [#0] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::auth::b -> crate::features: denied items=1 out=denied [#0] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::billing -> crate::features: denied items=1 out=denied [#1] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=1 out=denied [#1] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=1 out=denied [#1] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=1 out=denied [#1] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=1 out=denied [#1] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::profile -> crate::features: denied items=1 out=denied [#2] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=1 out=denied [#2] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=1 out=denied [#2] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=1 out=denied [#2] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=1 out=denied [#2] in=unconstrained const=unconstrained out(const)=unconstrained
+
+effective(static): 56 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
+  crate::features::auth -> crate::features: denied items=1 out=denied [#0] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::auth::a -> crate::features: denied items=1 out=denied [#0] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::auth::b -> crate::features: denied items=1 out=denied [#0] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::billing -> crate::features: denied items=1 out=denied [#1] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=1 out=denied [#1] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=1 out=denied [#1] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=1 out=denied [#1] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=1 out=denied [#1] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::profile -> crate::features: denied items=1 out=denied [#2] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=1 out=denied [#2] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=1 out=denied [#2] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=1 out=denied [#2] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=1 out=denied [#2] in=unconstrained static=unconstrained out(static)=unconstrained
+
+effective(macro): 56 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:
+  crate::features::auth -> crate::features: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::auth -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::auth -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::auth::a -> crate::features: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::auth::a -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::auth::a -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::auth::b -> crate::features: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::auth::b -> crate::features::billing: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::auth::b -> crate::features::profile: denied items=1 out=denied [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::billing -> crate::features: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::billing -> crate::features::auth: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::billing -> crate::features::auth::a: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::billing -> crate::features::auth::b: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::billing -> crate::features::profile: denied items=1 out=denied [#1] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::profile -> crate::features: denied items=1 out=denied [#2] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::profile -> crate::features::auth: denied items=1 out=denied [#2] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::profile -> crate::features::auth::a: denied items=1 out=denied [#2] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::profile -> crate::features::auth::b: denied items=1 out=denied [#2] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::features::profile -> crate::features::billing: denied items=1 out=denied [#2] in=unconstrained macro=unconstrained out(macro)=unconstrained

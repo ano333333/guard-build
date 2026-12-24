@@ -128,4 +128,4 @@ pub enum Effect { Decided, Overridden { by: usize }, Lifted { by: usize }, Match
 - `--to ::std::fs::read` で `outgoing` だけが表示される。
 - `--to crate::domain::internal::User --as deep` で `incoming(deep)` の検査が表示される。`--as` なしでは表示されない。
 - 存在しない `--from` は終了コード 2。存在しない `--to` は注記付きで判定される。
-- `explain` の総合結果が、同じ参照を実際にコードに書いたときの `check` の結果と一致することを、既存フィクスチャの参照を使って確認する（全参照について `Reference::checks` と `explain` の `checks` を比べるテストを `guard-build` 側に1つ置く）。
+- `explain` の総合結果が、同じ参照を実際にコードに書いたときの `check` の結果と一致することを、既存フィクスチャの参照を使って確認する（全参照について `Reference::checks` と `explain` の `checks` を比べるテストを `import-guard-build` 側に1つ置く）。

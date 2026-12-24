@@ -1,0 +1,6 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/healthy/lib.rs) with cfg variant strict
+---
+errors: 0
+warnings: 0

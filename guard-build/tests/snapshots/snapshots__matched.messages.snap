@@ -1,6 +1,0 @@
----
-source: guard-build/tests/snapshots.rs
-description: inspect(tests/matched/lib.rs) with the default cfg
----
-errors: 0
-warnings: 0

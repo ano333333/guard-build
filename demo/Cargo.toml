@@ -8,4 +8,4 @@ publish = false
 import-guard = { path = ".." }
 
 [build-dependencies]
-import-guard-build = { path = "../guard-build" }
+import-guard-build = { path = "../import-guard-build" }

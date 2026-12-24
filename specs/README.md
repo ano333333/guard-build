@@ -46,10 +46,10 @@
 ## 作業の進め方
 
 - 開発環境は `nix develop`。検証は `cargo test --workspace` と `cargo clippy --workspace --all-targets -- -D warnings`。
-- 振る舞いの確認は `guard-build/tests/<名前>/lib.rs` のフィクスチャとスナップショットで行う。
+- 振る舞いの確認は `import-guard-build/tests/<名前>/lib.rs` のフィクスチャとスナップショットで行う。
   新しいフィクスチャを足したら `INSTA_UPDATE=always cargo test -p import-guard-build --test snapshots` で生成し、差分を目で確認する。
-  cfg で切り替える変種は `guard-build/tests/common/mod.rs` の `VARIANTS` に足す。
-- パーサーの受理・拒否は `guard-build/src/policy.rs` の単体テストに足す。
+  cfg で切り替える変種は `import-guard-build/tests/common/mod.rs` の `VARIANTS` に足す。
+- パーサーの受理・拒否は `import-guard-build/src/policy.rs` の単体テストに足す。
 - 既存スナップショットが変わる場合は、変化が仕様どおりであることを1件ずつ確認する。意図しない変化は実装の誤り。
 - 各仕様の「README」の項に従って `README.md` を更新する。`demo/` が変更した DSL を使っている場合は `demo/` も直す。
 - `cargo-import-guard`（`graph`・`check`）が新しい DSL を表示・絞り込みできるところまでを1つの仕様の完了とする。

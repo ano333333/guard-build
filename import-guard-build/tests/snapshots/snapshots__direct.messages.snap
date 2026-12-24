@@ -1,0 +1,29 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/direct/lib.rs) with the default cfg
+---
+errors: 12
+  crate::entry -> crate::hop -> crate::domain::sub::f violates outgoing deny_transitive(direct(crate::domain::sub)) at tests/direct/lib.rs:109
+  tests/direct/lib.rs:111: crate::entry -> crate::hop
+  tests/direct/lib.rs:116: crate::hop -> crate::domain::sub::f
+  tests/direct/lib.rs:19: crate::exact_module -> crate::domain violates outgoing deny(exact(crate::domain)) at tests/direct/lib.rs:18
+  tests/direct/lib.rs:30: crate::direct_module -> crate::domain::User violates outgoing deny(direct(crate::domain)) at tests/direct/lib.rs:28
+  tests/direct/lib.rs:32: crate::direct_module -> crate::domain::User::new violates outgoing deny(direct(crate::domain)) at tests/direct/lib.rs:28
+  tests/direct/lib.rs:33: crate::direct_module -> crate::domain::load violates outgoing deny(direct(crate::domain)) at tests/direct/lib.rs:28
+  tests/direct/lib.rs:42: crate::members -> crate::domain::User::new violates outgoing deny(crate::domain::User::*) at tests/direct/lib.rs:38
+  tests/direct/lib.rs:50: crate::lifted -> crate::domain violates outgoing deny(crate::domain) at tests/direct/lib.rs:49
+  tests/direct/lib.rs:55: crate::lifted -> crate::domain::sub::f violates outgoing deny(crate::domain) at tests/direct/lib.rs:49
+  tests/direct/lib.rs:62: crate::narrowed -> crate::domain::User violates outgoing deny(crate::domain::User) at tests/direct/lib.rs:60
+  tests/direct/lib.rs:64: crate::narrowed -> crate::domain::User::new violates outgoing deny(crate::domain::User) at tests/direct/lib.rs:60
+  tests/direct/lib.rs:77: crate::apart -> crate::domain::sub::f violates outgoing deny(crate::domain::sub) at tests/direct/lib.rs:71
+  tests/direct/lib.rs:88: crate::globbed -> crate::domain::sub::f violates outgoing deny(direct(crate::*::sub), direct(crate::*::missing)) at tests/direct/lib.rs:82
+warnings: 9
+  ineffective_rule: tests/direct/lib.rs:128: outgoing deny(direct(crate::lints)) in crate::lints never applies: crate::lints does not check references within its own subtree
+  redundant_rule: tests/direct/lib.rs:131: outgoing allow(direct(crate::domain::**::**)) in crate::lints repeats outgoing allow(direct(crate::domain::**)) at tests/direct/lib.rs:130
+  unknown_target: tests/direct/lib.rs:124: direct(crate::missing) in outgoing deny(direct(crate::missing)) of crate::lints matches no active module (direct targets name the defining module)
+  unknown_target: tests/direct/lib.rs:82: direct(crate::*::missing) in outgoing deny(direct(crate::*::sub), direct(crate::*::missing)) of crate::globbed matches no active module (direct targets name the defining module)
+  unused_allow: tests/direct/lib.rs:130: unused allow(direct(crate::domain::**)) in crate::lints
+  unused_allow: tests/direct/lib.rs:131: unused allow(direct(crate::domain::**::**)) in crate::lints
+  unused_allow: tests/direct/lib.rs:133: unused allow(crate::hop::*) in crate::lints
+  unused_allow: tests/direct/lib.rs:134: unused allow(direct(crate::hop)) in crate::lints
+  unused_allow: tests/direct/lib.rs:95: unused allow(crate::domain::sub, exact(crate::domain)) in crate::parent::child

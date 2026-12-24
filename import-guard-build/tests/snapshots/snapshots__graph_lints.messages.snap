@@ -1,0 +1,15 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/graph_lints/lib.rs) with the default cfg
+---
+errors: 2
+  crate::ui::a -> crate::ui::b -> crate::ui::a violates acyclic() at tests/graph_lints/lib.rs:3
+  tests/graph_lints/lib.rs:5: crate::ui::a -> crate::ui::b
+  tests/graph_lints/lib.rs:6: crate::ui::b -> crate::ui::a
+  crate::ui::a -> crate::ui::b -> crate::ui::a violates acyclic() at tests/graph_lints/lib.rs:4
+  tests/graph_lints/lib.rs:5: crate::ui::a -> crate::ui::b
+  tests/graph_lints/lib.rs:6: crate::ui::b -> crate::ui::a
+warnings: 3
+  redundant_rule: tests/graph_lints/lib.rs:4: acyclic() in crate::ui repeats acyclic() at tests/graph_lints/lib.rs:3
+  redundant_rule: tests/graph_lints/lib.rs:4: outgoing deny_transitive(crate::db) in crate::ui repeats outgoing deny_transitive(crate::db) at tests/graph_lints/lib.rs:4
+  unknown_target: tests/graph_lints/lib.rs:9: crate::missing in outgoing deny_transitive(crate::leaf::inner, crate::missing) of crate::leaf matches no active module or definition

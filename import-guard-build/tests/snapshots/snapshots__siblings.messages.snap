@@ -1,0 +1,16 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/siblings/lib.rs) with the default cfg
+---
+errors: 5
+  tests/siblings/features/mod.rs:26: crate::features::auth -> crate::features::billing::Invoice violates outgoing deny(crate::features::*) at tests/siblings/features/mod.rs:4
+  reason: feature 同士は直接依存しない。共有するものは shared に置く
+  tests/siblings/features/mod.rs:28: crate::features::auth -> crate::features::Registry violates outgoing deny(crate::features::*) at tests/siblings/features/mod.rs:4
+  reason: feature 同士は直接依存しない。共有するものは shared に置く
+  tests/siblings/features/mod.rs:38: crate::features::auth::b -> crate::features::profile::load violates outgoing deny(crate::features::*) at tests/siblings/features/mod.rs:4
+  reason: feature 同士は直接依存しない。共有するものは shared に置く
+  tests/siblings/features/mod.rs:44: crate::features::billing -> crate::features::auth::Session violates outgoing deny(crate::features::*) at tests/siblings/features/mod.rs:4
+  reason: feature 同士は直接依存しない。共有するものは shared に置く
+  tests/siblings/features/mod.rs:46: crate::features::billing -> crate::features::Registry::new violates outgoing deny(crate::features::*) at tests/siblings/features/mod.rs:4
+  reason: feature 同士は直接依存しない。共有するものは shared に置く
+warnings: 0

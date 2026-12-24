@@ -1,0 +1,18 @@
+---
+source: import-guard-build/tests/snapshots.rs
+description: inspect(tests/extended/lib.rs) with the default cfg
+---
+errors: 12
+  tests/extended/lib.rs:16: crate::layer::child -> ::tokio::task violates outgoing deny(crate::model, ::std::io::stdout, ::std::println, ::std::dbg, ::tokio) at tests/extended/lib.rs:9
+  tests/extended/lib.rs:16: crate::layer::child -> ::tokio::time violates outgoing deny(crate::model, ::std::io::stdout, ::std::println, ::std::dbg, ::tokio) at tests/extended/lib.rs:9
+  tests/extended/lib.rs:17: crate::layer::child -> ::std::io::stdout violates outgoing deny(crate::model, ::std::io::stdout, ::std::println, ::std::dbg, ::tokio) at tests/extended/lib.rs:9
+  tests/extended/lib.rs:18: crate::layer::child -> ::std::println violates outgoing deny(crate::model, ::std::io::stdout, ::std::println, ::std::dbg, ::tokio) at tests/extended/lib.rs:9
+  tests/extended/lib.rs:27: crate::layer::child -> ::tokio::time::sleep violates outgoing deny(crate::model, ::std::io::stdout, ::std::println, ::std::dbg, ::tokio) at tests/extended/lib.rs:9
+  tests/extended/lib.rs:33: crate::layer::sibling -> crate::model::Widget::new violates outgoing deny(exact(crate::model::Widget::new)) at tests/extended/lib.rs:30
+  tests/extended/lib.rs:36: crate::other -> crate::layer::child::Data violates incoming deny(crate::other, crate::leak) at tests/extended/lib.rs:10
+  tests/extended/lib.rs:37: crate::leak -> crate::layer::child::Data violates incoming deny(crate::other, crate::leak) at tests/extended/lib.rs:10
+  tests/extended/lib.rs:41: crate::limited -> crate::layer::child::internal violates outgoing allow_only(crate::model) at tests/extended/lib.rs:39
+  tests/extended/lib.rs:47: crate::foreign -> ::tokio::task violates outgoing allow_only(::std) at tests/extended/lib.rs:44
+  tests/extended/lib.rs:56: crate::exceptions::inner -> ::image::ImageReader::new violates outgoing deny(exact(::image::ImageReader::new)) at tests/extended/lib.rs:53
+  tests/extended/lib.rs:57: crate::exceptions::inner -> ::std::fs::read violates outgoing deny(::image, ::std::fs) at tests/extended/lib.rs:50
+warnings: 0
