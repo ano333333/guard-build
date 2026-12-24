@@ -1,6 +1,9 @@
 //! Warnings for rules that cannot do what they say. They are judged from the declarations,
 //! modules and definitions of the active configuration, never from observed references.
-use super::{Analysis, Direction, Domain, Operation, RuleInfo, Target, model};
+use super::{
+    Analysis, Code, Diagnostic, Direction, Domain, Level, Location, Operation, RuleInfo, Target,
+    model,
+};
 use crate::path::within;
 use crate::policy::matches_path;
 use crate::specificity::{Relation, compare};
@@ -64,22 +67,45 @@ fn same_directions(a: &RuleInfo, b: &RuleInfo) -> bool {
     x == y
 }
 
-pub fn warnings(analysis: &Analysis) -> Vec<String> {
+/// A warning of the lint `name`, located at the rule or `for` it is about.
+pub fn warning(
+    name: &'static str,
+    location: Option<&Location>,
+    rule: Option<usize>,
+    message: String,
+) -> Diagnostic {
+    Diagnostic {
+        level: Level::Warning,
+        code: Code::Lint(name),
+        message,
+        location: location.cloned(),
+        rule,
+        notes: vec![],
+    }
+}
+
+pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
     let mut out = vec![];
     let site = |rule: &RuleInfo| analysis.blocks[rule.block].site.as_str();
+    let about = |rule: &RuleInfo, name, message| {
+        warning(name, Some(&rule.location), Some(rule.id), message)
+    };
 
     for block in &analysis.blocks {
         if let Some(glob) = &block.selector
             && block.selected.is_empty()
         {
-            out.push(format!(
-                "unmatched_selector: {}: for({glob}) in {} selects no module",
-                block.site, block.module
+            out.push(warning(
+                "unmatched_selector",
+                Some(&block.location),
+                None,
+                format!("for({glob}) in {} selects no module", block.module),
             ));
         }
     }
 
-    // Rules already explained by one warning are left out of the later checks.
+    // Rules already explained by one warning are left out of the later checks. A target
+    // repeated within one invocation is reported once, at the first rule naming it.
     let mut flagged = HashSet::new();
     let mut seen = HashSet::new();
     for rule in &analysis.rules {
@@ -102,11 +128,14 @@ pub fn warnings(analysis: &Analysis) -> Vec<String> {
                 } else {
                     "module or definition"
                 };
-                out.push(format!(
-                    "unknown_target: {}: {target} in {} of {} matches no active {what}",
-                    site(rule),
-                    text(rule, &rule.targets),
-                    rule.owner
+                out.push(about(
+                    rule,
+                    "unknown_target",
+                    format!(
+                        "{target} in {} of {} matches no active {what}",
+                        text(rule, &rule.targets),
+                        rule.owner
+                    ),
                 ));
             }
         }
@@ -154,9 +183,10 @@ pub fn warnings(analysis: &Analysis) -> Vec<String> {
                     continue;
                 }
                 flagged.insert(rule.id);
-                out.push(format!(
-                    "ineffective_rule: {}: acyclic() in {owner} never applies: it has no submodules",
-                    site(rule)
+                out.push(about(
+                    rule,
+                    "ineffective_rule",
+                    format!("acyclic() in {owner} never applies: it has no submodules"),
                 ));
                 continue;
             }
@@ -173,10 +203,10 @@ pub fn warnings(analysis: &Analysis) -> Vec<String> {
             reasons.push("incoming rules match local modules, never external paths".into());
         }
         flagged.insert(rule.id);
-        out.push(format!(
-            "ineffective_rule: {}: {dead} in {owner} never applies: {}",
-            site(rule),
-            reasons.join("; ")
+        out.push(about(
+            rule,
+            "ineffective_rule",
+            format!("{dead} in {owner} never applies: {}", reasons.join("; ")),
         ));
     }
 
@@ -198,11 +228,10 @@ pub fn warnings(analysis: &Analysis) -> Vec<String> {
             {
                 let (x, y) = (text(a, &a.targets), text(b, &b.targets));
                 if pairs.insert((a.block, b.block, x.clone(), y.clone())) {
-                    out.push(format!(
-                        "redundant_rule: {}: {y} in {} repeats {x} at {}",
-                        site(b),
-                        b.owner,
-                        site(a)
+                    out.push(about(
+                        b,
+                        "redundant_rule",
+                        format!("{y} in {} repeats {x} at {}", b.owner, a.location),
                     ));
                 }
             }

@@ -7,12 +7,13 @@ const ROOT: &str = "tests/forbid_exact/lib.rs";
 fn exact_module_conflicts_with_its_direct_definitions_without_references() {
     let cfg = cargo_cfg([("CARGO_CFG_FEATURE".into(), "conflict".into())]);
     let analysis = inspect(Path::new(ROOT), &cfg);
-    let report = analysis.errors.join("\n");
+    let errors: Vec<_> = analysis.errors.iter().map(ToString::to_string).collect();
+    let report = errors.join("\n");
     assert!(!analysis.valid, "{report}");
-    assert_eq!(analysis.errors.len(), 2, "{report}");
+    assert_eq!(errors.len(), 2, "{report}");
     for owner in ["crate::domain::child", "crate::reverse"] {
         assert!(
-            analysis.errors.iter().any(|e| e.contains(owner)
+            errors.iter().any(|e| e.contains(owner)
                 && e.contains("forbid(")
                 && e.contains("forbidden path: crate::infra::query")),
             "{report}"

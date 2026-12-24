@@ -3,9 +3,9 @@ source: guard-build/tests/snapshots.rs
 description: inspect(tests/sites/lib.rs) with the default cfg
 ---
 errors: 5
-  tests/sites/lib.rs:13: crate::blank -> crate::target::Item violates outgoing at tests/sites/lib.rs:12
-  tests/sites/lib.rs:18: crate::doc -> crate::target::Item violates outgoing at tests/sites/lib.rs:17
-  tests/sites/lib.rs:25: crate::attributed -> crate::target::Item violates outgoing at tests/sites/lib.rs:24
-  tests/sites/lib.rs:31: crate::block -> crate::target::Item violates outgoing at tests/sites/lib.rs:30
-  tests/sites/lib.rs:7: crate::comment -> crate::target::Item violates outgoing at tests/sites/lib.rs:5
+  tests/sites/lib.rs:13: crate::blank -> crate::target::Item violates outgoing deny(crate::target) at tests/sites/lib.rs:12
+  tests/sites/lib.rs:18: crate::doc -> crate::target::Item violates outgoing deny(crate::target) at tests/sites/lib.rs:17
+  tests/sites/lib.rs:25: crate::attributed -> crate::target::Item violates outgoing deny(crate::target) at tests/sites/lib.rs:24
+  tests/sites/lib.rs:31: crate::block -> crate::target::Item violates outgoing deny(crate::target) at tests/sites/lib.rs:30
+  tests/sites/lib.rs:7: crate::comment -> crate::target::Item violates outgoing deny(crate::target) at tests/sites/lib.rs:5
 warnings: 0

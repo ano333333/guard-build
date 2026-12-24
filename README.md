@@ -335,7 +335,51 @@ let cfg = import_guard_build::cargo_cfg([
     ("CARGO_CFG_TARGET_OS".into(), "linux".into()),
 ]);
 let issues = import_guard_build::analyze(std::path::Path::new("src/main.rs"), &cfg);
+for issue in &issues {
+    println!("{issue}");
+}
 ```
+
+`analyze` は違反と宣言エラーを `Vec<Diagnostic>` で返します。`analyze_with_warnings` はエラーと警告の組
+`(Vec<Diagnostic>, Vec<Diagnostic>)` を返します。どちらもファイル、行、列、本文の順に並び、同じ内容の診断は1件にまとめます。
+`inspect` の `Analysis::errors`、`Analysis::warnings` も同じ診断です。
+
+`Diagnostic` は次の情報を持ちます。
+
+| フィールド | 内容 |
+|---|---|
+| `level` | `Level::Error` または `Level::Warning` |
+| `code` | 診断の種類。`Code::name()` は `outgoing`、`incoming`、`acyclic`、`deny_transitive`、`declaration`（パースと解決の失敗）、`conflict`（規則同士の競合）、または lint 名を返します |
+| `message` | 位置を含まない本文。競合と `redundant_rule` だけは、相手の規則を `ファイル:行` 付きで本文に含みます |
+| `location` | 主位置。違反では参照、経路の違反では最初の段の参照、宣言エラーではエラーのあるトークン、競合では本文で先に挙げた規則、警告では規則です |
+| `rule` | 対応する規則の `Analysis::rules` の添字 |
+| `notes` | 補足。`rule`（規則の宣言と位置）と `step`（経路の各段）があります |
+
+`Location` はファイル、開始の行と列、終了の行と列を持ちます。行と列は 1 始まりで、列は文字数、終了位置は範囲に含みません。
+参照の位置は、参照の最初のトークンからその構文の終わりまでです。
+規則の位置は `architecture!` の呼び出し位置ではなく、規則の操作名（`deny`、`default`、`acyclic` など）です。
+複数行の宣言でも規則ごとの行を指し、同じ行に並べた規則は列で区別できます。
+`for(...)` で複数のモジュールに展開した規則は、どのモジュールでも同じ位置です。`for(...)` 自体の位置は `for` キーワードです。
+同じ行に同じ定義への参照が2つあれば、列の違う2件の `Diagnostic` として返します。JSON のスパンと `rendered` の列で区別できます。
+`Display` は列を出力しないため2件は同じ文字列になります。文字列を並べる出力（`check` の panic と `cargo:warning`、
+`cargo import-guard graph` の標準エラーと JSON の `errors`・`warnings`、JSON でない `cargo import-guard check`）は、
+`display_lines` を通して同じ行を1回だけ出力します。
+
+`Display` は `check` が出力する文字列で、1行目は種類ごとに次の形です。位置は `ファイル:行` で、列は出力しません。
+`step` の補足は、2行目以降に2スペースの字下げで `参照位置: 参照元 -> 参照先` と並べます。
+
+| 種類 | 1行目 |
+|---|---|
+| 直接の違反 | `参照位置: 参照元 -> 参照先 violates 規則の宣言 at 規則位置` |
+| 経路の違反 | `a -> b -> ... violates 規則の宣言 at 規則位置` |
+| 宣言エラー | `位置: 本文` |
+| 競合 | `本文` |
+| 警告 | `lint名: 規則位置: 本文` |
+
+規則の宣言は `outgoing deny(crate::stores)`、`incoming(struct, enum) allow_only(crate::a)`、`outgoing default(local, deny)`、
+`acyclic()` のように、方向と操作と対象を宣言どおりに示します。
+`deny_transitive` の経路は、最後の要素をモジュールではなく規則に一致した定義にします
+（例 `crate::entities -> crate::vos -> crate::clients::Client violates outgoing deny_transitive(crate::clients) at src/lib.rs:4`）。
 
 外部パスとみなす範囲は呼び出し方で変わります。
 
@@ -437,11 +481,14 @@ import_guard_build::check_strict("src/main.rs");
 
 ## 宣言の警告
 
-効果のない宣言を、`lint名: 宣言位置: 内容` の形式で報告します。
+効果のない宣言を、`lint名: 規則位置: 内容` の形式で報告します。
 `check` は Cargo 警告として出力し、`check_strict` はエラーにします。
-`analyze_with_warnings` は違反と警告の組を、`inspect` は `warnings` を返します。
+`analyze_with_warnings` はエラーと警告の組を、`inspect` は `warnings` を、どちらも `Diagnostic` で返します（[解析範囲](#解析範囲)を参照）。
+警告の `code` は `Code::Lint("unused_allow")` のように lint 名を持ちます。
 `cargo import-guard graph` は標準エラーに `warning:` として出力します。
-宣言位置は規則の行ではなく、`architecture!` の呼び出し位置です。
+規則位置はその規則の操作名の行です。`unmatched_selector` は `for` キーワードの行を指します。
+`no_declarations` はクレート全体への警告なので位置を持たず、内容の先頭にクレートルートのパスを示します。
+同じ `architecture!` の中で同じ対象を複数の規則に書いた場合、`unknown_target` は最初の規則だけに報告します。
 
 | lint | 報告する条件 |
 |---|---|
@@ -594,6 +641,17 @@ rustc 呼び出しを受け取ります。各呼び出しでは次のように�
   応答ファイル（`@path`）も読みます。
 - 違反は rustc と同じ JSON 形式の `error`、警告は `warning`（`--strict` では `error`）として出力します。
   Cargo が通常のコンパイラの診断と同じく表示・集計し、エディタは `spans` の位置に移動できます。
+  `code.code` は `import_guard::outgoing` や `import_guard::unused_allow` のような診断の種類です。
+  主スパンは診断の主位置（違反では参照）の行と列で、`byte_start` と `byte_end` はファイルを読んで求めます（読めなければ 0）。
+  規則の位置と経路の各段は、`children` に `level: "note"` とスパン付きで入ります。表示は次の形です。
+
+  ```text
+  error[import_guard::outgoing]: crate::ui -> crate::stores::Store violates outgoing deny(crate::stores)
+    --> src/ui.rs:24:9
+     = note: rule defined at src/ui/mod.rs:8:9
+  ```
+
+  解析自体の失敗（ターゲットの cfg を読めない、解析中の panic）は `code` のない `error: import-guard: ...` です。
   違反があればその rustc 呼び出しを失敗させるので、`cargo check` も失敗します。
 - 宣言のないクレートは正常なメンバーとして扱い、`no_declarations` を報告しません。
   クレートのディレクトリ以下のどの `.rs` にも `architecture` という文字列がなければ解析を省きます（1クレートあたり 1 ms 未満）。

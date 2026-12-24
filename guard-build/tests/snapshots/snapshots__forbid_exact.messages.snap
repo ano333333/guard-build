@@ -4,9 +4,9 @@ description: inspect(tests/forbid_exact/lib.rs) with the default cfg
 ---
 errors: 0
 warnings: 6
-  ineffective_rule: tests/forbid_exact/lib.rs:27: outgoing allow(crate::separate::local) in crate::separate never applies: crate::separate does not check references within its own subtree
-  ineffective_rule: tests/forbid_exact/lib.rs:27: outgoing forbid(exact(crate::separate)) in crate::separate never applies: crate::separate does not check references within its own subtree
-  unknown_target: tests/forbid_exact/lib.rs:15: crate::infra::query in incoming allow(crate::infra::query) of crate::domain matches no active module (incoming targets name the using module)
-  unused_allow: tests/forbid_exact/lib.rs:15: unused allow(crate::infra::query) in crate::domain
+  ineffective_rule: tests/forbid_exact/lib.rs:29: outgoing forbid(exact(crate::separate)) in crate::separate never applies: crate::separate does not check references within its own subtree
+  ineffective_rule: tests/forbid_exact/lib.rs:30: outgoing allow(crate::separate::local) in crate::separate never applies: crate::separate does not check references within its own subtree
+  unknown_target: tests/forbid_exact/lib.rs:17: crate::infra::query in incoming allow(crate::infra::query) of crate::domain matches no active module (incoming targets name the using module)
+  unused_allow: tests/forbid_exact/lib.rs:17: unused allow(crate::infra::query) in crate::domain
   unused_allow: tests/forbid_exact/lib.rs:20: unused allow(crate::infra::sub) in crate::domain::child
-  unused_allow: tests/forbid_exact/lib.rs:27: unused allow(crate::infra::Store::new, crate::separate::local) in crate::separate
+  unused_allow: tests/forbid_exact/lib.rs:30: unused allow(crate::infra::Store::new, crate::separate::local) in crate::separate

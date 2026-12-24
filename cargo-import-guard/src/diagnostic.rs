@@ -1,62 +1,59 @@
 //! import-guard errors and warnings as rustc prints them: JSON lines under
 //! `--error-format=json`, which Cargo renders, counts and caches for replay, or plain
 //! `level: message` lines otherwise.
+use import_guard_build::{Diagnostic, Level, Location, Note};
 use serde_json::{Value, json};
 use std::path::Path;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Level {
-    Error,
-    Warning,
-}
-
-impl Level {
-    fn keyword(self) -> &'static str {
-        match self {
-            Level::Error => "error",
-            Level::Warning => "warning",
-        }
+fn keyword(level: Level) -> &'static str {
+    match level {
+        Level::Error => "error",
+        Level::Warning => "warning",
     }
 }
 
-/// The first `file.rs:line` in the first line of a message, such as the site that
-/// starts `src/lib.rs:3: ...` or follows a lint name or `at`.
-pub fn location(message: &str) -> Option<(&str, usize)> {
-    let first = message.lines().next()?;
-    first.split_whitespace().find_map(|word| {
-        let word = word.trim_end_matches([':', ',', ')']);
-        let (file, line) = word.rsplit_once(':')?;
-        let line = line.parse().ok()?;
-        file.ends_with(".rs").then_some((file, line))
-    })
+/// `file:line:column`, as rustc writes a position.
+fn position(location: &Location) -> String {
+    format!("{location}:{}", location.column)
 }
 
-/// Rustc's span of a whole line, with byte offsets when the file can be read.
-fn span(file: &str, line: usize) -> Value {
-    let text = std::fs::read_to_string(file).unwrap_or_default();
-    let start: usize = text
-        .split_inclusive('\n')
-        .take(line.saturating_sub(1))
-        .map(str::len)
-        .sum();
-    let content = text
-        .get(start..)
-        .and_then(|rest| rest.lines().next())
-        .unwrap_or_default();
+/// Rustc's span of a location in the file with the text `source`, which gives the byte
+/// offsets and the source lines. They are 0 and empty for an empty `source`.
+fn span(location: &Location, source: &str) -> Value {
+    let lines: Vec<&str> = source.split_inclusive('\n').collect();
+    // Line and column start at 1; a position past the text is its end.
+    let offset = |line: usize, column: usize| {
+        let before: usize = lines.iter().take(line - 1).map(|l| l.len()).sum();
+        let text = lines.get(line - 1).copied().unwrap_or_default();
+        let within = text.char_indices().nth(column - 1);
+        before + within.map_or(text.len(), |(index, _)| index)
+    };
+    let text: Vec<_> = (location.line..=location.end_line)
+        .filter_map(|line| {
+            let text = lines.get(line - 1)?.trim_end_matches(['\n', '\r']);
+            let start = if line == location.line {
+                location.column
+            } else {
+                1
+            };
+            let end = if line == location.end_line {
+                location.end_column
+            } else {
+                text.chars().count() + 1
+            };
+            Some(json!({"text": text, "highlight_start": start, "highlight_end": end}))
+        })
+        .collect();
     json!({
-        "file_name": file,
-        "byte_start": start,
-        "byte_end": start + content.len(),
-        "line_start": line,
-        "line_end": line,
-        "column_start": 1,
-        "column_end": content.chars().count() + 1,
+        "file_name": location.file,
+        "byte_start": offset(location.line, location.column),
+        "byte_end": offset(location.end_line, location.end_column),
+        "line_start": location.line,
+        "line_end": location.end_line,
+        "column_start": location.column,
+        "column_end": location.end_column,
         "is_primary": true,
-        "text": [{
-            "text": content,
-            "highlight_start": 1,
-            "highlight_end": content.chars().count() + 1,
-        }],
+        "text": text,
         "label": null,
         "suggested_replacement": null,
         "suggestion_applicability": null,
@@ -65,83 +62,326 @@ fn span(file: &str, line: usize) -> Value {
 }
 
 /// Write paths below `cwd` relative to it, as rustc does for workspace members.
-pub fn relative(message: &str, cwd: Option<&Path>) -> String {
-    match cwd {
-        Some(cwd) => message.replace(&format!("{}/", cwd.display()), ""),
-        None => message.to_owned(),
+pub fn relative(diagnostic: &Diagnostic, cwd: Option<&Path>) -> Diagnostic {
+    let Some(cwd) = cwd else {
+        return diagnostic.clone();
+    };
+    let prefix = format!("{}/", cwd.display());
+    let text = |text: &str| text.replace(&prefix, "");
+    let place = |location: &Option<Location>| {
+        location.as_ref().map(|l| Location {
+            file: text(&l.file),
+            ..l.clone()
+        })
+    };
+    Diagnostic {
+        message: text(&diagnostic.message),
+        location: place(&diagnostic.location),
+        notes: diagnostic
+            .notes
+            .iter()
+            .map(|note| Note {
+                label: note.label.clone(),
+                message: text(&note.message),
+                location: place(&note.location),
+            })
+            .collect(),
+        ..diagnostic.clone()
     }
 }
 
-/// One diagnostic as a rustc JSON line. The message keeps the analyzer's text; the span
-/// points at its location so editors can jump there.
-pub fn json_line(level: Level, message: &str) -> String {
-    let message = format!("import-guard: {message}");
-    let (spans, arrow) = match location(&message) {
-        Some((file, line)) => (vec![span(file, line)], format!("\n  --> {file}:{line}:1")),
-        None => (vec![], String::new()),
+/// A note as one line: `rule defined at file:line:column` for a rule, else its message
+/// after its position or, without one, its label.
+fn note(note: &Note) -> String {
+    match &note.location {
+        Some(location) if note.label == "rule" => format!("rule defined at {}", position(location)),
+        Some(location) => format!("{}: {}", position(location), note.message),
+        None => format!("{}: {}", note.label, note.message),
+    }
+}
+
+/// The diagnostic as rustc lays one out: the level with the code `import_guard::<name>`
+/// and the message, the primary position, then one line for each note.
+fn rendered(diagnostic: &Diagnostic) -> String {
+    let mut text = format!(
+        "{}[import_guard::{}]: {}\n",
+        keyword(diagnostic.level),
+        diagnostic.code.name(),
+        diagnostic.message
+    );
+    if let Some(location) = &diagnostic.location {
+        text.push_str(&format!("  --> {}\n", position(location)));
+    }
+    for line in diagnostic.notes.iter().map(note) {
+        text.push_str(&format!("   = note: {line}\n"));
+    }
+    text.push('\n');
+    text
+}
+
+/// One diagnostic as a rustc JSON line. The primary span is its location and each note is
+/// a child with a span of its own, so editors can jump to the reference and to the rule.
+/// A file that cannot be read leaves the byte offsets of its spans at 0.
+pub fn json_line(diagnostic: &Diagnostic) -> String {
+    let spans = |location: &Option<Location>| {
+        location
+            .iter()
+            .map(|l| span(l, &std::fs::read_to_string(&l.file).unwrap_or_default()))
+            .collect::<Vec<_>>()
     };
-    let mut lines = message.lines();
-    let head = lines.next().unwrap_or_default();
-    let rest: String = lines.map(|l| format!("\n   = {l}")).collect();
-    let rendered = format!("{}: {head}{arrow}{rest}\n\n", level.keyword());
+    let children: Vec<_> = diagnostic
+        .notes
+        .iter()
+        .map(|n| {
+            json!({
+                "message": note(n),
+                "code": null,
+                "level": "note",
+                "spans": spans(&n.location),
+                "children": [],
+                "rendered": null,
+            })
+        })
+        .collect();
     json!({
         "$message_type": "diagnostic",
-        "message": message,
-        "code": null,
-        "level": level.keyword(),
-        "spans": spans,
-        "children": [],
-        "rendered": rendered,
+        "message": diagnostic.message,
+        "code": {
+            "code": format!("import_guard::{}", diagnostic.code.name()),
+            "explanation": null,
+        },
+        "level": keyword(diagnostic.level),
+        "spans": spans(&diagnostic.location),
+        "children": children,
+        "rendered": rendered(diagnostic),
     })
     .to_string()
 }
 
-/// One diagnostic as `check` and `graph` print it without JSON.
-pub fn human_line(level: Level, message: &str) -> String {
-    format!(
-        "{}: import-guard: {}",
-        level.keyword(),
-        message.replace('\n', "\n       ")
-    )
+/// Diagnostics as `check` prints them without JSON: after the level, the texts of
+/// build.rs, each distinct one once.
+pub fn human_lines(level: Level, diagnostics: &[Diagnostic]) -> Vec<String> {
+    import_guard_build::display_lines(diagnostics)
+        .iter()
+        .map(|text| {
+            format!(
+                "{}: import-guard: {}",
+                keyword(level),
+                text.replace('\n', "\n       ")
+            )
+        })
+        .collect()
+}
+
+/// A failure of the analysis itself, which has no code and no position: as a rustc JSON
+/// line when `json`, else as plain text.
+pub fn failure(message: &str, json: bool) -> String {
+    let text = format!("error: import-guard: {message}");
+    if !json {
+        return text;
+    }
+    json!({
+        "$message_type": "diagnostic",
+        "message": format!("import-guard: {message}"),
+        "code": null,
+        "level": "error",
+        "spans": [],
+        "children": [],
+        "rendered": format!("{text}\n\n"),
+    })
+    .to_string()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use import_guard_build::Code;
 
-    #[test]
-    fn locations_follow_sites_and_lint_names() {
-        assert_eq!(
-            location("src/a.rs:3: crate::a -> ::x violates outgoing at src/lib.rs:2"),
-            Some(("src/a.rs", 3))
-        );
-        assert_eq!(
-            location("unused_allow: src/lib.rs:12: unused allow(::x) in crate"),
-            Some(("src/lib.rs", 12))
-        );
-        assert_eq!(
-            location(
-                "crate::a -> crate::b violates deny_transitive(crate::c) at src/lib.rs:1\n  src/x.rs:4: step"
-            ),
-            Some(("src/lib.rs", 1))
-        );
-        assert_eq!(location("no location"), None);
+    fn at(file: &str, line: usize, column: usize, end_column: usize) -> Location {
+        Location {
+            file: file.into(),
+            line,
+            column,
+            end_line: line,
+            end_column,
+        }
+    }
+
+    fn violation(file: &str) -> Diagnostic {
+        Diagnostic {
+            level: Level::Error,
+            code: Code::Outgoing,
+            message: "crate::ui -> crate::stores::Store violates outgoing deny(crate::stores)"
+                .into(),
+            location: Some(at(file, 2, 9, 14)),
+            rule: Some(0),
+            notes: vec![Note {
+                label: "rule".into(),
+                message: "outgoing deny(crate::stores)".into(),
+                location: Some(at("src/ui/mod.rs", 8, 9, 13)),
+            }],
+        }
     }
 
     #[test]
-    fn json_lines_are_rustc_diagnostics() {
-        let line = json_line(
-            Level::Warning,
-            "unused_allow: missing.rs:2: unused allow(::x)",
+    fn spans_count_columns_in_characters_and_offsets_in_bytes() {
+        // The reference is `Store` on the second line, after two-byte characters.
+        let span = span(&at("ui.rs", 2, 9, 14), "// é\n/* é */ Store::new();\n");
+        assert_eq!(
+            (&span["line_start"], &span["column_start"]),
+            (&json!(2), &json!(9))
         );
-        let value: Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(
+            (&span["line_end"], &span["column_end"]),
+            (&json!(2), &json!(14))
+        );
+        // `é` is two bytes: 6 for the first line, 9 before `Store`.
+        assert_eq!(
+            (&span["byte_start"], &span["byte_end"]),
+            (&json!(15), &json!(20))
+        );
+        assert_eq!(
+            span["text"],
+            json!([{"text": "/* é */ Store::new();", "highlight_start": 9, "highlight_end": 14}])
+        );
+        // A span over several lines highlights each to its end.
+        let location = Location {
+            end_line: 2,
+            end_column: 3,
+            ..at("ui.rs", 1, 4, 0)
+        };
+        let span = super::span(&location, "ab cd\r\nef\n");
+        assert_eq!(
+            (&span["byte_start"], &span["byte_end"]),
+            (&json!(3), &json!(9))
+        );
+        assert_eq!(
+            span["text"],
+            json!([
+                {"text": "ab cd", "highlight_start": 4, "highlight_end": 6},
+                {"text": "ef", "highlight_start": 1, "highlight_end": 3},
+            ])
+        );
+    }
+
+    #[test]
+    fn json_lines_are_rustc_diagnostics_with_a_code_and_spans() {
+        // Neither file exists here: the spans keep their lines and columns.
+        let file = "src/ui.rs";
+        let value: Value = serde_json::from_str(&json_line(&violation(file))).unwrap();
         assert_eq!(value["$message_type"], "diagnostic");
-        assert_eq!(value["level"], "warning");
-        assert_eq!(value["spans"][0]["file_name"], "missing.rs");
-        assert_eq!(value["spans"][0]["line_start"], 2);
+        assert_eq!(value["level"], "error");
+        assert_eq!(
+            value["message"],
+            "crate::ui -> crate::stores::Store violates outgoing deny(crate::stores)"
+        );
+        assert_eq!(
+            value["code"],
+            json!({"code": "import_guard::outgoing", "explanation": null})
+        );
+        let span = &value["spans"][0];
+        assert_eq!(span["file_name"], file);
+        assert_eq!(
+            (&span["line_start"], &span["column_start"]),
+            (&json!(2), &json!(9))
+        );
+        assert_eq!(
+            (&span["line_end"], &span["column_end"]),
+            (&json!(2), &json!(14))
+        );
+        assert_eq!(
+            (&span["byte_start"], &span["byte_end"]),
+            (&json!(0), &json!(0))
+        );
+        assert_eq!(span["is_primary"], true);
+        let child = &value["children"][0];
+        assert_eq!(child["level"], "note");
+        assert_eq!(child["message"], "rule defined at src/ui/mod.rs:8:9");
+        assert_eq!(child["spans"][0]["line_start"], 8);
+        assert_eq!(child["spans"][0]["column_start"], 9);
+        assert_eq!(child["spans"][0]["byte_start"], 0);
+        assert_eq!(child["spans"][0]["text"], json!([]));
+    }
+
+    #[test]
+    fn rendered_text_has_the_code_the_position_and_the_notes() {
+        let mut diagnostic = violation("src/ui.rs");
+        let value: Value = serde_json::from_str(&json_line(&diagnostic)).unwrap();
         assert_eq!(
             value["rendered"],
-            "warning: import-guard: unused_allow: missing.rs:2: unused allow(::x)\n  --> missing.rs:2:1\n\n"
+            "error[import_guard::outgoing]: crate::ui -> crate::stores::Store violates outgoing deny(crate::stores)\n  \
+             --> src/ui.rs:2:9\n   \
+             = note: rule defined at src/ui/mod.rs:8:9\n\n"
+        );
+        // Without JSON, a second reference on the same line prints no second line.
+        let mut twin = diagnostic.clone();
+        twin.location = Some(at("src/ui.rs", 2, 20, 25));
+        assert_eq!(
+            human_lines(Level::Error, &[diagnostic.clone(), twin]),
+            [
+                "error: import-guard: src/ui.rs:2: crate::ui -> crate::stores::Store violates \
+              outgoing deny(crate::stores) at src/ui/mod.rs:8"
+            ]
+        );
+        // A path violation lists its steps; a warning has its lint name as the code.
+        diagnostic.code = Code::Acyclic;
+        diagnostic.notes.push(Note {
+            label: "step".into(),
+            message: "crate::a -> crate::b".into(),
+            location: Some(at("src/a.rs", 3, 5, 6)),
+        });
+        assert!(rendered(&diagnostic).ends_with(
+            "   = note: rule defined at src/ui/mod.rs:8:9\n   \
+             = note: src/a.rs:3:5: crate::a -> crate::b\n\n"
+        ));
+        assert!(
+            human_lines(Level::Warning, &[diagnostic.clone()])[0]
+                .ends_with("\n         src/a.rs:3: crate::a -> crate::b")
+        );
+        let warning = Diagnostic {
+            level: Level::Warning,
+            code: Code::Lint("no_declarations"),
+            message: "src/lib.rs: no active architecture! invocation in the crate".into(),
+            location: None,
+            rule: None,
+            notes: vec![],
+        };
+        let value: Value = serde_json::from_str(&json_line(&warning)).unwrap();
+        assert_eq!(value["code"]["code"], "import_guard::no_declarations");
+        assert_eq!(value["spans"], json!([]));
+        assert_eq!(
+            value["rendered"],
+            "warning[import_guard::no_declarations]: src/lib.rs: no active architecture! \
+             invocation in the crate\n\n"
+        );
+    }
+
+    #[test]
+    fn paths_below_the_working_directory_become_relative() {
+        let mut diagnostic = violation("/work/app/src/ui.rs");
+        diagnostic.notes[0].location = Some(at("/work/app/src/ui/mod.rs", 8, 9, 13));
+        diagnostic.message = "a at /work/app/src/lib.rs:1".into();
+        let relative = relative(&diagnostic, Some(Path::new("/work/app")));
+        assert_eq!(relative.location.unwrap().file, "src/ui.rs");
+        assert_eq!(
+            relative.notes[0].location.as_ref().unwrap().file,
+            "src/ui/mod.rs"
+        );
+        assert_eq!(relative.message, "a at src/lib.rs:1");
+        assert_eq!(super::relative(&diagnostic, None), diagnostic);
+    }
+
+    #[test]
+    fn failures_have_no_code() {
+        assert_eq!(
+            failure("analysis failed: x", false),
+            "error: import-guard: analysis failed: x"
+        );
+        let value: Value = serde_json::from_str(&failure("analysis failed: x", true)).unwrap();
+        assert_eq!(value["code"], Value::Null);
+        assert_eq!(
+            value["rendered"],
+            "error: import-guard: analysis failed: x\n\n"
         );
     }
 }

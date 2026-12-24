@@ -302,7 +302,7 @@ impl Analysis {
                 if !path::within(source, owner) {
                     continue;
                 }
-                for rule in blocks.iter().flat_map(|(p, _)| &p.transitive) {
+                for rule in blocks.iter().flat_map(|p| &p.transitive) {
                     if std::iter::once(target)
                         .chain(classes.iter().map(|(i, _)| i.as_str()))
                         .any(|item| rule.decide(Some(target), item) == Some(false))

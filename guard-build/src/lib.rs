@@ -1,11 +1,13 @@
 mod config;
 mod declare;
+mod diagnostic;
 mod embedded;
 mod evaluate;
 mod external;
 mod extract;
 mod report;
 pub use config::cargo_cfg;
+pub use diagnostic::{Code, Diagnostic, Level, Location, Note, display_lines};
 pub use ra_ap_cfg::CfgOptions;
 mod db;
 mod effective;
@@ -40,26 +42,32 @@ fn build_check(root: &Path, strict: bool) {
         root.canonicalize().unwrap().parent().unwrap().display()
     );
     let (mut errors, warnings) = analyze_with_warnings(root, &cargo_cfg(std::env::vars()));
-    for warning in warnings {
-        if strict {
-            errors.push(warning)
-        } else {
+    if strict {
+        errors.extend(warnings)
+    } else {
+        for warning in display_lines(&warnings) {
             println!("cargo:warning={warning}");
         }
     }
     if !errors.is_empty() {
-        panic!("architecture violations:\n{}", errors.join("\n"))
+        panic!(
+            "architecture violations:\n{}",
+            display_lines(&errors).join("\n")
+        )
     }
 }
 
 /// Analyze one crate with explicit feature and target options, without Cargo output.
-pub fn analyze(root: &Path, cfg: &CfgOptions) -> Vec<String> {
+/// Returns the violations and declaration errors, ordered by file, line, column and
+/// message. Each prints as one entry of `check`'s report with `Display`.
+pub fn analyze(root: &Path, cfg: &CfgOptions) -> Vec<Diagnostic> {
     analyze_with_warnings(root, cfg).0
 }
 
-/// Return violations and non-fatal warnings separately. Each warning starts with its lint
-/// name, such as `unused_allow:` or `unknown_target:`, followed by the declaration site.
-pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec<String>) {
+/// Return errors and non-fatal warnings separately, each ordered like [`analyze`]. A
+/// warning has [`Level::Warning`] and a [`Code::Lint`] with its lint name, such as
+/// `unused_allow` or `unknown_target`, and is located at the rule it is about.
+pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<Diagnostic>, Vec<Diagnostic>) {
     let analysis = inspect(root, cfg);
     (analysis.errors, analysis.warnings)
 }
@@ -69,7 +77,10 @@ pub fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec
 pub struct Block {
     /// Module containing the macro invocation.
     pub module: String,
+    /// `file:line` of the macro path of the invocation.
     pub site: String,
+    /// The `for` keyword, or the first token of a plain section.
+    pub location: Location,
     /// The relative glob of `for(...)`, if any.
     pub selector: Option<String>,
     /// Modules the section applies to, in the active configuration.
@@ -84,6 +95,9 @@ pub struct RuleInfo {
     pub block: usize,
     pub owner: String,
     pub operation: Operation,
+    /// The operation name in the declaration, such as `deny`, `default` or `acyclic`.
+    /// The instances a `for` section yields share it.
+    pub location: Location,
     /// Empty for `acyclic()`.
     pub directions: Vec<Direction>,
     /// Empty for `default(...)`.
@@ -140,7 +154,8 @@ pub struct Reference {
     /// Defining module, or None for an external path.
     pub target: Option<String>,
     pub item: String,
-    pub location: String,
+    /// From the first token of the referring syntax to its end.
+    pub location: Location,
     pub kind: Option<Kind>,
     /// The type in `Type::member`, checked only by `incoming(kind)`.
     pub qualifier: bool,
@@ -156,13 +171,17 @@ impl Reference {
     }
 }
 
-/// A reported acyclic() or deny_transitive path, with one location per step.
+/// A reported acyclic() or deny_transitive path, with one location per step. Its message
+/// is the [`Diagnostic`] of [`Analysis::errors`] with the same rule and steps.
 #[derive(Clone, Debug)]
 pub struct PathViolation {
     pub rule: usize,
+    /// The modules of the path.
     pub path: Vec<String>,
-    pub locations: Vec<String>,
-    pub message: String,
+    pub locations: Vec<Location>,
+    /// The definition in the last module that the deny_transitive rule matched. The
+    /// diagnostic ends its path with it. None for acyclic().
+    pub item: Option<String>,
 }
 
 /// A named definition of the crate. Ordered by module, then item, then kind.
@@ -184,9 +203,9 @@ pub struct Analysis {
     pub rules: Vec<RuleInfo>,
     pub references: Vec<Reference>,
     pub paths: Vec<PathViolation>,
-    /// The same strings as [`analyze_with_warnings`].
-    pub errors: Vec<String>,
-    pub warnings: Vec<String>,
+    /// The same diagnostics as [`analyze_with_warnings`].
+    pub errors: Vec<Diagnostic>,
+    pub warnings: Vec<Diagnostic>,
     /// Whether every declaration parsed and compiled without conflicts.
     pub valid: bool,
     definitions: Vec<Definition>,
@@ -252,7 +271,8 @@ pub fn inspect_with(root: &Path, cfg: &CfgOptions, options: &Options) -> Analysi
     )
 }
 
-type Policies = HashMap<String, Vec<(Policy, String)>>;
+/// The resolved sections by owner module.
+type Policies = HashMap<String, Vec<Policy>>;
 /// Compiled layers by owner module and direction.
 type Layers = HashMap<String, HashMap<Direction, policy::Layer>>;
 

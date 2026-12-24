@@ -1,6 +1,9 @@
 //! Parse raw declarations, expand `for(...)` sections over the active modules, resolve
 //! them per owner and give every rule instance an id.
-use super::{Block, Operation, Policies, RuleInfo, extract::RawDeclaration, policy};
+use super::{
+    Block, Code, Diagnostic, Level, Location, Operation, Policies, RuleInfo,
+    extract::RawDeclaration, policy,
+};
 use crate::prelude::Prelude;
 use policy::Policy;
 
@@ -9,7 +12,18 @@ pub(crate) struct Declared {
     pub blocks: Vec<Block>,
     pub rules: Vec<RuleInfo>,
     /// Parse and resolution errors, unsorted.
-    pub errors: Vec<String>,
+    pub errors: Vec<Diagnostic>,
+}
+
+fn error((location, message): (Location, String)) -> Diagnostic {
+    Diagnostic {
+        level: Level::Error,
+        code: Code::Declaration,
+        message,
+        location: Some(location),
+        rule: None,
+        notes: vec![],
+    }
 }
 
 /// `prelude` decides which std macro a rule target `::name` stands for.
@@ -25,44 +39,42 @@ pub(crate) fn declare(
     for RawDeclaration {
         owner,
         site,
+        open,
         tokens,
     } in declarations
     {
-        let declaration = match syn::parse_str::<policy::Declaration>(&tokens[1..tokens.len() - 1])
-        {
+        let declaration = match policy::Declaration::parse(tokens, open) {
             Ok(declaration) => declaration,
             Err(e) => {
-                errors.push(format!("{site}: {e}"));
+                errors.push(error(e));
                 continue;
             }
         };
-        for (selector, block) in declaration.0 {
+        for section in declaration.0 {
             let index = blocks.len();
             blocks.push(Block {
                 module: owner.clone(),
                 site: site.clone(),
-                selector: selector.clone(),
+                location: section.location,
+                selector: section.selector.clone(),
                 selected: vec![],
             });
             for candidate in modules {
-                let selected = match &selector {
+                let selected = match &section.selector {
                     Some(glob) => policy::selects(owner, candidate, glob),
                     None => candidate == owner,
                 };
                 if !selected {
                     continue;
                 }
-                let mut policy = block.clone();
+                let mut policy = section.policy.clone();
                 match policy.resolve(candidate, prelude) {
                     Ok(()) => {
                         register(&mut policy, index, candidate, &mut rules);
                         blocks[index].selected.push(candidate.clone());
-                        policies
-                            .entry(candidate.clone())
-                            .or_default()
-                            .push((policy, site.clone()))
+                        policies.entry(candidate.clone()).or_default().push(policy)
                     }
-                    Err(e) => errors.push(format!("{site}: {e}")),
+                    Err(e) => errors.push(error(e)),
                 }
             }
         }
@@ -77,7 +89,7 @@ pub(crate) fn declare(
 
 // Give every rule instance an id and a public description.
 fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<RuleInfo>) {
-    let mut push = |operation, rule: Option<&policy::Rule>| {
+    let mut push = |operation, location: &Location, rule: Option<&policy::Rule>| {
         let (directions, targets, domains) = rule.map_or_else(Default::default, |r| {
             (r.directions.clone(), r.targets.clone(), r.domains.clone())
         });
@@ -86,6 +98,7 @@ fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<Rule
             block,
             owner: owner.to_owned(),
             operation,
+            location: location.clone(),
             directions,
             targets,
             domains,
@@ -96,21 +109,29 @@ fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<Rule
         rules.len() - 1
     };
     for rule in policy.rules.iter_mut().chain(&mut policy.transitive) {
-        rule.id = push(rule.operation, Some(&*rule));
+        rule.id = push(rule.operation, &rule.location, Some(&*rule));
     }
-    if policy.acyclic {
-        policy.id = push(Operation::Acyclic, None);
+    if let Some(location) = &policy.acyclic {
+        policy.id = push(Operation::Acyclic, location, None);
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Prelude, RawDeclaration, declare};
+    use super::{Location, Prelude, RawDeclaration, declare};
 
     fn raw(owner: &str, body: &str) -> RawDeclaration {
         RawDeclaration {
             owner: owner.into(),
             site: "lib.rs:1".into(),
+            // `architecture! {` at the start of line 1.
+            open: Location {
+                file: "lib.rs".into(),
+                line: 1,
+                column: 15,
+                end_line: 1,
+                end_column: 16,
+            },
             tokens: format!("{{{body}}}"),
         }
     }
@@ -182,7 +203,127 @@ mod tests {
             Prelude::default(),
         );
         assert_eq!(declared.errors.len(), 1);
-        assert!(declared.errors[0].starts_with("lib.rs:1: "));
+        assert!(declared.errors[0].to_string().starts_with("lib.rs:1: "));
         assert!(declared.blocks.is_empty() && declared.rules.is_empty());
+    }
+
+    fn place(location: &Location) -> (usize, usize, usize, usize) {
+        (
+            location.line,
+            location.column,
+            location.end_line,
+            location.end_column,
+        )
+    }
+
+    #[test]
+    fn rules_and_sections_are_located_at_their_keywords() {
+        // The first line follows `architecture! {`; later lines start at column 1.
+        let body = " outgoing { deny(::a); allow(::b); }\n    acyclic();\n  for(*) {\n\tincoming { default(deny); }\n  }";
+        let modules = ["crate", "crate::a", "crate::b"].map(String::from);
+        let declared = declare(&[raw("crate", body)], &modules, Prelude::default());
+        assert!(declared.errors.is_empty(), "{:?}", declared.errors);
+        let rules: Vec<_> = declared
+            .rules
+            .iter()
+            .map(|r| (r.owner.as_str(), r.operation.keyword(), place(&r.location)))
+            .collect();
+        assert_eq!(
+            rules,
+            [
+                ("crate", "deny", (1, 28, 1, 32)),
+                ("crate", "allow", (1, 39, 1, 44)),
+                ("crate", "acyclic", (2, 5, 2, 12)),
+                // A for section gives each selected module the same rule location.
+                ("crate::a", "default", (4, 13, 4, 20)),
+                ("crate::b", "default", (4, 13, 4, 20)),
+            ]
+        );
+        assert!(declared.rules.iter().all(|r| r.location.file == "lib.rs"));
+        let blocks: Vec<_> = declared.blocks.iter().map(|b| place(&b.location)).collect();
+        // The plain section starts at `outgoing`, the other at `for`.
+        assert_eq!(blocks, [(1, 17, 1, 25), (3, 3, 3, 6)]);
+    }
+
+    #[test]
+    fn parse_errors_are_located_at_the_failing_token() {
+        let error = |body: &str| {
+            let declared = declare(
+                &[raw("crate", body)],
+                &["crate".to_owned()],
+                Prelude::default(),
+            );
+            let error = &declared.errors[0];
+            assert_eq!(error.code, crate::Code::Declaration);
+            (
+                place(error.location.as_ref().unwrap()),
+                error.message.clone(),
+            )
+        };
+        assert_eq!(
+            error(" outgoing { deny(::a); }\n incoming {\n   permit(crate::a);\n }"),
+            (
+                (3, 4, 3, 10),
+                "expected allow, allow_only, deny, deny_transitive, forbid or default".into()
+            )
+        );
+        // On the first line the column counts from the opening delimiter.
+        assert_eq!(error(" sideways { }").0, (1, 17, 1, 25),);
+        // Input that ends too early is reported at the closing delimiter.
+        assert_eq!(error(" outgoing").0, (1, 25, 1, 26));
+        assert_eq!(error("\n outgoing\n").0, (3, 1, 3, 2));
+        // An invalid path is reported at the path, even when its list ends on a later line.
+        assert_eq!(
+            error("\n outgoing {\n  deny(\n    wrong::path\n  );\n }"),
+            (
+                (4, 5, 4, 10),
+                "expected crate::, self::, super:: or ::".into()
+            )
+        );
+        assert_eq!(
+            error("\n outgoing {\n  deny_transitive(\n    crate::a,\n    ::std::fs\n  );\n }"),
+            (
+                (5, 5, 5, 6),
+                "deny_transitive requires local crate paths".into()
+            )
+        );
+        // A missing argument is still the end of the list.
+        assert_eq!(
+            error("\n outgoing {\n  deny_transitive(\n  );\n }"),
+            (
+                (4, 3, 4, 4),
+                "unexpected end of input, deny_transitive requires local crate paths".into()
+            )
+        );
+        // Text that is no Rust token is reported where lexing stops.
+        const LEX: &str = "cannot parse string into token stream";
+        assert_eq!(
+            error("\n outgoing {\n  deny(crate::a)\u{ff1b}\n  deny(::std);\n }\n"),
+            ((3, 17, 3, 18), LEX.into())
+        );
+        assert_eq!(
+            error(" outgoing { deny(crate::a); \\ }"),
+            ((1, 44, 1, 45), LEX.into())
+        );
+        // A delimiter closed by the wrong one is reported at that closer.
+        assert_eq!(
+            error("\n outgoing {\n  deny(crate::a;\n }\n"),
+            ((4, 2, 4, 3), LEX.into())
+        );
+        // A delimiter that is never closed is reported where it opens.
+        assert_eq!(
+            error("\n outgoing {\n  deny(crate::a);\n"),
+            ((2, 11, 2, 12), LEX.into())
+        );
+        // So is a string that is never terminated.
+        assert_eq!(
+            error("\n outgoing {\n  deny(\"crate::a);\n }\n"),
+            ((3, 8, 3, 9), LEX.into())
+        );
+        // A target that does not resolve is reported at its rule.
+        assert_eq!(
+            error("\n outgoing { allow(::a); deny(super::x); }"),
+            ((2, 25, 2, 29), "super above crate root".into())
+        );
     }
 }

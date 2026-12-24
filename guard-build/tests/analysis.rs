@@ -1,6 +1,23 @@
+//! Each diagnostic is checked as the text `check` prints for it.
+use import_guard_build::{CfgOptions, Diagnostic};
+use std::path::Path;
+
+fn text(diagnostics: Vec<Diagnostic>) -> Vec<String> {
+    diagnostics.iter().map(ToString::to_string).collect()
+}
+
+fn analyze(root: &Path, cfg: &CfgOptions) -> Vec<String> {
+    text(import_guard_build::analyze(root, cfg))
+}
+
+fn analyze_with_warnings(root: &Path, cfg: &CfgOptions) -> (Vec<String>, Vec<String>) {
+    let (errors, warnings) = import_guard_build::analyze_with_warnings(root, cfg);
+    (text(errors), text(warnings))
+}
+
 #[test]
 fn directions() {
-    let issues = import_guard_build::analyze(
+    let issues = analyze(
         std::path::Path::new("tests/sample/lib.rs"),
         &Default::default(),
     );
@@ -24,7 +41,7 @@ fn extended(native: bool) -> Vec<String> {
         env.push(("CARGO_CFG_FEATURE".into(), "a,native".into()));
         env.push(("CARGO_CFG_TARGET_OS".into(), "linux".into()));
     }
-    import_guard_build::analyze(
+    analyze(
         std::path::Path::new("tests/extended/lib.rs"),
         &import_guard_build::cargo_cfg(env),
     )
@@ -70,7 +87,7 @@ fn cargo_conditions() {
 
 #[test]
 fn glob_and_false_positives() {
-    let (errors, warnings) = import_guard_build::analyze_with_warnings(
+    let (errors, warnings) = analyze_with_warnings(
         std::path::Path::new("tests/glob/lib.rs"),
         &Default::default(),
     );
@@ -90,7 +107,7 @@ fn glob_and_false_positives() {
         warnings
             .iter()
             .any(|w| w.starts_with("unused_allow: ")
-                && w.contains("lib.rs:2: unused allow(::unused)"))
+                && w.contains("lib.rs:3: unused allow(::unused)"))
     );
     // ui declares allow_only(crate::domain), but the fixture has no such module.
     assert!(
@@ -106,7 +123,7 @@ fn lints(root: &str, features: &str) -> (Vec<String>, String) {
     let analysis = import_guard_build::inspect(std::path::Path::new(root), &cfg);
     // Lints need valid declarations; show why when they are not.
     assert!(analysis.valid, "{:?}", analysis.errors);
-    let warnings = analysis.warnings;
+    let warnings = text(analysis.warnings);
     let report = warnings.join("\n");
     (warnings, report)
 }
@@ -114,62 +131,63 @@ fn lints(root: &str, features: &str) -> (Vec<String>, String) {
 #[test]
 fn ineffective_rules_are_reported_by_lint() {
     let (warnings, report) = lints("tests/lints/lib.rs", "");
-    // Sites are the macro invocations: the root arch! on line 2 and domain's guard! on 10.
+    // Each warning is on the line of its rule or `for`, inside the root arch! of line 2
+    // and domain's guard! of line 10.
     for (lint, line, expected) in [
         (
             "ineffective_rule",
-            2,
+            3,
             "outgoing deny(crate::domain) in crate never applies: \
              crate does not check references within its own subtree",
         ),
         (
             "ineffective_rule",
-            2,
+            4,
             "incoming allow_only(crate::ui) in crate",
         ),
         (
             "unmatched_selector",
-            2,
+            6,
             "for(missing) in crate selects no module",
         ),
         (
             "unknown_target",
-            10,
+            11,
             "crate::typo in outgoing deny(crate::typo) of crate::domain",
         ),
         (
             "ineffective_rule",
-            10,
+            12,
             "outgoing deny(crate::domain::inner) in crate::domain",
         ),
         (
             "unknown_target",
-            10,
+            13,
             "crate::domain::User in incoming deny(crate::domain::User) \
              of crate::domain matches no active module",
         ),
         (
             "ineffective_rule",
-            10,
+            14,
             "incoming deny(::std) in crate::domain never applies: \
              incoming rules match local modules",
         ),
         (
             "ineffective_rule",
-            10,
+            15,
             "incoming(fn) allow_only(::std) in crate::domain",
         ),
         (
             "ineffective_rule",
-            2,
+            5,
             "outgoing default(local, deny) in crate never applies: \
              crate does not check references within its own subtree",
         ),
-        ("unknown_target", 10, "exact(crate::app::Missing::new)"),
-        ("unknown_target", 10, "crate::extra"),
+        ("unknown_target", 18, "exact(crate::app::Missing::new)"),
+        ("unknown_target", 19, "crate::extra"),
         (
             "redundant_rule",
-            10,
+            21,
             "incoming(enum, struct) deny(crate::app::**, crate::ui) \
              in crate::domain repeats incoming(struct, enum) deny(crate::ui, crate::app)",
         ),
@@ -209,7 +227,7 @@ fn ineffective_rules_are_reported_by_lint() {
 #[test]
 fn healthy_declarations_have_no_warnings() {
     let root = std::path::Path::new("tests/healthy/lib.rs");
-    let (errors, warnings) = import_guard_build::analyze_with_warnings(root, &Default::default());
+    let (errors, warnings) = analyze_with_warnings(root, &Default::default());
     assert!(errors.is_empty(), "{errors:?}");
     assert!(warnings.is_empty(), "{warnings:?}");
     import_guard_build::check_strict(root);
@@ -229,7 +247,7 @@ fn crates_without_active_declarations_are_reported() {
     let (warnings, _) = lints("tests/undeclared/lib.rs", "rules");
     assert!(warnings.is_empty(), "{warnings:?}");
     // A declaration that fails to parse is an error, not a missing declaration.
-    let (errors, warnings) = import_guard_build::analyze_with_warnings(
+    let (errors, warnings) = analyze_with_warnings(
         std::path::Path::new("tests/unparsed/lib.rs"),
         &Default::default(),
     );
@@ -239,7 +257,7 @@ fn crates_without_active_declarations_are_reported() {
 
 #[test]
 fn module_choices_and_precedence() {
-    let errors = import_guard_build::analyze(
+    let errors = analyze(
         std::path::Path::new("tests/choices/lib.rs"),
         &Default::default(),
     );
@@ -259,7 +277,7 @@ fn module_choices_and_precedence() {
 #[test]
 fn embedded_paths_and_test_exclusions() {
     let root = std::path::Path::new("tests/embedded/lib.rs");
-    let errors = import_guard_build::analyze(root, &Default::default());
+    let errors = analyze(root, &Default::default());
     let report = errors.join("\n");
     assert_eq!(errors.len(), 9, "{report}");
     for (path, n) in [
@@ -269,7 +287,8 @@ fn embedded_paths_and_test_exclusions() {
         ("crate::stores::T", 1),
         ("crate::stores::probe_default", 1),
     ] {
-        assert_eq!(report.matches(path).count(), n, "{report}");
+        let reference = format!("{path} violates");
+        assert_eq!(report.matches(&reference).count(), n, "{report}");
     }
 }
 
@@ -282,7 +301,7 @@ fn strict_mode_rejects_unused_allow() {
 
 #[test]
 fn declaration_conflicts_are_reported_without_references() {
-    let errors = import_guard_build::analyze(
+    let errors = analyze(
         std::path::Path::new("tests/conflicts/lib.rs"),
         &Default::default(),
     );
@@ -304,7 +323,7 @@ fn declaration_conflicts_are_reported_without_references() {
 #[test]
 fn defaults_follow_explicit_rules_and_inherit_by_domain() {
     let root = std::path::Path::new("tests/defaults/lib.rs");
-    let (errors, warnings) = import_guard_build::analyze_with_warnings(root, &Default::default());
+    let (errors, warnings) = analyze_with_warnings(root, &Default::default());
     let report = errors.join("\n");
     for expected in [
         "crate::open -> crate::b::B violates outgoing",
@@ -317,7 +336,7 @@ fn defaults_follow_explicit_rules_and_inherit_by_domain() {
         "crate::parent::child -> ::tokio::task violates outgoing",
         "crate::parent -> crate::a::A violates outgoing",
         "crate::user::nested -> crate::guarded::G violates incoming(struct)",
-        "crate::stranger -> crate::guarded::f violates incoming at",
+        "crate::stranger -> crate::guarded::f violates incoming default(local, deny) at",
         "crate::sealed -> crate::b::B violates outgoing",
         "crate::sealed -> ::std::fs::read violates outgoing",
     ] {
@@ -338,7 +357,7 @@ fn defaults_follow_explicit_rules_and_inherit_by_domain() {
 #[test]
 fn empty_allow_only_at_the_root_denies_every_external_path() {
     let root = std::path::Path::new("tests/sealed/lib.rs");
-    let (errors, warnings) = import_guard_build::analyze_with_warnings(root, &Default::default());
+    let (errors, warnings) = analyze_with_warnings(root, &Default::default());
     let report = errors.join("\n");
     // Local paths never leave the crate root; external ones always do.
     assert!(
@@ -356,7 +375,7 @@ fn empty_allow_only_at_the_root_denies_every_external_path() {
 #[test]
 fn conflicting_defaults_are_declaration_errors_without_references() {
     let cfg = import_guard_build::cargo_cfg([("CARGO_CFG_FEATURE".into(), "conflict".into())]);
-    let errors = import_guard_build::analyze(std::path::Path::new("tests/defaults/lib.rs"), &cfg);
+    let errors = analyze(std::path::Path::new("tests/defaults/lib.rs"), &cfg);
     let report = errors.join("\n");
     assert_eq!(errors.len(), 4, "{report}");
     assert!(
@@ -382,7 +401,7 @@ fn conflicting_defaults_are_declaration_errors_without_references() {
 
 #[test]
 fn narrower_targets_override_broader_ones_in_both_directions() {
-    let errors = import_guard_build::analyze(
+    let errors = analyze(
         std::path::Path::new("tests/specificity/lib.rs"),
         &Default::default(),
     );
@@ -403,9 +422,9 @@ fn narrower_targets_override_broader_ones_in_both_directions() {
 #[test]
 fn cycles_require_a_return_path_inside_the_selected_subtree() {
     let root = std::path::Path::new("tests/cycles/lib.rs");
-    assert!(import_guard_build::analyze(root, &Default::default()).is_empty());
+    assert!(analyze(root, &Default::default()).is_empty());
     let cfg = import_guard_build::cargo_cfg([("CARGO_CFG_FEATURE".into(), "cycle".into())]);
-    let errors = import_guard_build::analyze(root, &cfg);
+    let errors = analyze(root, &cfg);
     assert_eq!(errors.len(), 1, "{errors:?}");
     assert!(errors[0].contains("crate::ui::app -> crate::ui::issue -> crate::ui::request -> crate::ui::app violates acyclic()"),"{errors:?}");
     assert_eq!(errors[0].matches("lib.rs:").count(), 4);
@@ -414,46 +433,53 @@ fn cycles_require_a_return_path_inside_the_selected_subtree() {
 #[test]
 fn transitive_paths_are_shortest_and_include_reexports() {
     let root = std::path::Path::new("tests/transitive/lib.rs");
-    let errors = import_guard_build::analyze(root, &Default::default());
+    let errors = analyze(root, &Default::default());
     assert_eq!(errors.len(), 1, "{errors:?}");
     assert!(
         errors[0].contains(
-            "crate::entities::child -> crate::vos -> crate::clients::api violates deny_transitive"
+            "crate::entities::child -> crate::vos -> crate::clients::api::Client \
+             violates outgoing deny_transitive(crate::clients, exact(crate::store::Secret)) at"
         ),
         "{errors:?}"
     );
     assert_eq!(errors[0].matches("lib.rs:").count(), 3);
     let cfg = import_guard_build::cargo_cfg([("CARGO_CFG_FEATURE".into(), "direct,secret".into())]);
-    let errors = import_guard_build::analyze(root, &cfg);
+    let errors = analyze(root, &cfg);
     assert_eq!(errors.len(), 2, "{errors:?}");
     let report = errors.join("\n");
     assert!(
-        report.contains("crate::entities::child -> crate::clients::api violates deny_transitive"),
+        report.contains(
+            "crate::entities::child -> crate::clients::api::Client violates outgoing deny_transitive"
+        ),
         "{report}"
     );
-    assert!(report.contains("crate::store::Secret"), "{report}");
+    // The path ends with the definition the rule matched.
+    assert!(
+        report.contains("crate::vos -> crate::store::Secret violates outgoing deny_transitive"),
+        "{report}"
+    );
 }
 
 #[test]
 fn classify_incoming_references_by_definition() {
-    let errors = import_guard_build::analyze(
+    let errors = analyze(
         std::path::Path::new("tests/kinds/lib.rs"),
         &Default::default(),
     );
     let report = errors.join("\n");
     for expected in [
-        "blocked -> crate::gated::run violates incoming at",
+        "blocked -> crate::gated::run violates incoming deny(crate::blocked) at",
         "crate -> crate::contracts::ports::Save violates incoming(trait)",
-        "caller -> crate::embedded::default_id violates incoming(fn)",
-        "caller -> crate::embedded::Id::new violates incoming(impl)",
+        "caller -> crate::embedded::default_id violates incoming(fn, impl)",
+        "caller -> crate::embedded::Id::new violates incoming(fn, impl)",
         "ui -> crate::domain::User::new violates incoming(impl)",
         "ui -> crate::domain::User::save violates incoming(impl)",
         "ui -> crate::domain::User::LIMIT violates incoming(impl)",
         "ui -> crate::domain::load violates incoming(fn)",
         "ui -> crate::domain::Repository::get violates incoming(trait)",
         "adapter -> crate::domain::User::new violates incoming(impl)",
-        "adapter -> crate::domain::User violates incoming(struct)",
-        "adapter -> crate::domain::Status::Ready violates incoming(enum)",
+        "adapter -> crate::domain::User violates incoming(struct, enum)",
+        "adapter -> crate::domain::Status::Ready violates incoming(struct, enum)",
     ] {
         assert!(report.contains(expected), "missing {expected}\n{report}");
     }
@@ -466,7 +492,7 @@ fn classify_incoming_references_by_definition() {
     );
     assert_eq!(
         report
-            .matches("adapter -> crate::domain::User violates incoming(struct)")
+            .matches("adapter -> crate::domain::User violates incoming(struct, enum)")
             .count(),
         2,
         "{report}"
@@ -477,18 +503,21 @@ fn classify_incoming_references_by_definition() {
 #[test]
 fn forbid_wins_over_every_allow_and_default_below_it() {
     let root = std::path::Path::new("tests/forbid/lib.rs");
-    let (errors, warnings) = import_guard_build::analyze_with_warnings(root, &Default::default());
+    let (errors, warnings) = analyze_with_warnings(root, &Default::default());
     let report = errors.join("\n");
     for expected in [
         // The ancestor's forbid comes ahead of the child's default(allow).
-        "crate::app::core -> crate::store::Db violates outgoing forbid at",
-        "crate::app::core -> ::std::fs::read violates outgoing forbid at",
-        "crate::app::core -> crate::outer::secret::Q violates outgoing forbid at",
+        "crate::app::core -> crate::store::Db violates outgoing \
+         forbid(crate::store, ::std::fs, crate::**::secret) at",
+        "crate::app::core -> ::std::fs::read violates outgoing forbid(::std::fs::read) at",
+        "crate::app::core -> crate::outer::secret::Q violates outgoing \
+         forbid(crate::store, ::std::fs, crate::**::secret) at",
         // An ordinary deny keeps its own provenance.
-        "crate::app::core -> crate::model::M violates outgoing at",
-        "crate::plugins -> crate::app::S violates incoming forbid at",
-        "crate::ui -> crate::app::run violates incoming(fn) forbid at",
-        "crate::parent::child -> crate::store::cache::Hot violates outgoing forbid at",
+        "crate::app::core -> crate::model::M violates outgoing deny(crate::model) at",
+        "crate::plugins -> crate::app::S violates incoming forbid(crate::plugins) at",
+        "crate::ui -> crate::app::run violates incoming(fn) forbid(crate::ui) at",
+        "crate::parent::child -> crate::store::cache::Hot violates outgoing \
+         forbid(crate::store::cache) at",
     ] {
         assert!(report.contains(expected), "{expected} missing:\n{report}");
     }
@@ -522,7 +551,7 @@ fn forbids_that_cannot_apply_are_reported_by_lint() {
 #[test]
 fn allows_overlapping_a_forbid_are_declaration_errors_without_references() {
     let cfg = import_guard_build::cargo_cfg([("CARGO_CFG_FEATURE".into(), "conflict".into())]);
-    let errors = import_guard_build::analyze(std::path::Path::new("tests/forbid/lib.rs"), &cfg);
+    let errors = analyze(std::path::Path::new("tests/forbid/lib.rs"), &cfg);
     let report = errors.join("\n");
     for expected in [
         // Narrower, in the same layer.

@@ -90,6 +90,12 @@ pub const VARIANTS: &[Variant] = &[
     ),
     ("lints", "extra", &[("CARGO_CFG_FEATURE", "extra")], None),
     (
+        "positions",
+        "broken",
+        &[("CARGO_CFG_FEATURE", "broken")],
+        None,
+    ),
+    (
         "transitive",
         "direct_secret",
         &[("CARGO_CFG_FEATURE", "direct,secret")],
@@ -424,7 +430,7 @@ pub fn structured(analysis: &Analysis) -> String {
         .map(|r| {
             let mut text = format!(
                 "  {} {} -> {} target={} kind={}{}",
-                normalize(&r.location),
+                normalize(&r.location.to_string()),
                 r.source,
                 r.item,
                 r.target.as_deref().unwrap_or("<external>"),
@@ -443,7 +449,7 @@ pub fn structured(analysis: &Analysis) -> String {
                 )
                 .unwrap();
             }
-            (location_key(&normalize(&r.location)), text)
+            (location_key(&normalize(&r.location.to_string())), text)
         })
         .collect();
     references.sort();
@@ -460,7 +466,7 @@ pub fn structured(analysis: &Analysis) -> String {
                 "  {} by {}\n    at {}",
                 p.path.join(" -> "),
                 names.rule(p.rule),
-                list(p.locations.iter().map(|l| normalize(l)))
+                list(p.locations.iter().map(|l| normalize(&l.to_string())))
             )
         })
         .collect();
@@ -510,14 +516,14 @@ pub fn structured(analysis: &Analysis) -> String {
     out
 }
 
-/// The sorted error and warning strings.
+/// The sorted error and warning texts, as `Display` prints them.
 pub fn messages(analysis: &Analysis) -> String {
     let mut out = String::new();
     for (title, items) in [
         ("errors", &analysis.errors),
         ("warnings", &analysis.warnings),
     ] {
-        let mut items: Vec<_> = items.iter().map(|s| normalize(s)).collect();
+        let mut items: Vec<_> = items.iter().map(|d| normalize(&d.to_string())).collect();
         items.sort();
         writeln!(out, "{title}: {}", items.len()).unwrap();
         for item in items {

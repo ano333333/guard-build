@@ -3,23 +3,23 @@ source: guard-build/tests/snapshots.rs
 description: inspect(tests/references/lib.rs) with the default cfg
 ---
 errors: 16
-  tests/references/lib.rs:22: crate::modules -> crate::store violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:23: crate::modules -> crate::store::cache violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:24: crate::modules -> crate::store::cache::hot violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:24: crate::modules -> crate::store::open violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:28: crate::methods -> crate::store::Db violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:28: crate::methods -> crate::store::Db::get violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:31: crate::tokens -> crate::store violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:33: crate::tokens -> ::std::fs::read violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:35: crate::tokens -> crate::store::open violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:37: crate::tokens -> crate::store::open violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:39: crate::tokens -> crate::store::cache::hot violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:43: crate::tokens::inner -> crate::store::Db violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:47: crate::serde_attrs -> crate::codec violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:47: crate::serde_attrs -> crate::codec::Wire violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:48: crate::serde_attrs -> crate::store::open violates outgoing at tests/references/lib.rs:4
-  tests/references/lib.rs:49: crate::serde_attrs -> crate::store::Db violates outgoing at tests/references/lib.rs:4
+  tests/references/lib.rs:22: crate::modules -> crate::store violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:23: crate::modules -> crate::store::cache violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:24: crate::modules -> crate::store::cache::hot violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:24: crate::modules -> crate::store::open violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:28: crate::methods -> crate::store::Db violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:28: crate::methods -> crate::store::Db::get violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:31: crate::tokens -> crate::store violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:33: crate::tokens -> ::std::fs::read violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:35: crate::tokens -> crate::store::open violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:37: crate::tokens -> crate::store::open violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:39: crate::tokens -> crate::store::cache::hot violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:43: crate::tokens::inner -> crate::store::Db violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:47: crate::serde_attrs -> crate::codec violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:47: crate::serde_attrs -> crate::codec::Wire violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:48: crate::serde_attrs -> crate::store::open violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
+  tests/references/lib.rs:49: crate::serde_attrs -> crate::store::Db violates outgoing deny(crate::store, ::std::fs, crate::codec) at tests/references/lib.rs:5
 warnings: 3
-  ineffective_rule: tests/references/lib.rs:4: outgoing deny(crate::codec) in crate::codec never applies: crate::codec does not check references within its own subtree
-  ineffective_rule: tests/references/lib.rs:4: outgoing deny(crate::store) in crate::store never applies: crate::store does not check references within its own subtree
-  ineffective_rule: tests/references/lib.rs:4: outgoing deny(crate::store, crate::codec) in crate never applies: crate does not check references within its own subtree
+  ineffective_rule: tests/references/lib.rs:5: outgoing deny(crate::codec) in crate::codec never applies: crate::codec does not check references within its own subtree
+  ineffective_rule: tests/references/lib.rs:5: outgoing deny(crate::store) in crate::store never applies: crate::store does not check references within its own subtree
+  ineffective_rule: tests/references/lib.rs:5: outgoing deny(crate::store, crate::codec) in crate never applies: crate does not check references within its own subtree

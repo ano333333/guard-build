@@ -3,10 +3,10 @@ source: guard-build/tests/snapshots.rs
 description: inspect(tests/choices/lib.rs) with the default cfg
 ---
 errors: 5
-  tests/choices/lib.rs:10: crate::stores::terminal_image -> ::image::Reader violates outgoing at tests/choices/lib.rs:1
-  tests/choices/lib.rs:12: crate::stores::widget -> ::std::println violates outgoing at tests/choices/lib.rs:1
-  tests/choices/lib.rs:15: crate::widgets -> ::image::Reader violates outgoing at tests/choices/lib.rs:1
-  tests/choices/lib.rs:17: crate::widgets::ui::panel -> ::std::println violates outgoing at tests/choices/lib.rs:1
-  tests/choices/lib.rs:7: crate::stores -> ::image::Reader violates outgoing at tests/choices/lib.rs:1
+  tests/choices/lib.rs:10: crate::stores::terminal_image -> ::image::Reader violates outgoing deny(::image) at tests/choices/lib.rs:2
+  tests/choices/lib.rs:12: crate::stores::widget -> ::std::println violates outgoing deny(::std::println) at tests/choices/lib.rs:4
+  tests/choices/lib.rs:15: crate::widgets -> ::image::Reader violates outgoing deny(::image) at tests/choices/lib.rs:2
+  tests/choices/lib.rs:17: crate::widgets::ui::panel -> ::std::println violates outgoing deny(::std::println) at tests/choices/lib.rs:4
+  tests/choices/lib.rs:7: crate::stores -> ::image::Reader violates outgoing deny(::image) at tests/choices/lib.rs:2
 warnings: 1
-  unused_allow: tests/choices/lib.rs:1: unused allow(::image::DynamicImage) in crate::stores
+  unused_allow: tests/choices/lib.rs:3: unused allow(::image::DynamicImage) in crate::stores

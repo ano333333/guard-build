@@ -387,6 +387,12 @@ fn package(name: &str, dependencies: &str) -> String {
 
 /// Run `cargo import-guard check` in `dir`; returns success and stderr.
 fn check(dir: &std::path::Path, args: &str) -> (bool, String) {
+    let (ok, _, stderr) = check_output(dir, args);
+    (ok, stderr)
+}
+
+/// Like [`check`], with stdout before stderr.
+fn check_output(dir: &std::path::Path, args: &str) -> (bool, String, String) {
     let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
         .args(["import-guard", "check"])
         .args(args.split_whitespace())
@@ -401,6 +407,7 @@ fn check(dir: &std::path::Path, args: &str) -> (bool, String) {
         .unwrap();
     (
         output.status.success(),
+        String::from_utf8(output.stdout).unwrap(),
         String::from_utf8(output.stderr).unwrap(),
     )
 }
@@ -423,12 +430,73 @@ fn check_fails_on_violations_and_reruns_after_an_edit() {
     );
     let (ok, stderr) = check(&dir, "");
     assert!(!ok, "{stderr}");
+    // The position is the reference, the note the `deny` of the second line.
     assert!(
         stderr.contains(
-            "error: import-guard: src/lib.rs:3: crate::store -> ::std::fs::read violates outgoing"
-        ) && stderr.contains("--> src/lib.rs:3:1")
-            && stderr.contains("could not compile `app` (lib) due to 1 previous error"),
+            "error[import_guard::outgoing]: crate::store -> ::std::fs::read violates outgoing \
+             deny(::std::fs)\n  --> src/lib.rs:3:30\n   = note: rule defined at src/lib.rs:2:46\n"
+        ) && stderr.contains("could not compile `app` (lib) due to 1 previous error"),
         "{stderr}"
+    );
+    // --message-format=json passes the diagnostic on with its code and spans.
+    let (ok, stdout, _) = check_output(&dir, "--message-format=json");
+    assert!(!ok, "{stdout}");
+    let messages: Vec<Value> = stdout
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .filter(|v| v["reason"] == "compiler-message")
+        .map(|v| v["message"].clone())
+        .collect();
+    let [message] = &messages[..] else {
+        panic!("{stdout}");
+    };
+    assert_eq!(message["code"]["code"], "import_guard::outgoing");
+    assert_eq!(message["level"], "error");
+    assert_eq!(
+        message["message"],
+        "crate::store -> ::std::fs::read violates outgoing deny(::std::fs)"
+    );
+    // `std::fs::read` on line 3, with the byte offsets of the file.
+    let span = &message["spans"][0];
+    let source = std::fs::read_to_string(dir.join("src/lib.rs")).unwrap();
+    let start = source.find("std::fs::read").unwrap();
+    assert_eq!(
+        [
+            &span["file_name"],
+            &span["line_start"],
+            &span["column_start"],
+            &span["line_end"],
+            &span["column_end"],
+            &span["byte_start"],
+            &span["byte_end"],
+            &span["is_primary"],
+        ],
+        [
+            &serde_json::json!("src/lib.rs"),
+            &serde_json::json!(3),
+            &serde_json::json!(30),
+            &serde_json::json!(3),
+            &serde_json::json!(43),
+            &serde_json::json!(start),
+            &serde_json::json!(start + "std::fs::read".len()),
+            &serde_json::json!(true),
+        ],
+        "{span}"
+    );
+    let note = &message["children"][0];
+    assert_eq!(note["level"], "note");
+    assert_eq!(note["message"], "rule defined at src/lib.rs:2:46");
+    assert_eq!(
+        [
+            &note["spans"][0]["line_start"],
+            &note["spans"][0]["column_start"],
+            &note["spans"][0]["column_end"]
+        ],
+        [
+            &serde_json::json!(2),
+            &serde_json::json!(46),
+            &serde_json::json!(50)
+        ]
     );
     // A failed unit is never fresh: the error comes back without any edit.
     let (ok, stderr) = check(&dir, "");
@@ -440,7 +508,7 @@ fn check_fails_on_violations_and_reruns_after_an_edit() {
     )
     .unwrap();
     let (ok, stderr) = check(&dir, "");
-    assert!(ok && !stderr.contains("import-guard: src"), "{stderr}");
+    assert!(ok && !stderr.contains("import_guard::"), "{stderr}");
     assert!(stderr.contains("app (src/lib.rs): analysed"), "{stderr}");
 }
 
@@ -459,8 +527,8 @@ fn check_replays_warnings_and_strict_reruns_the_analysis() {
             ),
         ],
     );
-    let warning =
-        "warning: import-guard: unused_allow: src/lib.rs:1: unused allow(::unused) in crate";
+    let warning = "warning[import_guard::unused_allow]: unused allow(::unused) in crate\n  \
+                   --> src/lib.rs:1:42\n";
     let (ok, stderr) = check(&dir, "");
     assert!(ok && stderr.contains(warning), "{stderr}");
     assert!(stderr.contains("Checking app"), "{stderr}");
@@ -476,7 +544,10 @@ fn check_replays_warnings_and_strict_reruns_the_analysis() {
     let (ok, stderr) = check(&dir, "--strict");
     assert!(!ok, "{stderr}");
     assert!(
-        stderr.contains("error: import-guard: unused_allow: src/lib.rs:1"),
+        stderr.contains(
+            "error[import_guard::unused_allow]: unused allow(::unused) in crate\n  \
+             --> src/lib.rs:1:42\n"
+        ),
         "{stderr}"
     );
     let (ok, stderr) = check(&dir, "");
@@ -602,7 +673,7 @@ fn check_matches_rules_on_extern_crates_and_their_aliases() {
         assert!(graph.contains(expected), "{graph}");
     }
     assert!(
-        !graph.contains("ConfigBuilder") && !graph.contains("declared dependencies"),
+        !graph.contains("-> ::ConfigBuilder") && !graph.contains("declared dependencies"),
         "{graph}"
     );
     let errors = import_guard_build::analyze(
@@ -610,9 +681,9 @@ fn check_matches_rules_on_extern_crates_and_their_aliases() {
         &import_guard_build::CfgOptions::default(),
     );
     assert!(
-        errors
-            .iter()
-            .any(|e| e.contains("crate::ui -> ::ConfigBuilder::new violates")),
+        errors.iter().any(|e| e
+            .message
+            .contains("crate::ui -> ::ConfigBuilder::new violates")),
         "{errors:?}"
     );
 }

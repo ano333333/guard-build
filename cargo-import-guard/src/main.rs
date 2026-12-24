@@ -214,10 +214,10 @@ fn run(options: Options) -> Result<(), String> {
     if !analysis.valid {
         eprintln!("import-guard: declarations are invalid; decisions are unavailable");
     }
-    for error in &analysis.errors {
+    for error in import_guard_build::display_lines(&analysis.errors) {
         eprintln!("error: {}", error.replace('\n', "\n       "));
     }
-    for warning in &analysis.warnings {
+    for warning in import_guard_build::display_lines(&analysis.warnings) {
         eprintln!("warning: {warning}");
     }
     let model = match options.view {

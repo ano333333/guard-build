@@ -19,8 +19,8 @@
 //! violations on top, except for acyclic(), whose `matched` stays false. Effective
 //! pairs, lints and the forbid overlap check never count.
 use super::{
-    Check, Definition, Direction, Layers, Operation, PathViolation, Policies, Reference, RuleInfo,
-    Verdict, extract::Edge, graph, path, policy,
+    Check, Code, Definition, Diagnostic, Direction, Layers, Level, Note, Operation, PathViolation,
+    Policies, Reference, RuleInfo, Verdict, diagnostic, extract::Edge, graph, path, policy,
 };
 use policy::{Decision, Hit};
 
@@ -32,7 +32,7 @@ pub(crate) struct Evaluation {
     pub references: Vec<Reference>,
     pub paths: Vec<PathViolation>,
     /// Sorted and deduplicated.
-    pub errors: Vec<String>,
+    pub errors: Vec<Diagnostic>,
     /// Indexed by rule id: whether a check matched the rule. All false when invalid.
     pub matched: Vec<bool>,
     /// Compiled once here and kept by the analysis. Incomplete when invalid.
@@ -51,6 +51,36 @@ fn unchecked(edge: &Edge, qualifier: bool) -> Reference {
     }
 }
 
+// The diagnostic of a reported path: located at its first step, with a note for the rule
+// and one for each step. A deny_transitive path ends with the definition the rule
+// matched in place of its module, since the message names the rule and not the match.
+fn path_violation(found: &PathViolation, rules: &[RuleInfo]) -> Diagnostic {
+    let rule = &rules[found.rule];
+    let declaration = rule.declaration();
+    let mut path: Vec<&str> = found.path.iter().map(String::as_str).collect();
+    if let (Some(last), Some(item)) = (path.last_mut(), &found.item) {
+        *last = item;
+    }
+    let steps = path.windows(2).zip(&found.locations);
+    Diagnostic {
+        level: Level::Error,
+        code: match rule.operation {
+            Operation::Acyclic => Code::Acyclic,
+            _ => Code::DenyTransitive,
+        },
+        message: format!("{} violates {declaration}", path.join(" -> ")),
+        location: found.locations.first().cloned(),
+        rule: Some(found.rule),
+        notes: std::iter::once(Note::rule(declaration, &rule.location))
+            .chain(steps.map(|(pair, location)| Note {
+                label: "step".into(),
+                message: format!("{} -> {}", pair[0], pair[1]),
+                location: Some(location.clone()),
+            }))
+            .collect(),
+    }
+}
+
 /// `errors` holds the declaration errors so far.
 pub(crate) fn evaluate(
     policies: &Policies,
@@ -58,14 +88,13 @@ pub(crate) fn evaluate(
     definitions: &[Definition],
     edges: &[Edge],
     qualifiers: &[Edge],
-    mut errors: Vec<String>,
+    mut errors: Vec<Diagnostic>,
 ) -> Evaluation {
     let layers = compile(policies, &mut errors);
     check_forbidden(&layers, definitions, &mut errors);
     // Invalid declarations have no reliable edge decisions or usage counts.
     if !errors.is_empty() {
-        errors.sort();
-        errors.dedup();
+        diagnostic::normalize(&mut errors);
         return Evaluation {
             valid: false,
             references: edges
@@ -82,7 +111,7 @@ pub(crate) fn evaluate(
     let mut matched = vec![false; rules.len()];
     let mut paths = vec![];
     graph::check(policies, edges, &mut paths, &mut matched);
-    errors.extend(paths.iter().map(|p| p.message.clone()));
+    errors.extend(paths.iter().map(|p| path_violation(p, rules)));
     let mut references = vec![];
     for (edge, qualifier) in edges
         .iter()
@@ -128,14 +157,20 @@ pub(crate) fn evaluate(
                 matched[id] = true;
             }
             let result = decision.verdict;
-            if let Some(Err(Hit { site, rule })) = result {
-                let rule = match rules[rule].operation {
-                    Operation::Forbid => format!("{} forbid", dir.keyword()),
-                    _ => dir.keyword(),
-                };
-                errors.push(format!(
-                    "{loc}: {source} -> {item} violates {rule} at {site}"
-                ));
+            if let Some(Err(Hit { rule })) = result {
+                let info = &rules[rule];
+                let declaration = info.declaration();
+                errors.push(Diagnostic {
+                    level: Level::Error,
+                    code: match dir {
+                        Direction::Outgoing => Code::Outgoing,
+                        _ => Code::Incoming,
+                    },
+                    message: format!("{source} -> {item} violates {declaration}"),
+                    location: Some(loc.clone()),
+                    rule: Some(rule),
+                    notes: vec![Note::rule(declaration, &info.location)],
+                });
             }
             reference.checks.push(Check {
                 direction: dir,
@@ -148,8 +183,7 @@ pub(crate) fn evaluate(
         }
         references.push(reference);
     }
-    errors.sort();
-    errors.dedup();
+    diagnostic::normalize(&mut errors);
     Evaluation {
         valid: true,
         references,
@@ -161,12 +195,12 @@ pub(crate) fn evaluate(
 }
 
 // Compile once per module and direction, including scopes with no actual references.
-fn compile(policies: &Policies, errors: &mut Vec<String>) -> Layers {
+fn compile(policies: &Policies, errors: &mut Vec<Diagnostic>) -> Layers {
     let mut layers = Layers::new();
     for (owner, blocks) in policies {
         let directions = blocks
             .iter()
-            .flat_map(|(block, _)| &block.rules)
+            .flat_map(|block| &block.rules)
             .flat_map(|rule| rule.directions.iter().copied())
             .collect::<std::collections::HashSet<_>>();
         for dir in directions {
@@ -181,7 +215,7 @@ fn layer<'a>(layers: &'a Layers, owner: &str, dir: Direction) -> Option<&'a poli
     layers.get(owner)?.get(&dir)
 }
 
-fn check_forbidden(layers: &Layers, definitions: &[Definition], errors: &mut Vec<String>) {
+fn check_forbidden(layers: &Layers, definitions: &[Definition], errors: &mut Vec<Diagnostic>) {
     for (owner, by_direction) in layers {
         for (&dir, layer) in by_direction {
             for at in path::ancestors(owner) {
@@ -196,13 +230,13 @@ fn check_forbidden(layers: &Layers, definitions: &[Definition], errors: &mut Vec
 // A forbid of the owner or an ancestor wins. Otherwise walk from the owner to the crate
 // root and take the first layer with a decision. A layer never applies inside its subtree.
 // `module` is the local module defining `item`, or None for an external path.
-pub(crate) fn verdict<'a>(
-    layers: &'a Layers,
+pub(crate) fn verdict(
+    layers: &Layers,
     owner: &str,
     dir: Direction,
     module: Option<&str>,
     item: &str,
-) -> Decision<Option<Result<Hit<'a>, Hit<'a>>>> {
+) -> Decision<Option<Result<Hit, Hit>>> {
     let (mut forbidden, mut decided) = (None, None);
     let mut matched = vec![];
     for at in path::ancestors(owner) {

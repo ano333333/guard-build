@@ -1,6 +1,6 @@
 //! The only stage that walks the rust-analyzer database: it turns one crate into owned
 //! module names, raw declarations, references and definitions.
-use super::{Definition, Kind, config, db, embedded, external, path, prelude::Prelude};
+use super::{Definition, Kind, Location, config, db, embedded, external, path, prelude::Prelude};
 use ra_ap_cfg::CfgOptions;
 use ra_ap_hir::{
     Adt, AsAssocItem, Crate, Module, ModuleDef, PathResolution, Semantics, SemanticsScope,
@@ -18,7 +18,7 @@ pub(crate) struct Edge {
     pub source: String,
     pub target: Option<String>,
     pub item: String,
-    pub loc: String,
+    pub loc: Location,
     pub kind: Option<Kind>,
 }
 
@@ -26,7 +26,10 @@ pub(crate) struct Edge {
 pub(crate) struct RawDeclaration {
     /// Module containing the invocation.
     pub owner: String,
+    /// `file:line` of the macro path.
     pub site: String,
+    /// The opening delimiter of the token tree.
+    pub open: Location,
     /// The token tree as written, including its delimiters.
     pub tokens: String,
 }
@@ -150,8 +153,16 @@ pub(crate) fn extract(
         let source = sem.parse(file);
         let text = source.syntax().text().to_string();
         let newlines: Vec<_> = text.match_indices('\n').map(|(offset, _)| offset).collect();
-        // Comments directly above an item belong to its node, so report the line of the
-        // first token that is neither whitespace nor a comment.
+        // Line and column of a byte offset, both from 1, the column in characters.
+        let position = |offset: usize| {
+            let line = newlines.partition_point(|&pos| pos < offset);
+            let start = line
+                .checked_sub(1)
+                .map_or(0, |previous| newlines[previous] + 1);
+            (line + 1, text[start..offset].chars().count() + 1)
+        };
+        // Comments directly above an item belong to its node, so start at the first token
+        // that is neither whitespace nor a comment. The location ends where the node does.
         let location = |node: &SyntaxNode| {
             let start = node
                 .descendants_with_tokens()
@@ -160,12 +171,15 @@ pub(crate) fn extract(
                 .map_or(node.text_range().start(), |token| {
                     token.text_range().start()
                 });
-            let offset = usize::from(start);
-            format!(
-                "{}:{}",
-                path.display(),
-                newlines.partition_point(|&pos| pos < offset) + 1
-            )
+            let (line, column) = position(start.into());
+            let (end_line, end_column) = position(node.text_range().end().into());
+            Location {
+                file: path.display().to_string(),
+                line,
+                column,
+                end_line,
+                end_column,
+            }
         };
         let nodes = config::active(source.syntax(), cfg);
         let mut imports = external::Imports::new(prelude, crates.clone());
@@ -186,10 +200,12 @@ pub(crate) fn extract(
                 // The site is the macro path itself, after any attributes.
                 let site = call
                     .path()
-                    .map_or_else(|| location(&node), |p| location(p.syntax()));
+                    .map_or_else(|| location(&node), |p| location(p.syntax()))
+                    .to_string();
                 declarations.push(RawDeclaration {
                     owner: name(&db, scope.module()),
                     site,
+                    open: location(tokens.syntax()),
                     tokens: tokens.to_string(),
                 });
                 continue;

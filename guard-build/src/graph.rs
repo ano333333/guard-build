@@ -1,12 +1,12 @@
 //! Graph checks use all internal references, including those allowed by direct rules.
-use super::{PathViolation, Policies, extract::Edge, path::within, policy::Rule};
+use super::{Location, PathViolation, Policies, extract::Edge, path::within, policy::Rule};
 use petgraph::{
     algo::{astar, kosaraju_scc},
     graphmap::DiGraphMap,
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 
-type Graph<'a> = DiGraphMap<&'a str, &'a str>;
+type Graph<'a> = DiGraphMap<&'a str, &'a Location>;
 /// Local edges by source module, each with its target module.
 type Adjacency<'a> = HashMap<&'a str, Vec<(&'a str, &'a Edge)>>;
 
@@ -22,7 +22,7 @@ pub fn check(
     if policies
         .values()
         .flatten()
-        .any(|(p, _)| !p.transitive.is_empty())
+        .any(|p| !p.transitive.is_empty())
     {
         for edge in edges {
             if let Some(target) = &edge.target
@@ -36,11 +36,11 @@ pub fn check(
         }
     }
     for (owner, blocks) in policies {
-        for (policy, site) in blocks {
+        for policy in blocks {
             if !policy.transitive.is_empty() {
-                transitive(&adjacency, owner, &policy.transitive, site, found, matched);
+                transitive(&adjacency, owner, &policy.transitive, found, matched);
             }
-            if policy.acyclic {
+            if policy.acyclic.is_some() {
                 let mut graph = Graph::new();
                 for Edge {
                     source: from,
@@ -60,22 +60,14 @@ pub fn check(
                         graph.add_edge(from, to, loc);
                     }
                 }
-                cycles(&graph, site, policy.id, found);
+                cycles(&graph, policy.id, found);
             }
         }
     }
 }
 
-fn diagnostic(path: &[&str], locations: &[&str], rule: &str, site: &str) -> String {
-    let mut message = format!("{} violates {rule} at {site}", path.join(" -> "));
-    for (pair, loc) in path.windows(2).zip(locations) {
-        message.push_str(&format!("\n  {loc}: {} -> {}", pair[0], pair[1]));
-    }
-    message
-}
-
 // An SCC is not itself an ordered cycle. Follow a real edge and find a return path.
-fn cycles(graph: &Graph<'_>, site: &str, rule: usize, found: &mut Vec<PathViolation>) {
+fn cycles(graph: &Graph<'_>, rule: usize, found: &mut Vec<PathViolation>) {
     for component in kosaraju_scc(graph) {
         if component.len() < 2 {
             continue;
@@ -89,15 +81,15 @@ fn cycles(graph: &Graph<'_>, site: &str, rule: usize, found: &mut Vec<PathViolat
         let (_, mut path) =
             astar(graph, next, |n| n == start, |_| 1usize, |_| 0).expect("strongly connected");
         path.insert(0, start);
-        let locations: Vec<&str> = path
+        let locations = path
             .windows(2)
-            .map(|pair| *graph.edge_weight(pair[0], pair[1]).expect("path edge"))
+            .map(|pair| (*graph.edge_weight(pair[0], pair[1]).expect("path edge")).clone())
             .collect();
         found.push(PathViolation {
-            message: diagnostic(&path, &locations, "acyclic()", site),
             rule,
             path: path.iter().map(|s| s.to_string()).collect(),
-            locations: locations.iter().map(|s| s.to_string()).collect(),
+            locations,
+            item: None,
         });
     }
 }
@@ -108,7 +100,6 @@ fn transitive<'a>(
     adjacency: &Adjacency<'a>,
     owner: &str,
     rules: &[Rule],
-    site: &str,
     found: &mut Vec<PathViolation>,
     matched: &mut [bool],
 ) {
@@ -137,25 +128,20 @@ fn transitive<'a>(
             {
                 reported.insert(to);
                 let mut path = vec![to, from];
-                let mut locations = vec![loc.as_str()];
+                let mut locations = vec![loc.clone()];
                 let mut current = from;
                 while let Some(previous) = parent.get(current) {
                     current = &previous.source;
                     path.push(current);
-                    locations.push(&previous.loc);
+                    locations.push(previous.loc.clone());
                 }
                 path.reverse();
                 locations.reverse();
                 found.push(PathViolation {
-                    message: diagnostic(
-                        &path,
-                        &locations,
-                        &format!("deny_transitive({item})"),
-                        site,
-                    ),
                     rule: rule.id,
                     path: path.iter().map(|s| s.to_string()).collect(),
-                    locations: locations.iter().map(|s| s.to_string()).collect(),
+                    locations,
+                    item: Some(item.clone()),
                 });
             }
             if seen.insert(to) {

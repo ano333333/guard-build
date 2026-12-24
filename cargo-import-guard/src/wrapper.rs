@@ -6,10 +6,10 @@
 //! crates, the diagnostics written as rustc would, and the process fails on import-guard
 //! errors (and on warnings under `--strict`).
 use crate::{
-    cfg,
-    diagnostic::{self, Level},
+    cfg, diagnostic,
     invocation::{self, Invocation},
 };
+use import_guard_build::{Diagnostic, Level};
 use std::{
     ffi::OsString,
     io::Write,
@@ -177,16 +177,25 @@ fn analyse(rustc: &OsString, invocation: &Invocation, strict: bool) -> Result<bo
         .input
         .as_deref()
         .expect("analysed invocations have an input");
-    let report = |level, message: &str| {
-        let cwd = std::env::current_dir().ok();
-        let message = diagnostic::relative(message, cwd.as_deref());
-        let line = if invocation.json {
-            diagnostic::json_line(level, &message)
+    let cwd = std::env::current_dir().ok();
+    let report = |found: &[Diagnostic], level| {
+        let found: Vec<_> = found
+            .iter()
+            .map(|d| Diagnostic {
+                level,
+                ..diagnostic::relative(d, cwd.as_deref())
+            })
+            .collect();
+        let lines = if invocation.json {
+            found.iter().map(diagnostic::json_line).collect()
         } else {
-            diagnostic::human_line(level, &message)
+            diagnostic::human_lines(level, &found)
         };
-        eprintln!("{line}");
+        for line in lines {
+            eprintln!("{line}");
+        }
     };
+    let fail = |message: &str| eprintln!("{}", diagnostic::failure(message, invocation.json));
     let dir = input
         .canonicalize()
         .ok()
@@ -197,10 +206,7 @@ fn analyse(rustc: &OsString, invocation: &Invocation, strict: bool) -> Result<bo
     let cfg = match cfg::print(rustc, &invocation.cfg_args()) {
         Ok(text) => cfg::options(text.lines()),
         Err(error) => {
-            report(
-                Level::Error,
-                &format!("cannot read the target cfg: {error}"),
-            );
+            fail(&format!("cannot read the target cfg: {error}"));
             return Err(());
         }
     };
@@ -218,17 +224,14 @@ fn analyse(rustc: &OsString, invocation: &Invocation, strict: bool) -> Result<bo
                 .map(String::as_str)
                 .or_else(|| panic.downcast_ref::<&str>().copied())
                 .unwrap_or("unknown panic");
-            report(Level::Error, &format!("analysis failed: {text}"));
+            fail(&format!("analysis failed: {text}"));
             return Err(());
         }
     };
-    for error in &analysis.errors {
-        report(Level::Error, error);
-    }
-    let warning = if strict { Level::Error } else { Level::Warning };
-    for message in &analysis.warnings {
-        report(warning, message);
-    }
+    report(&analysis.errors, Level::Error);
+    // --strict turns each warning into an error.
+    let level = if strict { Level::Error } else { Level::Warning };
+    report(&analysis.warnings, level);
     if analysis.errors.is_empty() && (!strict || analysis.warnings.is_empty()) {
         Ok(true)
     } else {

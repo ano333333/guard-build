@@ -1,0 +1,7 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/positions/lib.rs) with cfg variant broken
+---
+errors: 1
+  tests/positions/lib.rs:56: expected allow, allow_only, deny, deny_transitive, forbid or default
+warnings: 0

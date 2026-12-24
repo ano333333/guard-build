@@ -1,6 +1,7 @@
 //! Count rule usage, collect warnings and assemble the public [`Analysis`].
 use super::{
-    Analysis, Verdict, declare::Declared, evaluate::Evaluation, extract::Extraction, lint,
+    Analysis, Verdict, declare::Declared, diagnostic, evaluate::Evaluation, extract::Extraction,
+    lint,
 };
 use std::path::Path;
 
@@ -45,20 +46,27 @@ pub(crate) fn report(
     }
     let mut warnings = vec![];
     for (owner, blocks) in &policies {
-        for (block, site) in blocks {
-            for rule in &block.rules {
-                if let Some(paths) = rule.unused_allow(&matched) {
-                    warnings.push(format!(
-                        "unused_allow: {site}: unused allow({paths}) in {owner}"
-                    ));
-                }
+        for rule in blocks.iter().flat_map(|block| &block.rules) {
+            if let Some(paths) = rule.unused_allow(&matched) {
+                warnings.push(lint::warning(
+                    "unused_allow",
+                    Some(&rule.location),
+                    Some(rule.id),
+                    format!("unused allow({paths}) in {owner}"),
+                ));
             }
         }
     }
+    // About the whole crate, so the root path is part of the message and no location.
     if warn_undeclared && !extraction.declared {
-        warnings.push(format!(
-            "no_declarations: {}: no active architecture! invocation in the crate",
-            root.display()
+        warnings.push(lint::warning(
+            "no_declarations",
+            None,
+            None,
+            format!(
+                "{}: no active architecture! invocation in the crate",
+                root.display()
+            ),
         ));
     }
     for reference in &analysis.references {
@@ -80,14 +88,13 @@ pub(crate) fn report(
     for rule in policies
         .values()
         .flatten()
-        .flat_map(|(p, _)| p.rules.iter().chain(&p.transitive))
+        .flat_map(|p| p.rules.iter().chain(&p.transitive))
     {
         let info = &mut analysis.rules[rule.id];
         info.matched = matched[rule.id] || info.decisions > 0 || info.violations > 0;
     }
     warnings.extend(lint::warnings(&analysis));
-    warnings.sort();
-    warnings.dedup();
+    diagnostic::normalize(&mut warnings);
     analysis.warnings = warnings;
     analysis.valid = true;
     analysis.policies = policies;

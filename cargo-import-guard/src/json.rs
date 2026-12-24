@@ -44,8 +44,8 @@ pub fn document(graph: &Graph<Fact>, analysis: &Analysis, view: View) -> String 
         "nodes": nodes,
         "edges": edges,
         "rules": rules,
-        "errors": analysis.errors,
-        "warnings": analysis.warnings,
+        "errors": import_guard_build::display_lines(&analysis.errors),
+        "warnings": import_guard_build::display_lines(&analysis.warnings),
     });
     let mut text = serde_json::to_string_pretty(&document).expect("json");
     text.push('\n');
@@ -126,7 +126,7 @@ fn paths(analysis: &Analysis, indexes: &[usize]) -> Vec<Value> {
         .iter()
         .map(|&i| {
             let p = &analysis.paths[i];
-            json!({"rule": p.rule, "description": describe(analysis, p.rule), "path": p.path, "locations": p.locations})
+            json!({"rule": p.rule, "description": describe(analysis, p.rule), "path": p.path, "locations": p.locations.iter().map(ToString::to_string).collect::<Vec<_>>()})
         })
         .collect()
 }
@@ -143,7 +143,7 @@ fn reference(reference: &Reference) -> Value {
     json!({
         "source": reference.source,
         "item": reference.item,
-        "location": reference.location,
+        "location": reference.location.to_string(),
         "kind": reference.kind.map(|k| k.keyword()),
         "qualifier": reference.qualifier,
         "checks": reference.checks.iter().map(|c| {
