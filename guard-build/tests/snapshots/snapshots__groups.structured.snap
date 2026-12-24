@@ -69,8 +69,8 @@ rules: 14
   #7 crate::relative outgoing allow(::std::fs, ::tokio) @ tests/groups/lib.rs:67 in crate::relative
     op=allow directions=[outgoing] targets=[::std::fs, ::tokio] domains=[] default_action=-
     decisions=1 violations=0 matched=true
-  #8 crate::relative outgoing deny(crate::shared, crate::domain, crate::domain::entities, exact(crate::infra::db), exact(crate::infra::cache)) @ tests/groups/lib.rs:67 in crate::relative
-    op=deny directions=[outgoing] targets=[crate::shared, crate::domain, crate::domain::entities, exact(crate::infra::db), exact(crate::infra::cache)] domains=[] default_action=-
+  #8 crate::relative outgoing deny(crate::shared, crate::domain, crate::domain::entities, direct(crate::infra::db), direct(crate::infra::cache)) @ tests/groups/lib.rs:67 in crate::relative
+    op=deny directions=[outgoing] targets=[crate::shared, crate::domain, crate::domain::entities, direct(crate::infra::db), direct(crate::infra::cache)] domains=[] default_action=-
     decisions=4 violations=4 matched=true
   #9 crate::repeated outgoing deny(crate::infra::db, crate::infra::http) @ tests/groups/lib.rs:83 in crate::repeated
     op=deny directions=[outgoing] targets=[crate::infra::db, crate::infra::http] domains=[] default_action=-
@@ -778,11 +778,11 @@ effective(all kinds): 759
   crate::relative -> crate::domain::value_objects: denied items=2 out=denied [#8] in=unconstrained struct=unconstrained
   crate::relative -> crate::handler: unconstrained items=1 out=unconstrained in=unconstrained
   crate::relative -> crate::infra: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::relative -> crate::infra::cache: denied items=2 out=denied [#8] in=unconstrained struct=unconstrained
+  crate::relative -> crate::infra::cache: mixed items=2 out=mixed [#8] in=unconstrained struct=unconstrained
   crate::relative -> crate::infra::cache::cold: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::relative -> crate::infra::cache::hot: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::relative -> crate::infra::cache::warm: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::relative -> crate::infra::db: denied items=3 out=denied [#8] in=unconstrained fn=unconstrained struct=unconstrained
+  crate::relative -> crate::infra::db: mixed items=3 out=mixed [#8] in=unconstrained fn=unconstrained struct=unconstrained
   crate::relative -> crate::infra::filesystem: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
   crate::relative -> crate::infra::http: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
   crate::relative -> crate::relative::inner: unconstrained items=1 out=unconstrained in=unconstrained
@@ -811,11 +811,11 @@ effective(all kinds): 759
   crate::relative::inner -> crate::domain::value_objects: denied items=2 out=denied [#8] in=unconstrained struct=unconstrained
   crate::relative::inner -> crate::handler: unconstrained items=1 out=unconstrained in=unconstrained
   crate::relative::inner -> crate::infra: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::relative::inner -> crate::infra::cache: denied items=2 out=denied [#8] in=unconstrained struct=unconstrained
+  crate::relative::inner -> crate::infra::cache: mixed items=2 out=mixed [#8] in=unconstrained struct=unconstrained
   crate::relative::inner -> crate::infra::cache::cold: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::relative::inner -> crate::infra::cache::hot: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::relative::inner -> crate::infra::cache::warm: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::relative::inner -> crate::infra::db: denied items=3 out=denied [#8] in=unconstrained fn=unconstrained struct=unconstrained
+  crate::relative::inner -> crate::infra::db: mixed items=3 out=mixed [#8] in=unconstrained fn=unconstrained struct=unconstrained
   crate::relative::inner -> crate::infra::filesystem: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
   crate::relative::inner -> crate::infra::http: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
   crate::relative::inner -> crate::relative: unconstrained items=1 out=unconstrained in=unconstrained
@@ -844,11 +844,11 @@ effective(all kinds): 759
   crate::relative::inner::leaf -> crate::domain::value_objects: denied items=2 out=denied [#8] in=unconstrained struct=unconstrained
   crate::relative::inner::leaf -> crate::handler: unconstrained items=1 out=unconstrained in=unconstrained
   crate::relative::inner::leaf -> crate::infra: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::relative::inner::leaf -> crate::infra::cache: denied items=2 out=denied [#8] in=unconstrained struct=unconstrained
+  crate::relative::inner::leaf -> crate::infra::cache: mixed items=2 out=mixed [#8] in=unconstrained struct=unconstrained
   crate::relative::inner::leaf -> crate::infra::cache::cold: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::relative::inner::leaf -> crate::infra::cache::hot: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
   crate::relative::inner::leaf -> crate::infra::cache::warm: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::relative::inner::leaf -> crate::infra::db: denied items=3 out=denied [#8] in=unconstrained fn=unconstrained struct=unconstrained
+  crate::relative::inner::leaf -> crate::infra::db: mixed items=3 out=mixed [#8] in=unconstrained fn=unconstrained struct=unconstrained
   crate::relative::inner::leaf -> crate::infra::filesystem: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
   crate::relative::inner::leaf -> crate::infra::http: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
   crate::relative::inner::leaf -> crate::relative: unconstrained items=1 out=unconstrained in=unconstrained

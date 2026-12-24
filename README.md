@@ -143,6 +143,29 @@ import_guard::architecture! {
 
 最後の例は `crate::ui::widget` で競合します。許可を `crate::ui::**::widget` に絞れば
 禁止の部分集合になります。競合は実際の参照がなくても、現在の構成で有効な宣言を対象に報告します。
+
+`direct(...)` が一致する範囲は、どこまでがモジュールでどこからが定義かで決まります。
+そのため `direct` を含む比較は、パターンだけでなく現在の構成のモジュールと定義も使います。
+
+- `direct(P)` 同士は、P と Q をモジュールのパターンとして `exact(P)` と `exact(Q)` のように比べます。
+- `direct(P)` と `direct` でない対象 Q では、Q が P の部分木全体を含むなら `direct(P)` がより具体的です。
+  それ以外は、現在の構成のモジュールと定義のうち、それぞれに一致するものの集合を比べます。
+  共通のものがなければ競合しません。Q の集合が `direct(P)` の集合に含まれる（同じ集合を含む）なら Q がより具体的、
+  `direct(P)` の集合が Q の集合に真に含まれるなら `direct(P)` がより具体的です。
+  どちらでもなければ宣言エラーで、両方に一致するもののうち最小のパスを例として示します。
+
+| 許可 | 禁止 | 結果 |
+|---|---|---|
+| `direct(crate::domain)` | `crate::domain` | 直下の定義を許可。`domain` 自身と子モジュールの配下は禁止 |
+| `direct(crate::domain)` | `crate::domain::User` | `User` とその関連項目を禁止。直下の他の定義は許可 |
+| `direct(crate::domain)` | `crate::domain::sub` | 重ならない（`sub` は子モジュール） |
+| `direct(crate::**)` | `crate::**::sub` | 一部だけ重なれば宣言エラー（例 `sub` 直下の定義 `crate::domain::sub::f`） |
+
+2行目は `User` とその関連項目がすべて `domain` の直下の定義に含まれるので、禁止の方が具体的です。
+定義の有無で結果が変わるため、cfg で定義が変わると比較の結果も変わることがあります。
+比較に使う定義の一覧は、モジュール直下の宣言、トレイトの項目、列挙型のバリアント、型固有の関連項目です。
+`macro_rules!` のマクロ、ブロックの中の `impl` の項目、再公開した名前のように一覧にないものは集合に入らないため、
+それらを対象にした `allow` は `direct(...)` の `deny` より具体的とはみなされません（`forbid` との重なりの検査でも同じです）。
 同じ結論の規則や、交わらない規則は競合しません。
 
 `forbid`、`deny_transitive`、`acyclic` はこの優先順位の対象外です。
@@ -258,8 +281,27 @@ flowchart LR
 
 パスは `crate::`、宣言位置からの `self::` と `super::`、外部の `::` で始めます。
 `use` と同じ `{...}` でパスの末尾をまとめて書けます（[複数のモジュールを選ぶ](#複数のモジュールを選ぶ)）。
-モジュールや型は配下も含みます。`exact` でモジュールを指定すると直下の定義に限り、
-型を指定すると関連関数などを除いて型そのものに一致します。
+モジュールや型は配下も含みます。`exact(...)` はパスの完全一致で、`direct(...)` はモジュール直下の定義を表します。
+
+| 記述 | 一致する対象 |
+|---|---|
+| `crate::domain` | `domain` とその配下すべて |
+| `exact(crate::domain)` | `domain` モジュールそのもの（`use crate::domain;` など） |
+| `direct(crate::domain)` | `domain` の直下で定義された定義と、その関連項目・バリアント |
+| `exact(crate::domain::User)` | `User` 型そのもの。関連関数などは含まない |
+| `crate::domain::User::*` | `User` の関連項目 |
+| `exact(crate::domain::User::new)` | `new` そのもの |
+
+`crate::domain` に一致するものは、`exact(crate::domain)`、`direct(crate::domain)`、子モジュールの配下の3つに重なりなく分かれます。
+
+- `direct(M)` は M 自身にも、M の子モジュールにも、子モジュールの中の定義にも一致しません。
+  M 直下の型の関連項目（`M::User::new`）とバリアントには一致します。
+- `direct` の中にも `*`・`**`・グループを書けます。`direct(crate::*)` は各トップレベルモジュールの直下の定義です。
+  パターンはモジュールと照合するので、型を指す `direct(crate::domain::User)` は何にも一致しません。
+- `direct` は定義を指すので、`outgoing` の `allow`・`allow_only`・`deny`・`forbid`・`deny_transitive` にだけ書けます。
+  `incoming` の対象は利用元のモジュールなので、`incoming` の `direct(...)` は宣言エラーです。
+- 外部クレートのモジュール構造は読み込まないため、`direct(::std::fs)` のような外部パスも宣言エラーです。
+
 std のマクロは `::std::println` のように std のパスで照合しますが、互換性のため対象に書いた `::println` は
 `::std::println` と読み替えます（`exact(::println)` も同様）。std に同名のモジュールがある `::vec`、`::panic`、`::env` は
 モジュールを含まないよう `exact(::std::vec)` などとして扱います。宣言の表示や警告には読み替えた後のパスが出ます。
@@ -293,7 +335,7 @@ flowchart LR
     P["plugins"] -.->|forbid で禁止| A["app（宣言元）"]
 ```
 
-- `outgoing`（自クレート内と外部）、`incoming`、`incoming(種別)` に書けます。対象の書き方は `allow` や `deny` と同じで、`exact`、`*`、`**` も使えます。
+- `outgoing`（自クレート内と外部）、`incoming`、`incoming(種別)` に書けます。対象の書き方は `allow` や `deny` と同じで、`exact`、`*`、`**` も使えます（`direct` は `outgoing` だけ）。
 - 空の `forbid()`、`default(forbid)`、推移的な版はありません。到達の禁止には `deny_transitive` を使います。
 - 判定では、宣言元と祖先の `forbid` を明示的な規則や既定より先に調べます。一致すれば、より狭い `allow`、子の `allow`、`allow_only`、`default(allow)` に関係なく禁止です。
   複数の階層の `forbid` に一致した場合は、最も近い階層の規則を判定として表示し、他も使用済みとして数えます。
@@ -318,9 +360,10 @@ flowchart LR
 | `app` | 兄弟の `web` | `forbid(crate::stores)` と `allow(crate::stores)` | 許可（`web` には適用しない） |
 | `app` | `app` | `forbid(crate::stores)` と `default(allow)` | 許可（既定は代替の判定で、`forbid` を解除しない） |
 
-`exact` でモジュールを指定した対象は、そのモジュール直下の定義にも一致します。
-そのため `exact(crate::infra)` と `crate::infra::query` のようにパスの集合が交わらなくても、
-同じ定義に一致する組は宣言エラーにします（`outgoing` の場合）。
+どちらかの対象が `direct(...)` の場合は、パターンではなく現在の構成の定義で重なりを調べます。
+`forbid` を宣言したモジュールの部分木の外で定義され、両方に一致する定義が1つでもあれば宣言エラーで、
+そのうち最小のパスを例として示します。例えば `forbid(direct(crate::infra))` と子の `allow(crate::infra::query)` は、
+`infra` の直下に `query` があれば宣言エラーです。両方に一致する定義がまだなければエラーにしません。
 
 通常の `deny` の具体性の比較や、子の規則による例外は変わりません。`forbid` は `deny` の具体性の比較にも加わりません。
 
@@ -540,7 +583,7 @@ import_guard::architecture! {
 - グループの中の `self` は、グループの直前までのパスを表します。`crate::a::{self, b}` は `crate::a` と `crate::a::b` です。
   `self` の後ろにパスは続けられません。直前のパスがない `::{self}` や `for({self, a})` は宣言エラーです。
 - 空のグループ `{}` は宣言エラーです。
-- `exact(crate::a::{b, c})` は `exact(crate::a::b)` と `exact(crate::a::c)` です。
+- `exact(crate::a::{b, c})` は `exact(crate::a::b)` と `exact(crate::a::c)` です。`direct(...)` も同じです。
 - グループは宣言を読む時点で、左から順に深さ優先で複数の対象に展開します。上の `deny` は
   `deny(crate::infra::db, crate::infra::http, crate::infra::filesystem, ::std::fs, ...)` と書いたのと同じ1つの規則です。
   判定、具体性の比較、`forbid` との重なりの検査、警告、診断や `graph` の表示は、展開後の対象ごとに行います。
@@ -579,7 +622,7 @@ import_guard_build::check_strict("src/main.rs");
 | lint | 報告する条件 |
 |---|---|
 | `unused_allow` | 有効な構成でどの参照にも一致しなかった `allow(...)` |
-| `unknown_target` | 自クレート内の対象に一致するモジュールも定義もない。`incoming` の対象はモジュールだけと照合します |
+| `unknown_target` | 自クレート内の対象に一致するモジュールも定義もない。`incoming` と `direct(...)` の対象はモジュールだけと照合します |
 | `unmatched_selector` | `for(...)` が選ぶモジュールがない |
 | `ineffective_rule` | 構造上どの参照にも適用されない規則（下記） |
 | `no_declarations` | 有効な `architecture!` 呼び出しが1つもない |
@@ -588,12 +631,14 @@ import_guard_build::check_strict("src/main.rs");
 `unknown_target` は関連項目、列挙型のバリアント、`exact`、`*`、`**` を含めて、
 `self`・`super`・`for` を解決した後のパスで照合します。外部パスは照合しません。
 存在するが使われていない対象への `deny` は正常な宣言として扱います。
+`direct(P)` は P に一致するモジュールがなければ報告します。モジュールがあれば、直下に定義がなくても報告しません。
 cfg で無効なモジュールや定義は存在しないものとして扱うため、構成によって警告が変わります。
 
 `ineffective_rule` は次の場合に報告します。
 
 - モジュール自身の部分木内の依存には、その宣言は適用されません。そのため、部分木の内側だけを対象にした `allow`、`deny`、`forbid`
   （例えばクレートルートの `outgoing { deny(crate::domain); }` や `deny(self::inner)`）は効果がありません。
+  `direct(P)` が部分木の内側かどうかは、P の部分木全体で判定します。
 - `incoming` の利用元は常に自クレートのモジュールなので、外部パスを対象にしても効果がありません。
 - `default` と `allow_only` は対象外のパスも判定するため、対象が部分木の内側でも境界外への依存を制限します。
   効果がないと判定するのは、既定を持つパスの種類が全くない場合だけです（例 クレートルートの `default(local, deny)`、
@@ -602,6 +647,8 @@ cfg で無効なモジュールや定義は存在しないものとして扱う�
 - `acyclic()` はサブモジュールのないモジュールでは循環を作れません。`deny_transitive` は経路が部分木を出入りできるため報告しません。
 
 `redundant_rule` は対象の順序や `crate::x` と `crate::x::**` のような同じ集合の書き分けを同一とみなします。
+`direct(P)` 同士は P のパターンが同じ集合を表すとき同一とみなします。`direct(...)` とそれ以外の対象は、
+現在の構成で同じ定義に一致していても同一とみなしません。
 選ぶモジュールの集合が同じ宣言同士だけを比較します。
 `allow_only` 同士は和集合なので、対象が交わらなくても警告しません（旧版の `empty_allow_set` は廃止しました）。
 `default` と `allow_only` は `unused_allow` の対象外で、対象を持たない `default` は `unknown_target` にもなりません。
@@ -692,6 +739,7 @@ import_guard::architecture! {
 
 - `outgoing` にだけ書けます。対象は自クレート内のモジュールや item です。
   `exact(crate::clients::Client)` なら、最後の参照がその型に一致する経路を調べます。
+  `direct(crate::clients)` なら、最後の参照が `clients` 直下の定義に一致する経路を調べます。
 - 起点は宣言範囲内の全モジュールです。再公開を含め、禁止先のモジュールごとに最短経路を1つ、各参照位置とともに報告します。
 - 通常の直接依存の規則とは独立しています。子の `allow(crate::vos)` で経由先を許可しても、到達禁止は解除されません。
 - モジュール単位で経路を調べます。実際に呼び出される関数や外部クレートの内部は追跡しません。

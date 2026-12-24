@@ -19,10 +19,11 @@
 //! violations on top, except for acyclic(), whose `matched` stays false. Effective
 //! pairs, lints and the forbid overlap check never count.
 use super::{
-    Check, Code, Definition, Diagnostic, Direction, Layers, Level, Note, Operation, PathViolation,
-    Policies, Reference, RuleInfo, Verdict, diagnostic, extract::Edge, graph, path, policy,
+    Check, Code, Diagnostic, Direction, Layers, Level, Note, Operation, PathViolation, Policies,
+    Reference, RuleInfo, Verdict, diagnostic, extract::Edge, graph, path, policy, specificity,
 };
 use policy::{Decision, Hit};
+use specificity::Universe;
 
 pub(crate) struct Evaluation {
     /// False when the declarations failed to parse, resolve or compile. The references
@@ -86,13 +87,13 @@ fn path_violation(found: &PathViolation, rules: &[RuleInfo]) -> Diagnostic {
 pub(crate) fn evaluate(
     policies: &Policies,
     rules: &[RuleInfo],
-    definitions: &[Definition],
+    universe: Universe,
     edges: &[Edge],
     qualifiers: &[Edge],
     mut errors: Vec<Diagnostic>,
 ) -> Evaluation {
-    let layers = compile(policies, &mut errors);
-    check_forbidden(&layers, definitions, &mut errors);
+    let layers = compile(policies, universe, &mut errors);
+    check_forbidden(&layers, universe, &mut errors);
     // Invalid declarations have no reliable edge decisions or usage counts.
     if !errors.is_empty() {
         diagnostic::normalize(&mut errors);
@@ -199,7 +200,7 @@ pub(crate) fn evaluate(
 }
 
 // Compile once per module and direction, including scopes with no actual references.
-fn compile(policies: &Policies, errors: &mut Vec<Diagnostic>) -> Layers {
+fn compile(policies: &Policies, universe: Universe, errors: &mut Vec<Diagnostic>) -> Layers {
     let mut layers = Layers::new();
     for (owner, blocks) in policies {
         let directions = blocks
@@ -208,7 +209,7 @@ fn compile(policies: &Policies, errors: &mut Vec<Diagnostic>) -> Layers {
             .flat_map(|rule| rule.directions.iter().copied())
             .collect::<std::collections::HashSet<_>>();
         for dir in directions {
-            let layer = policy::Layer::compile(owner, dir, blocks, errors);
+            let layer = policy::Layer::compile(owner, dir, blocks, universe, errors);
             layers.entry(owner.clone()).or_default().insert(dir, layer);
         }
     }
@@ -219,12 +220,12 @@ fn layer<'a>(layers: &'a Layers, owner: &str, dir: Direction) -> Option<&'a poli
     layers.get(owner)?.get(&dir)
 }
 
-fn check_forbidden(layers: &Layers, definitions: &[Definition], errors: &mut Vec<Diagnostic>) {
+fn check_forbidden(layers: &Layers, universe: Universe, errors: &mut Vec<Diagnostic>) {
     for (owner, by_direction) in layers {
         for (&dir, layer) in by_direction {
             for at in path::ancestors(owner) {
                 if let Some(ancestor) = self::layer(layers, at, dir) {
-                    layer.check_forbidden(owner, dir, (at, ancestor), definitions, errors);
+                    layer.check_forbidden(owner, dir, (at, ancestor), universe, errors);
                 }
             }
         }

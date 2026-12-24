@@ -794,3 +794,59 @@ fn graph_and_check_show_the_targets_a_group_expands_to() {
         assert!(edge(&doc, from, to, "deny").is_some(), "{from} {to}: {doc}");
     }
 }
+
+#[test]
+fn graph_and_check_spell_direct_targets_as_written() {
+    let dir = workspace(
+        "direct",
+        &[
+            (
+                "Cargo.toml",
+                &format!("{}\n[workspace]\n", package("direct", "")),
+            ),
+            (
+                "src/lib.rs",
+                "pub mod infra {\n    pub struct Pool;\n    pub mod cache { pub struct Lru; }\n}\n\
+                 pub mod ui {\n    \
+                 import_guard::architecture! { outgoing { deny(direct(crate::infra), exact(crate::infra)); } }\n    \
+                 pub use crate::infra::Pool;\n    pub use crate::infra::cache::Lru;\n}\n",
+            ),
+        ],
+    );
+    let (ok, stderr) = check(&dir, "");
+    assert!(!ok, "{stderr}");
+    assert!(
+        stderr.contains(
+            "crate::ui -> crate::infra::Pool violates outgoing deny(direct(crate::infra), \
+             exact(crate::infra))"
+        ),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("cache::Lru violates"), "{stderr}");
+    for format in ["json", "mermaid"] {
+        let graph = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+            .args(["import-guard", "graph", "--format", format])
+            .current_dir(&dir)
+            .env("CARGO_NET_OFFLINE", "true")
+            .output()
+            .unwrap();
+        let text = String::from_utf8(graph.stdout).unwrap();
+        assert!(
+            text.contains("direct(crate::infra)") && text.contains("exact(crate::infra)"),
+            "{format}: {text}\n{}",
+            String::from_utf8_lossy(&graph.stderr)
+        );
+        if format == "json" {
+            let doc: Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(
+                doc["rules"][0]["targets"],
+                serde_json::json!(["direct(crate::infra)", "exact(crate::infra)"]),
+                "{doc}"
+            );
+            assert!(
+                edge(&doc, "crate::ui", "crate::infra", "deny").is_some(),
+                "{doc}"
+            );
+        }
+    }
+}

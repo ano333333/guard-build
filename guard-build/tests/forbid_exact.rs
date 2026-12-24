@@ -4,7 +4,7 @@ use std::path::Path;
 const ROOT: &str = "tests/forbid_exact/lib.rs";
 
 #[test]
-fn exact_module_conflicts_with_its_direct_definitions_without_references() {
+fn direct_conflicts_with_a_direct_definition_without_references() {
     let cfg = cargo_cfg([("CARGO_CFG_FEATURE".into(), "conflict".into())]);
     let analysis = inspect(Path::new(ROOT), &cfg);
     let errors: Vec<_> = analysis.errors.iter().map(ToString::to_string).collect();
@@ -23,7 +23,7 @@ fn exact_module_conflicts_with_its_direct_definitions_without_references() {
 }
 
 #[test]
-fn exact_module_excludes_submodules_and_exact_type_excludes_members() {
+fn exact_and_direct_exclude_submodules_and_exact_type_excludes_members() {
     let analysis = inspect(Path::new(ROOT), &Default::default());
     assert!(analysis.valid, "{:?}", analysis.errors);
     let pairs = analysis.effective(&[]);

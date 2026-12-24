@@ -169,11 +169,25 @@ impl Operation {
     }
 }
 
+/// What a target matches, given its path `P`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Match {
+    /// `P`: the path and everything below it.
+    Subtree,
+    /// `exact(P)`: the path alone. For a module that is the module itself, as in
+    /// `use crate::domain;`, and none of its definitions.
+    Exact,
+    /// `direct(P)`: the definitions made directly in the module `P`, with their
+    /// associated items and variants. Neither the module itself nor anything in its
+    /// child modules.
+    Direct,
+}
+
 /// One rule target after `self` and `super` are resolved.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Target {
     pub path: String,
-    pub exact: bool,
+    pub mode: Match,
 }
 
 impl Target {
@@ -184,10 +198,10 @@ impl Target {
 
 impl std::fmt::Display for Target {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        if self.exact {
-            write!(f, "exact({})", self.path)
-        } else {
-            f.write_str(&self.path)
+        match self.mode {
+            Match::Subtree => f.write_str(&self.path),
+            Match::Exact => write!(f, "exact({})", self.path),
+            Match::Direct => write!(f, "direct({})", self.path),
         }
     }
 }
@@ -242,16 +256,20 @@ pub(crate) fn declaration<'a>(
 mod tests {
     use super::*;
 
-    fn target(path: &str, exact: bool) -> Target {
+    fn target(path: &str, mode: Match) -> Target {
         Target {
             path: path.into(),
-            exact,
+            mode,
         }
     }
 
     #[test]
     fn spell_rules_as_declared() {
-        let targets = [target("crate::a", false), target("::std", true)];
+        let targets = [
+            target("crate::a", Match::Subtree),
+            target("::std", Match::Exact),
+            target("crate::b", Match::Direct),
+        ];
         assert_eq!(
             declaration(
                 &[Direction::Outgoing],
@@ -259,7 +277,7 @@ mod tests {
                 &[Domain::Local, Domain::External],
                 &targets
             ),
-            "outgoing allow_only(crate::a, exact(::std))"
+            "outgoing allow_only(crate::a, exact(::std), direct(crate::b))"
         );
         assert_eq!(
             declaration(

@@ -3,7 +3,7 @@
 //! Each pair is evaluated with the same layers as `check`, once per definition in the
 //! target module (and the module itself), so item-level rules and incoming(kind) rules
 //! show up as mixed results instead of being hidden by a module-level summary.
-use super::{Analysis, Direction, Domain, Kind, Verdict, evaluate::verdict, path, policy};
+use super::{Analysis, Direction, Domain, Kind, Match, Verdict, evaluate::verdict, path, policy};
 use std::collections::{BTreeSet, HashMap};
 
 /// The external group standing for crates that no rule target or reference names.
@@ -231,7 +231,7 @@ impl Analysis {
         let targets: Vec<_> = self.rules.iter().flat_map(|r| &r.targets).collect();
         let exact_only = |group: &str| {
             let mut spelled = targets.iter().filter(|t| t.path == group).peekable();
-            spelled.peek().is_some() && spelled.all(|t| t.exact)
+            spelled.peek().is_some() && spelled.all(|t| t.mode == Match::Exact)
         };
         let mut groups: Vec<_> = groups
             .into_iter()

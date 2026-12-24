@@ -2,7 +2,7 @@
 source: guard-build/tests/snapshots.rs
 description: inspect(tests/declaration_errors/lib.rs) with the default cfg
 ---
-errors: 27
+errors: 29
   tests/declaration_errors/lib.rs:10: unexpected end of input, expected default(allow|deny) or default(local|external, allow|deny), each with an optional reason = "..." at the end
   tests/declaration_errors/lib.rs:11: expected default(allow|deny) or default(local|external, allow|deny), each with an optional reason = "..." at the end
   tests/declaration_errors/lib.rs:12: expected allow or deny
@@ -23,7 +23,9 @@ errors: 27
   tests/declaration_errors/lib.rs:35: a group ends its path; nothing can follow it
   tests/declaration_errors/lib.rs:36: unexpected end of input, expected at least one path in the group
   tests/declaration_errors/lib.rs:37: expected crate::, self::, super:: or ::
+  tests/declaration_errors/lib.rs:39: direct(...) requires outgoing; an incoming target is the using module, not a definition
   tests/declaration_errors/lib.rs:3: super above crate root
+  tests/declaration_errors/lib.rs:40: direct(...) requires a local path; the modules of an external crate are not read
   tests/declaration_errors/lib.rs:4: unexpected end of input, expected at least one incoming item kind
   tests/declaration_errors/lib.rs:5: expected trait, impl, fn, struct or enum
   tests/declaration_errors/lib.rs:6: duplicate incoming item kind

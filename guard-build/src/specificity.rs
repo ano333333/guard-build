@@ -1,24 +1,40 @@
-//! Compare the languages of two segment globs, independently of observed imports.
-use crate::{model::Target, path::is_external};
+//! Compare what two rule targets match, independently of observed imports.
+//!
+//! Targets without `direct(...)` are compared as the languages of their segment globs
+//! alone. What `direct(P)` matches depends on where modules end and definitions begin,
+//! so a comparison with one also reads the modules and definitions of the crate.
+use crate::{
+    Definition,
+    model::{Match, Target},
+    path::{is_external, within},
+    policy::hits,
+};
 use std::collections::{BTreeSet, HashSet, VecDeque};
 
-/// A rule target as a path and its `exact` flag.
-pub trait Pattern {
-    fn parts(&self) -> (&str, bool);
+/// The modules and the definitions of the active configuration: everything a local
+/// target can match.
+#[derive(Clone, Copy)]
+pub struct Universe<'a> {
+    pub modules: &'a [String],
+    pub definitions: &'a [Definition],
 }
 
-impl Pattern for Target {
-    fn parts(&self) -> (&str, bool) {
-        (&self.path, self.exact)
+impl<'a> Universe<'a> {
+    // Each module and definition as its defining module and its path. A module defines
+    // itself, as in a reference to it.
+    fn items(self) -> impl Iterator<Item = (&'a str, &'a str)> {
+        let modules = self.modules.iter().map(|m| (m.as_str(), m.as_str()));
+        let definitions = self
+            .definitions
+            .iter()
+            .map(|d| (d.module.as_str(), d.item.as_str()));
+        modules.chain(definitions)
     }
 }
 
-// The unit tests below spell targets as tuples.
-#[cfg(test)]
-impl Pattern for (String, bool) {
-    fn parts(&self) -> (&str, bool) {
-        (&self.0, self.1)
-    }
+// The path of a target that is not `direct`, and whether it is exact.
+fn parts(target: &Target) -> (&str, bool) {
+    (&target.path, target.mode == Match::Exact)
 }
 
 #[derive(Debug, PartialEq)]
@@ -117,8 +133,8 @@ fn explore(patterns: &[Vec<&str>], external: bool, mut visit: impl FnMut(&[bool]
     }
 }
 
-pub fn compare(left: &impl Pattern, right: &impl Pattern) -> Relation {
-    let (left, right) = (left.parts(), right.parts());
+// Compare the languages of two globs, each with whether it is exact.
+fn languages(left: (&str, bool), right: (&str, bool)) -> Relation {
     let external = is_external(left.0);
     if external != is_external(right.0) {
         return Relation::Disjoint;
@@ -149,10 +165,92 @@ pub fn compare(left: &impl Pattern, right: &impl Pattern) -> Relation {
     }
 }
 
-/// A shortest path both patterns denote outside the subtree of the local module `owner`,
-/// or None when they meet only inside it or not at all.
-pub fn overlap_outside(left: &impl Pattern, right: &impl Pattern, owner: &str) -> Option<String> {
-    let (left, right) = (left.parts(), right.parts());
+/// How what `left` matches relates to what `right` matches.
+///
+/// - Neither is `direct`: the languages of the two patterns are compared, whatever the
+///   crate defines.
+/// - `direct(P)` and `direct(Q)`: as `exact(P)` and `exact(Q)`, the module patterns.
+/// - `direct(P)` and another target `Q`: when `Q` covers the whole subtree of `P`,
+///   `direct(P)` is narrower. Otherwise the two are compared by the modules and
+///   definitions of `universe` each matches, A for `direct(P)` and B for `Q`: disjoint
+///   when no item is in both; `Q` is narrower when B lies in A, also when the two are
+///   equal; `direct(P)` is narrower when A lies strictly in B; else ambiguous, with the
+///   smallest shared item as the witness.
+pub fn compare(left: &Target, right: &Target, universe: Universe) -> Relation {
+    match (left.mode, right.mode) {
+        (Match::Direct, Match::Direct) => languages((&left.path, true), (&right.path, true)),
+        (Match::Direct, _) => direct(left, right, universe),
+        (_, Match::Direct) => match direct(right, left, universe) {
+            Relation::Narrower => Relation::Broader,
+            Relation::Broader => Relation::Narrower,
+            other => other,
+        },
+        _ => languages(parts(left), parts(right)),
+    }
+}
+
+// `direct(P)` against a target that is not `direct`, from the side of `direct(P)`.
+fn direct(direct: &Target, other: &Target, universe: Universe) -> Relation {
+    if matches!(
+        languages((&direct.path, false), parts(other)),
+        Relation::Narrower
+            | Relation::Ambiguous {
+                equivalent: true,
+                ..
+            }
+    ) {
+        return Relation::Narrower;
+    }
+    let (mut shared, mut direct_only, mut other_only) = (None::<&str>, false, false);
+    for (module, item) in universe.items() {
+        match (
+            hits(direct, Some(module), item),
+            hits(other, Some(module), item),
+        ) {
+            (true, true) => shared = Some(shared.map_or(item, |least| least.min(item))),
+            (true, false) => direct_only = true,
+            (false, true) => other_only = true,
+            (false, false) => {}
+        }
+    }
+    let Some(witness) = shared else {
+        return Relation::Disjoint;
+    };
+    if !other_only {
+        Relation::Broader
+    } else if !direct_only {
+        Relation::Narrower
+    } else {
+        Relation::Ambiguous {
+            equivalent: false,
+            witness: witness.to_owned(),
+        }
+    }
+}
+
+/// A path both targets match outside the subtree of the local module `owner`, or None
+/// when they meet only inside it or not at all. Without `direct` it is a shortest path
+/// both patterns denote. With a `direct` target on either side it is the smallest
+/// definition of `universe`, made outside the subtree, that both match.
+pub fn overlap_outside(
+    left: &Target,
+    right: &Target,
+    owner: &str,
+    universe: Universe,
+) -> Option<String> {
+    if left.mode == Match::Direct || right.mode == Match::Direct {
+        return universe
+            .items()
+            .filter(|(module, item)| {
+                !within(module, owner)
+                    && hits(left, Some(module), item)
+                    && hits(right, Some(module), item)
+            })
+            .map(|(_, item)| item)
+            .min()
+            .map(str::to_owned);
+    }
+    let (left, right) = (parts(left), parts(right));
     let external = is_external(left.0);
     if external != is_external(right.0) {
         return None;
@@ -175,11 +273,38 @@ pub fn overlap_outside(left: &impl Pattern, right: &impl Pattern, owner: &str) -
 
 #[cfg(test)]
 mod tests {
-    use super::{Relation, compare, overlap_outside};
+    use super::{Relation, Universe, compare, overlap_outside};
+    use crate::{
+        Definition,
+        model::{Match, Target},
+    };
+
+    const NOTHING: Universe = Universe {
+        modules: &[],
+        definitions: &[],
+    };
+
+    fn t(path: &str, mode: Match) -> Target {
+        Target {
+            path: path.to_owned(),
+            mode,
+        }
+    }
+
+    fn plain(path: &str) -> Target {
+        t(path, Match::Subtree)
+    }
+
+    fn exact(path: &str) -> Target {
+        t(path, Match::Exact)
+    }
+
+    fn direct(path: &str) -> Target {
+        t(path, Match::Direct)
+    }
 
     #[test]
     fn overlaps_skip_the_owner_subtree() {
-        let t = |p: &str, exact| (p.to_owned(), exact);
         for (allow, forbid, witness) in [
             // Broader, narrower and partial overlaps all count.
             ("crate::a", "crate::a::b", Some("crate::a::b")),
@@ -196,13 +321,18 @@ mod tests {
             ("crate::*::x", "crate::**::x", Some("crate::example::x")),
         ] {
             assert_eq!(
-                overlap_outside(&t(allow, false), &t(forbid, false), "crate::p").as_deref(),
+                overlap_outside(&plain(allow), &plain(forbid), "crate::p", NOTHING).as_deref(),
                 witness,
                 "{allow} {forbid}"
             );
         }
         assert_eq!(
-            overlap_outside(&t("crate::a", true), &t("crate::a::*", false), "crate::p"),
+            overlap_outside(
+                &exact("crate::a"),
+                &plain("crate::a::*"),
+                "crate::p",
+                NOTHING
+            ),
             None
         );
     }
@@ -215,28 +345,246 @@ mod tests {
             ("crate::a::b", "crate::a::*"),
             ("crate::a::*", "crate::a::**"),
         ] {
-            let (n, w) = ((narrow.to_owned(), false), (wide.to_owned(), false));
-            assert_eq!(compare(&n, &w), Relation::Narrower);
-            assert_eq!(compare(&w, &n), Relation::Broader);
+            let (n, w) = (plain(narrow), plain(wide));
+            assert_eq!(compare(&n, &w, NOTHING), Relation::Narrower);
+            assert_eq!(compare(&w, &n, NOTHING), Relation::Broader);
         }
     }
 
     #[test]
     fn exact_and_recursive_patterns() {
-        let a = ("crate::ui".to_owned(), true);
-        let b = ("crate::ui".to_owned(), false);
-        assert_eq!(compare(&a, &b), Relation::Narrower);
+        let a = exact("crate::ui");
+        let b = plain("crate::ui");
+        assert_eq!(compare(&a, &b, NOTHING), Relation::Narrower);
         assert_eq!(
-            compare(&a, &("crate::ui::*".into(), false)),
+            compare(&a, &plain("crate::ui::*"), NOTHING),
             Relation::Disjoint
         );
         assert_eq!(
-            compare(&b, &("crate::ui::**::**".into(), true)),
+            compare(&b, &exact("crate::ui::**::**"), NOTHING),
             Relation::Ambiguous {
                 equivalent: true,
                 witness: "crate::ui".into()
             }
         );
-        assert_eq!(compare(&b, &("::ui".into(), false)), Relation::Disjoint);
+        assert_eq!(compare(&b, &plain("::ui"), NOTHING), Relation::Disjoint);
+    }
+
+    // crate::domain { User { new }, load, sub { f } }, crate::empty and crate::other { g }.
+    fn sample() -> (Vec<String>, Vec<Definition>) {
+        let modules = [
+            "crate",
+            "crate::domain",
+            "crate::domain::sub",
+            "crate::empty",
+            "crate::other",
+        ]
+        .map(String::from)
+        .to_vec();
+        let definitions = [
+            ("crate::domain", "crate::domain::User"),
+            ("crate::domain", "crate::domain::User::new"),
+            ("crate::domain", "crate::domain::load"),
+            ("crate::domain::sub", "crate::domain::sub::f"),
+            ("crate::other", "crate::other::g"),
+        ]
+        .map(|(module, item)| Definition {
+            module: module.into(),
+            item: item.into(),
+            kind: None,
+        })
+        .to_vec();
+        (modules, definitions)
+    }
+
+    fn ambiguous(witness: &str) -> Relation {
+        Relation::Ambiguous {
+            equivalent: false,
+            witness: witness.into(),
+        }
+    }
+
+    #[test]
+    fn direct_targets_compare_as_their_module_patterns() {
+        let equivalent = |witness: &str| Relation::Ambiguous {
+            equivalent: true,
+            witness: witness.into(),
+        };
+        for (left, right, expected) in [
+            ("crate::a", "crate::a", equivalent("crate::a")),
+            ("crate::a", "crate::b", Relation::Disjoint),
+            // The definitions of a module are not those of its child.
+            ("crate::a", "crate::a::b", Relation::Disjoint),
+            ("crate::a", "crate::*", Relation::Narrower),
+            ("crate::*", "crate::a", Relation::Broader),
+            ("crate::*::x", "crate::a::*", ambiguous("crate::a::x")),
+            ("crate::**::**", "crate::**", equivalent("crate")),
+        ] {
+            assert_eq!(
+                compare(&direct(left), &direct(right), NOTHING),
+                expected,
+                "{left} {right}"
+            );
+        }
+    }
+
+    #[test]
+    fn direct_and_another_target_compare_by_what_the_crate_defines() {
+        let (modules, definitions) = sample();
+        let universe = Universe {
+            modules: &modules,
+            definitions: &definitions,
+        };
+        for (path, other, expected) in [
+            // The other target covers the whole subtree, whatever is defined.
+            ("crate::domain", plain("crate::domain"), Relation::Narrower),
+            ("crate::domain", plain("crate"), Relation::Narrower),
+            ("crate::domain", plain("crate::*"), Relation::Narrower),
+            (
+                "crate::missing",
+                plain("crate::missing"),
+                Relation::Narrower,
+            ),
+            (
+                "crate::domain",
+                exact("crate::domain::**"),
+                Relation::Narrower,
+            ),
+            // A type with its members lies in the direct definitions.
+            (
+                "crate::domain",
+                plain("crate::domain::User"),
+                Relation::Broader,
+            ),
+            (
+                "crate::domain",
+                exact("crate::domain::User::new"),
+                Relation::Broader,
+            ),
+            (
+                "crate::domain",
+                plain("crate::domain::User::*"),
+                Relation::Broader,
+            ),
+            // Nothing is in both: the module itself, a child module, another module.
+            ("crate::domain", exact("crate::domain"), Relation::Disjoint),
+            (
+                "crate::domain",
+                plain("crate::domain::sub"),
+                Relation::Disjoint,
+            ),
+            ("crate::domain", plain("crate::other"), Relation::Disjoint),
+            ("crate::domain", plain("::std"), Relation::Disjoint),
+            // Nothing defined is in both, though the patterns could meet.
+            (
+                "crate::domain",
+                plain("crate::domain::Missing"),
+                Relation::Disjoint,
+            ),
+            ("crate::empty", plain("crate::empty::*"), Relation::Disjoint),
+            // Every direct definition and more: the child module and its function.
+            (
+                "crate::domain",
+                plain("crate::domain::*"),
+                Relation::Narrower,
+            ),
+            // The same set: the other target wins.
+            ("crate::other", plain("crate::other::*"), Relation::Broader),
+            ("crate::other", exact("crate::other::g"), Relation::Broader),
+            // Each has what the other lacks.
+            (
+                "crate::**",
+                plain("crate::**::sub"),
+                ambiguous("crate::domain::sub::f"),
+            ),
+            (
+                "crate::*",
+                exact("crate::*::*"),
+                ambiguous("crate::domain::User"),
+            ),
+        ] {
+            let target = direct(path);
+            assert_eq!(
+                compare(&target, &other, universe),
+                expected,
+                "direct({path}) {other}"
+            );
+            let reverse = match expected {
+                Relation::Narrower => Relation::Broader,
+                Relation::Broader => Relation::Narrower,
+                same => same,
+            };
+            assert_eq!(
+                compare(&other, &target, universe),
+                reverse,
+                "{other} direct({path})"
+            );
+        }
+    }
+
+    #[test]
+    fn a_direct_overlap_is_a_shared_definition_outside_the_owner() {
+        let (modules, definitions) = sample();
+        let universe = Universe {
+            modules: &modules,
+            definitions: &definitions,
+        };
+        for (left, right, owner, witness) in [
+            (
+                direct("crate::domain"),
+                plain("crate::domain::User"),
+                "crate::other",
+                Some("crate::domain::User"),
+            ),
+            (
+                plain("crate::domain"),
+                direct("crate::domain"),
+                "crate::other",
+                Some("crate::domain::User"),
+            ),
+            (
+                direct("crate::*"),
+                direct("crate::domain"),
+                "crate::other",
+                Some("crate::domain::User"),
+            ),
+            // Only what is defined counts, and not what the owner's subtree defines.
+            (
+                direct("crate::domain"),
+                plain("crate::domain::Missing"),
+                "crate::other",
+                None,
+            ),
+            (
+                direct("crate::domain"),
+                plain("crate::domain::sub"),
+                "crate::other",
+                None,
+            ),
+            (
+                direct("crate::domain"),
+                exact("crate::domain"),
+                "crate::other",
+                None,
+            ),
+            (
+                direct("crate::domain"),
+                plain("crate::domain"),
+                "crate::domain",
+                None,
+            ),
+            (
+                direct("crate::*"),
+                plain("crate"),
+                "crate::domain",
+                Some("crate::other::g"),
+            ),
+        ] {
+            assert_eq!(
+                overlap_outside(&left, &right, owner, universe).as_deref(),
+                witness,
+                "{left} {right} {owner}"
+            );
+        }
     }
 }

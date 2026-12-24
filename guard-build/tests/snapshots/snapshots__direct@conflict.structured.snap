@@ -1,0 +1,186 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/direct/lib.rs) with cfg variant conflict
+---
+valid: false
+errors: 2, warnings: 0
+
+modules: 17
+  crate
+  crate::ambiguous
+  crate::apart
+  crate::direct_module
+  crate::domain
+  crate::domain::sub
+  crate::empty
+  crate::entry
+  crate::exact_module
+  crate::globbed
+  crate::hop
+  crate::lifted
+  crate::lints
+  crate::members
+  crate::narrowed
+  crate::parent
+  crate::parent::child
+
+blocks: 13
+  tests/direct/lib.rs:104 in crate::ambiguous
+    selected: [crate::ambiguous]
+  tests/direct/lib.rs:109 in crate::entry
+    selected: [crate::entry]
+  tests/direct/lib.rs:121 in crate::lints
+    selected: [crate::lints]
+  tests/direct/lib.rs:18 in crate::exact_module
+    selected: [crate::exact_module]
+  tests/direct/lib.rs:28 in crate::direct_module
+    selected: [crate::direct_module]
+  tests/direct/lib.rs:38 in crate::members
+    selected: [crate::members]
+  tests/direct/lib.rs:49 in crate::lifted
+    selected: [crate::lifted]
+  tests/direct/lib.rs:60 in crate::narrowed
+    selected: [crate::narrowed]
+  tests/direct/lib.rs:71 in crate::apart
+    selected: [crate::apart]
+  tests/direct/lib.rs:82 in crate::globbed
+    selected: [crate::globbed]
+  tests/direct/lib.rs:93 in crate::parent
+    selected: [crate::parent]
+  tests/direct/lib.rs:95 in crate::parent::child
+    selected: [crate::parent::child]
+  tests/direct/lib.rs:97 in crate::parent::child
+    selected: [crate::parent::child]
+
+rules: 23
+  #0 crate::ambiguous outgoing allow(direct(crate::**)) @ tests/direct/lib.rs:104 in crate::ambiguous
+    op=allow directions=[outgoing] targets=[direct(crate::**)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #1 crate::ambiguous outgoing deny(crate::**::sub) @ tests/direct/lib.rs:104 in crate::ambiguous
+    op=deny directions=[outgoing] targets=[crate::**::sub] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #2 crate::apart outgoing allow(direct(crate::domain)) @ tests/direct/lib.rs:71 in crate::apart
+    op=allow directions=[outgoing] targets=[direct(crate::domain)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #3 crate::apart outgoing deny(crate::domain::sub) @ tests/direct/lib.rs:71 in crate::apart
+    op=deny directions=[outgoing] targets=[crate::domain::sub] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #4 crate::direct_module outgoing deny(direct(crate::domain)) @ tests/direct/lib.rs:28 in crate::direct_module
+    op=deny directions=[outgoing] targets=[direct(crate::domain)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #5 crate::entry outgoing deny_transitive(direct(crate::domain::sub)) @ tests/direct/lib.rs:109 in crate::entry
+    op=deny_transitive directions=[outgoing] targets=[direct(crate::domain::sub)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #6 crate::exact_module outgoing deny(exact(crate::domain)) @ tests/direct/lib.rs:18 in crate::exact_module
+    op=deny directions=[outgoing] targets=[exact(crate::domain)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #7 crate::globbed outgoing deny(direct(crate::*::sub), direct(crate::*::missing)) @ tests/direct/lib.rs:82 in crate::globbed
+    op=deny directions=[outgoing] targets=[direct(crate::*::sub), direct(crate::*::missing)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #8 crate::lifted outgoing allow(direct(crate::domain)) @ tests/direct/lib.rs:49 in crate::lifted
+    op=allow directions=[outgoing] targets=[direct(crate::domain)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #9 crate::lifted outgoing deny(crate::domain) @ tests/direct/lib.rs:49 in crate::lifted
+    op=deny directions=[outgoing] targets=[crate::domain] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #10 crate::lints outgoing allow(crate::hop::*) @ tests/direct/lib.rs:121 in crate::lints
+    op=allow directions=[outgoing] targets=[crate::hop::*] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #11 crate::lints outgoing allow(direct(crate::domain::**)) @ tests/direct/lib.rs:121 in crate::lints
+    op=allow directions=[outgoing] targets=[direct(crate::domain::**)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #12 crate::lints outgoing allow(direct(crate::domain::**::**)) @ tests/direct/lib.rs:121 in crate::lints
+    op=allow directions=[outgoing] targets=[direct(crate::domain::**::**)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #13 crate::lints outgoing allow(direct(crate::hop)) @ tests/direct/lib.rs:121 in crate::lints
+    op=allow directions=[outgoing] targets=[direct(crate::hop)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #14 crate::lints outgoing deny(direct(crate::empty)) @ tests/direct/lib.rs:121 in crate::lints
+    op=deny directions=[outgoing] targets=[direct(crate::empty)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #15 crate::lints outgoing deny(direct(crate::lints)) @ tests/direct/lib.rs:121 in crate::lints
+    op=deny directions=[outgoing] targets=[direct(crate::lints)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #16 crate::lints outgoing deny(direct(crate::missing)) @ tests/direct/lib.rs:121 in crate::lints
+    op=deny directions=[outgoing] targets=[direct(crate::missing)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #17 crate::members outgoing deny(crate::domain::User::*) @ tests/direct/lib.rs:38 in crate::members
+    op=deny directions=[outgoing] targets=[crate::domain::User::*] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #18 crate::narrowed outgoing allow(direct(crate::domain)) @ tests/direct/lib.rs:60 in crate::narrowed
+    op=allow directions=[outgoing] targets=[direct(crate::domain)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #19 crate::narrowed outgoing deny(crate::domain::User) @ tests/direct/lib.rs:60 in crate::narrowed
+    op=deny directions=[outgoing] targets=[crate::domain::User] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #20 crate::parent outgoing forbid(direct(crate::domain)) @ tests/direct/lib.rs:93 in crate::parent
+    op=forbid directions=[outgoing] targets=[direct(crate::domain)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #21 crate::parent::child outgoing allow(crate::domain::User) @ tests/direct/lib.rs:97 in crate::parent::child
+    op=allow directions=[outgoing] targets=[crate::domain::User] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #22 crate::parent::child outgoing allow(crate::domain::sub, exact(crate::domain)) @ tests/direct/lib.rs:95 in crate::parent::child
+    op=allow directions=[outgoing] targets=[crate::domain::sub, exact(crate::domain)] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+
+references: 44
+  tests/direct/lib.rs:19 crate::exact_module -> crate::domain target=crate::domain kind=-
+  tests/direct/lib.rs:20 crate::exact_module -> crate::domain::User target=crate::domain kind=struct
+  tests/direct/lib.rs:22 crate::exact_module -> crate::domain::User target=crate::domain kind=struct qualifier
+  tests/direct/lib.rs:22 crate::exact_module -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:23 crate::exact_module -> crate::domain::load target=crate::domain kind=fn
+  tests/direct/lib.rs:24 crate::exact_module -> crate::domain::sub::f target=crate::domain::sub kind=fn
+  tests/direct/lib.rs:29 crate::direct_module -> crate::domain target=crate::domain kind=-
+  tests/direct/lib.rs:30 crate::direct_module -> crate::domain::User target=crate::domain kind=struct
+  tests/direct/lib.rs:32 crate::direct_module -> crate::domain::User target=crate::domain kind=struct qualifier
+  tests/direct/lib.rs:32 crate::direct_module -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:33 crate::direct_module -> crate::domain::load target=crate::domain kind=fn
+  tests/direct/lib.rs:34 crate::direct_module -> crate::domain::sub::f target=crate::domain::sub kind=fn
+  tests/direct/lib.rs:39 crate::members -> crate::domain target=crate::domain kind=-
+  tests/direct/lib.rs:40 crate::members -> crate::domain::User target=crate::domain kind=struct
+  tests/direct/lib.rs:42 crate::members -> crate::domain::User target=crate::domain kind=struct qualifier
+  tests/direct/lib.rs:42 crate::members -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:43 crate::members -> crate::domain::load target=crate::domain kind=fn
+  tests/direct/lib.rs:44 crate::members -> crate::domain::sub::f target=crate::domain::sub kind=fn
+  tests/direct/lib.rs:50 crate::lifted -> crate::domain target=crate::domain kind=-
+  tests/direct/lib.rs:51 crate::lifted -> crate::domain::User target=crate::domain kind=struct
+  tests/direct/lib.rs:53 crate::lifted -> crate::domain::User target=crate::domain kind=struct qualifier
+  tests/direct/lib.rs:53 crate::lifted -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:54 crate::lifted -> crate::domain::load target=crate::domain kind=fn
+  tests/direct/lib.rs:55 crate::lifted -> crate::domain::sub::f target=crate::domain::sub kind=fn
+  tests/direct/lib.rs:61 crate::narrowed -> crate::domain target=crate::domain kind=-
+  tests/direct/lib.rs:62 crate::narrowed -> crate::domain::User target=crate::domain kind=struct
+  tests/direct/lib.rs:64 crate::narrowed -> crate::domain::User target=crate::domain kind=struct qualifier
+  tests/direct/lib.rs:64 crate::narrowed -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:65 crate::narrowed -> crate::domain::load target=crate::domain kind=fn
+  tests/direct/lib.rs:66 crate::narrowed -> crate::domain::sub::f target=crate::domain::sub kind=fn
+  tests/direct/lib.rs:72 crate::apart -> crate::domain target=crate::domain kind=-
+  tests/direct/lib.rs:73 crate::apart -> crate::domain::User target=crate::domain kind=struct
+  tests/direct/lib.rs:75 crate::apart -> crate::domain::User target=crate::domain kind=struct qualifier
+  tests/direct/lib.rs:75 crate::apart -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:76 crate::apart -> crate::domain::load target=crate::domain kind=fn
+  tests/direct/lib.rs:77 crate::apart -> crate::domain::sub::f target=crate::domain::sub kind=fn
+  tests/direct/lib.rs:83 crate::globbed -> crate::domain target=crate::domain kind=-
+  tests/direct/lib.rs:84 crate::globbed -> crate::domain::User target=crate::domain kind=struct
+  tests/direct/lib.rs:86 crate::globbed -> crate::domain::User target=crate::domain kind=struct qualifier
+  tests/direct/lib.rs:86 crate::globbed -> crate::domain::User::new target=crate::domain kind=impl
+  tests/direct/lib.rs:87 crate::globbed -> crate::domain::load target=crate::domain kind=fn
+  tests/direct/lib.rs:88 crate::globbed -> crate::domain::sub::f target=crate::domain::sub kind=fn
+  tests/direct/lib.rs:111 crate::entry -> crate::hop::go target=crate::hop kind=fn
+  tests/direct/lib.rs:116 crate::hop -> crate::domain::sub::f target=crate::domain::sub kind=fn
+
+path violations: 0
+
+external groups: 0
+
+effective(all kinds): 0
+
+effective(trait): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+
+effective(impl): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained impl=unconstrained`:
+
+effective(fn): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
+
+effective(struct): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+
+effective(enum): 0 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:

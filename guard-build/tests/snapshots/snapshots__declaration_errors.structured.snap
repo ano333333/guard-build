@@ -3,9 +3,9 @@ source: guard-build/tests/snapshots.rs
 description: inspect(tests/declaration_errors/lib.rs) with the default cfg
 ---
 valid: false
-errors: 27, warnings: 0
+errors: 29, warnings: 0
 
-modules: 31
+modules: 33
   crate
   crate::a
   crate::acyclic_args
@@ -14,6 +14,8 @@ modules: 31
   crate::default_empty
   crate::default_extra
   crate::default_incoming_external
+  crate::direct_external
+  crate::direct_incoming
   crate::duplicate_kind
   crate::empty_choice
   crate::empty_kinds

@@ -22,6 +22,7 @@ enum Origin {
     Std,
 }
 
+use crate::model::Match;
 use Origin::{Alloc, Core, Std};
 
 /// Name, path below the crate root and defining crate.
@@ -179,10 +180,15 @@ impl Prelude {
     /// before std macros had their std paths. Only the bare `::name` is an alias: a std
     /// macro has no children, so `::name::rest` names a crate. Where the macro shares its
     /// name with a std module, the alias is exact so it does not cover the module.
-    pub(crate) fn macro_alias(self, path: &str, exact: bool) -> Option<(String, bool)> {
+    pub(crate) fn macro_alias(self, path: &str, mode: Match) -> Option<(String, Match)> {
         let name = path.strip_prefix("::")?;
         let canonical = self.macro_path(name)?;
-        Some((canonical, exact || MODULES.contains(&name)))
+        let mode = if MODULES.contains(&name) {
+            Match::Exact
+        } else {
+            mode
+        };
+        Some((canonical, mode))
     }
 }
 
@@ -215,15 +221,18 @@ mod tests {
         assert_eq!(core.macro_path("println"), None);
         assert_eq!(std.macro_path("info"), None);
         assert_eq!(
-            std.macro_alias("::println", false),
-            Some(("::std::println".into(), false))
+            std.macro_alias("::println", Match::Subtree),
+            Some(("::std::println".into(), Match::Subtree))
         );
         assert_eq!(
-            std.macro_alias("::vec", false),
-            Some(("::std::vec".into(), true))
+            std.macro_alias("::vec", Match::Subtree),
+            Some(("::std::vec".into(), Match::Exact))
         );
-        assert_eq!(std.macro_alias("::matches::assert_matches", false), None);
-        assert_eq!(std.macro_alias("crate::println", false), None);
-        assert_eq!(core.macro_alias("::println", false), None);
+        assert_eq!(
+            std.macro_alias("::matches::assert_matches", Match::Subtree),
+            None
+        );
+        assert_eq!(std.macro_alias("crate::println", Match::Subtree), None);
+        assert_eq!(core.macro_alias("::println", Match::Subtree), None);
     }
 }

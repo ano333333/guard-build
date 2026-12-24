@@ -28,8 +28,8 @@ rules: 6
   #1 crate::domain incoming forbid(exact(crate::infra)) @ tests/forbid_exact/lib.rs:15 in crate::domain
     op=forbid directions=[incoming] targets=[exact(crate::infra)] domains=[] default_action=-
     decisions=0 violations=0 matched=false
-  #2 crate::domain outgoing forbid(exact(crate::infra)) @ tests/forbid_exact/lib.rs:15 in crate::domain
-    op=forbid directions=[outgoing] targets=[exact(crate::infra)] domains=[] default_action=-
+  #2 crate::domain outgoing forbid(exact(crate::infra), direct(crate::infra)) @ tests/forbid_exact/lib.rs:15 in crate::domain
+    op=forbid directions=[outgoing] targets=[exact(crate::infra), direct(crate::infra)] domains=[] default_action=-
     decisions=0 violations=0 matched=false
   #3 crate::domain::child outgoing allow(crate::infra::sub) @ tests/forbid_exact/lib.rs:20 in crate::domain::child
     op=allow directions=[outgoing] targets=[crate::infra::sub] domains=[] default_action=-
@@ -37,8 +37,8 @@ rules: 6
   #4 crate::separate outgoing allow(crate::infra::Store::new, crate::separate::local) @ tests/forbid_exact/lib.rs:27 in crate::separate
     op=allow directions=[outgoing] targets=[crate::infra::Store::new, crate::separate::local] domains=[] default_action=-
     decisions=0 violations=0 matched=false
-  #5 crate::separate outgoing forbid(exact(crate::infra::Store), exact(crate::separate)) @ tests/forbid_exact/lib.rs:27 in crate::separate
-    op=forbid directions=[outgoing] targets=[exact(crate::infra::Store), exact(crate::separate)] domains=[] default_action=-
+  #5 crate::separate outgoing forbid(exact(crate::infra::Store), direct(crate::separate)) @ tests/forbid_exact/lib.rs:27 in crate::separate
+    op=forbid directions=[outgoing] targets=[exact(crate::infra::Store), direct(crate::separate)] domains=[] default_action=-
     decisions=0 violations=0 matched=false
 
 references: 0

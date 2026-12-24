@@ -13,7 +13,7 @@ mod infra {
 
 mod domain {
     architecture! {
-        outgoing { forbid(exact(crate::infra)); }
+        outgoing { forbid(exact(crate::infra), direct(crate::infra)); }
         incoming { forbid(exact(crate::infra)); allow(crate::infra::query); }
     }
     mod child {
@@ -26,7 +26,7 @@ mod domain {
 mod separate {
     architecture! {
         outgoing {
-            forbid(exact(crate::infra::Store), exact(self));
+            forbid(exact(crate::infra::Store), direct(self));
             allow(crate::infra::Store::new, self::local);
         }
     }
@@ -38,7 +38,7 @@ mod reverse {
     architecture! {
         outgoing {
             forbid(crate::infra::query);
-            allow_only(exact(crate::*));
+            allow_only(direct(crate::*));
         }
     }
 }

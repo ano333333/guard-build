@@ -66,7 +66,7 @@ mod relative {
     // `self` and `super` resolve from the owner after the group is expanded.
     architecture! {
         outgoing {
-            deny(super::{shared, domain::{self, entities}}, exact(super::infra::{db, cache}));
+            deny(super::{shared, domain::{self, entities}}, direct(super::infra::{db, cache}));
             allow(::{std::fs, tokio});
         }
         incoming { deny(self::{self, inner::*}); }

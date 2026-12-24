@@ -1,12 +1,12 @@
 //! Warnings for rules that cannot do what they say. They are judged from the declarations,
 //! modules and definitions of the active configuration, never from observed references.
 use super::{
-    Analysis, Code, Diagnostic, Direction, Domain, Level, Location, Operation, RuleInfo, Target,
-    model,
+    Analysis, Code, Diagnostic, Direction, Domain, Level, Location, Match, Operation, RuleInfo,
+    Target, model,
 };
 use crate::path::within;
 use crate::policy::matches_path;
-use crate::specificity::{Relation, compare};
+use crate::specificity::{Relation, Universe, compare};
 use std::collections::HashSet;
 
 fn local(target: &Target) -> bool {
@@ -25,16 +25,18 @@ fn text<'a>(rule: &RuleInfo, targets: impl IntoIterator<Item = &'a Target>) -> S
 }
 
 // Every path the target denotes lies in the owner's subtree, where the owner's own
-// direct rules never apply.
-fn inside(target: &Target, owner: &str) -> bool {
+// direct rules never apply. `direct(P)` is judged as the subtree of `P`.
+fn inside(target: &Target, owner: &str, universe: Universe) -> bool {
+    let subtree = |path: &str| Target {
+        path: path.to_owned(),
+        mode: Match::Subtree,
+    };
+    let target = match target.mode {
+        Match::Direct => &subtree(&target.path),
+        _ => target,
+    };
     matches!(
-        compare(
-            target,
-            &Target {
-                path: owner.to_owned(),
-                exact: false
-            }
-        ),
+        compare(target, &subtree(owner), universe),
         Relation::Narrower
             | Relation::Ambiguous {
                 equivalent: true,
@@ -43,10 +45,12 @@ fn inside(target: &Target, owner: &str) -> bool {
     )
 }
 
-fn equivalent(a: &Target, b: &Target) -> bool {
+// Two `direct` targets are the same when their module patterns are equivalent. A
+// `direct` target and another kind of target never are.
+fn equivalent(a: &Target, b: &Target, universe: Universe) -> bool {
     a == b
         || matches!(
-            compare(a, b),
+            compare(a, b, universe),
             Relation::Ambiguous {
                 equivalent: true,
                 ..
@@ -54,9 +58,11 @@ fn equivalent(a: &Target, b: &Target) -> bool {
         )
 }
 
-fn same_targets(a: &[Target], b: &[Target]) -> bool {
-    a.iter().all(|x| b.iter().any(|y| equivalent(x, y)))
-        && b.iter().all(|y| a.iter().any(|x| equivalent(x, y)))
+fn same_targets(a: &[Target], b: &[Target], universe: Universe) -> bool {
+    a.iter()
+        .all(|x| b.iter().any(|y| equivalent(x, y, universe)))
+        && b.iter()
+            .all(|y| a.iter().any(|x| equivalent(x, y, universe)))
 }
 
 fn same_directions(a: &RuleInfo, b: &RuleInfo) -> bool {
@@ -86,6 +92,10 @@ pub fn warning(
 
 pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
     let mut out = vec![];
+    let universe = Universe {
+        modules: &analysis.modules,
+        definitions: &analysis.definitions,
+    };
     let site = |rule: &RuleInfo| analysis.blocks[rule.block].site.as_str();
     let about = |rule: &RuleInfo, name, message| {
         warning(name, Some(&rule.location), Some(rule.id), message)
@@ -111,20 +121,25 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
     for rule in &analysis.rules {
         let incoming = incoming(rule);
         for target in rule.targets.iter().filter(|t| local(t)) {
+            // direct(P) names modules by P: known when a module matches P, even one that
+            // defines nothing.
+            let direct = target.mode == Match::Direct;
             let mut candidates = analysis.modules.iter().map(String::as_str).chain(
                 analysis
                     .definitions
                     .iter()
-                    .filter(|_| !incoming)
+                    .filter(|_| !incoming && !direct)
                     .map(|d| d.item.as_str()),
             );
-            if candidates.any(|c| matches_path(&target.path, c, target.exact)) {
+            if candidates.any(|c| matches_path(&target.path, c, target.mode != Match::Subtree)) {
                 continue;
             }
             flagged.insert(rule.id);
             if seen.insert((site(rule), target.to_string(), incoming)) {
                 let what = if incoming {
                     "module (incoming targets name the using module)"
+                } else if direct {
+                    "module (direct targets name the defining module)"
                 } else {
                     "module or definition"
                 };
@@ -152,7 +167,13 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
                 let dead = rule
                     .targets
                     .iter()
-                    .filter(|t| if local(t) { inside(t, owner) } else { incoming })
+                    .filter(|t| {
+                        if local(t) {
+                            inside(t, owner, universe)
+                        } else {
+                            incoming
+                        }
+                    })
                     .collect::<Vec<_>>();
                 if dead.is_empty() {
                     continue;
@@ -224,7 +245,7 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
                 && a.domains == b.domains
                 && analysis.blocks[a.block].selected == analysis.blocks[b.block].selected
                 && same_directions(a, b)
-                && same_targets(&a.targets, &b.targets)
+                && same_targets(&a.targets, &b.targets, universe)
             {
                 let (x, y) = (text(a, &a.targets), text(b, &b.targets));
                 if pairs.insert((a.block, b.block, x.clone(), y.clone())) {

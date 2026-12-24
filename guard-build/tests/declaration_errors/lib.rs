@@ -35,3 +35,6 @@ mod a {}
 mod group_tail { architecture! { outgoing { deny(crate::{a, b}::c); } } }
 mod group_empty { architecture! { outgoing { deny(crate::a::{}); } } }
 mod group_prefix { architecture! { outgoing { deny({crate::a}); } } }
+// direct(...) names definitions: of a local module, and for outgoing only.
+mod direct_incoming { architecture! { incoming { deny(direct(crate::a)); } } }
+mod direct_external { architecture! { outgoing { deny(direct(::std::fs)); } } }

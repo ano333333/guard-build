@@ -7,11 +7,11 @@ use syn::{
     punctuated::Punctuated,
 };
 
-use crate::Definition;
 use crate::diagnostic::{Code, Diagnostic, Level, Location, Note};
-use crate::model::{Action, Direction, Domain, Kind, Operation, Target};
+use crate::model::{Action, Direction, Domain, Kind, Match, Operation, Target};
 use crate::path::{is_external, parent, within};
 use crate::prelude::Prelude;
+use crate::specificity::{Relation, Universe, compare, overlap_outside};
 
 fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
     if !input.peek(syn::token::Paren) {
@@ -333,7 +333,7 @@ fn at_reason(input: ParseStream) -> bool {
 // `reason = "..."` where an argument may start: a plain or raw string literal that is not
 // empty, as the last argument, with an optional comma after it. None, with nothing
 // consumed, when the argument is not named `reason`; no target is, since each starts
-// with `crate`, `self`, `super`, `::` or `exact(`.
+// with `crate`, `self`, `super`, `::`, `exact(` or `direct(`.
 fn reason(input: ParseStream) -> syn::Result<Option<String>> {
     if !at_reason(input) {
         return Ok(None);
@@ -368,25 +368,41 @@ fn reason(input: ParseStream) -> syn::Result<Option<String>> {
     Ok(Some(value))
 }
 
-// One written target: a path or `exact(path)`. A group makes it several targets, each
-// exact when the group is inside `exact(...)`.
+// One written target: a path, `exact(path)` or `direct(path)`. A group makes it several
+// targets, each with the mode of the wrapper the group is inside.
 fn target(input: ParseStream) -> syn::Result<Vec<Target>> {
-    let exact = input.peek(Ident) && input.fork().parse::<Ident>()? == "exact";
-    let paths = if exact {
-        input.parse::<Ident>()?;
+    let wrapper =
+        input
+            .fork()
+            .parse::<Ident>()
+            .ok()
+            .and_then(|name| match name.to_string().as_str() {
+                "exact" => Some(Match::Exact),
+                "direct" => Some(Match::Direct),
+                _ => None,
+            });
+    let (mode, paths) = if let Some(mode) = wrapper {
+        let name = input.parse::<Ident>()?;
         let inner;
         parenthesized!(inner in input);
         let paths = pattern(&inner)?;
         if !inner.is_empty() {
             return Err(inner.error("expected one path"));
         }
-        paths
+        // An external path starts with `::`, which no group can hide.
+        if mode == Match::Direct && paths.iter().any(|path| is_external(path)) {
+            return Err(syn::Error::new(
+                name.span(),
+                "direct(...) requires a local path; the modules of an external crate are not read",
+            ));
+        }
+        (mode, paths)
     } else {
-        pattern(input)?
+        (Match::Subtree, pattern(input)?)
     };
     Ok(paths
         .into_iter()
-        .map(|path| Target { path, exact })
+        .map(|path| Target { path, mode })
         .collect())
 }
 
@@ -565,7 +581,7 @@ impl Rule {
         (matches!(self.operation, Operation::Allow) && !matched[self.id]).then(|| {
             self.targets
                 .iter()
-                .map(|t| t.path.as_str())
+                .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join(", ")
         })
@@ -583,8 +599,8 @@ impl Policy {
         } in self.rules.iter_mut().chain(&mut self.transitive)
         {
             for target in targets.iter_mut() {
-                if let Some((path, exact)) = prelude.macro_alias(&target.path, target.exact) {
-                    *target = Target { path, exact };
+                if let Some((path, mode)) = prelude.macro_alias(&target.path, target.mode) {
+                    *target = Target { path, mode };
                     continue;
                 }
                 let target = &mut target.path;
@@ -720,6 +736,13 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
                 // target the rule already has is dropped.
                 let span = args.span();
                 for target in target(&args)? {
+                    if !outgoing && target.mode == Match::Direct {
+                        return Err(syn::Error::new(
+                            span,
+                            "direct(...) requires outgoing; an incoming target is the using \
+                             module, not a definition",
+                        ));
+                    }
                     if !targets.contains(&target) {
                         spans.push(span);
                         targets.push(target);
@@ -776,32 +799,24 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
     })
 }
 
-/// Whether the target matches the item or, for a local item, its defining module.
+/// Whether the target matches `item`. `module` is the local module that defines the
+/// item, or None for an external path; for an incoming rule the using module is both.
+///
+/// - `P` matches the path and everything below it;
+/// - `exact(P)` matches the path alone;
+/// - `direct(P)` matches what a module matching `P` exactly defines itself: its
+///   definitions with their associated items and variants (whose defining module it is),
+///   but not the module, its child modules or anything defined in them.
 pub fn hits(target: &Target, module: Option<&str>, item: &str) -> bool {
-    let Target { path, exact } = target;
+    let Target { path, mode } = target;
     target.external() == is_external(item)
-        && (module.is_some_and(|module| matches_path(path, module, true))
-            || matches_path(path, item, *exact))
-}
-
-// An exact module and an item can match the same definition despite disjoint paths.
-fn shared_definition(
-    allow: &Target,
-    forbid: &Target,
-    owner: &str,
-    definitions: &[Definition],
-) -> Option<String> {
-    if !(allow.exact || forbid.exact) || allow.external() || forbid.external() {
-        return None;
-    }
-    definitions
-        .iter()
-        .find_map(|Definition { module, item, .. }| {
-            (!within(module, owner)
-                && hits(allow, Some(module), item)
-                && hits(forbid, Some(module), item))
-            .then(|| item.clone())
-        })
+        && match mode {
+            Match::Subtree => matches_path(path, item, false),
+            Match::Exact => matches_path(path, item, true),
+            Match::Direct => {
+                module.is_some_and(|module| item != module && matches_path(path, module, true))
+            }
+        }
 }
 
 struct Denial {
@@ -888,13 +903,15 @@ fn conflict(dir: Direction, message: String, first: Side, second: Side) -> Diagn
 }
 
 impl Layer {
+    /// `universe` holds the modules and definitions of the crate, which decide how a
+    /// `direct(...)` target compares with another target.
     pub fn compile(
         owner: &str,
         dir: Direction,
         blocks: &[Policy],
+        universe: Universe,
         errors: &mut Vec<Diagnostic>,
     ) -> Self {
-        use crate::specificity::{Relation, compare};
         let mut layer = Self::default();
         for block in blocks {
             for rule in block.rules.iter().filter(|r| r.directions.contains(&dir)) {
@@ -967,7 +984,7 @@ impl Layer {
         for deny in &mut layer.negative {
             for rule in &layer.positive {
                 for allow in &rule.targets {
-                    match compare(allow, &deny.target) {
+                    match compare(allow, &deny.target, universe) {
                         Relation::Narrower => deny.exceptions.push(allow.clone()),
                         Relation::Ambiguous {
                             equivalent,
@@ -1013,26 +1030,22 @@ impl Layer {
 
     /// Report each allow of this layer that `ancestor`, the owner or one of its ancestors,
     /// forbids for some path outside the ancestor's subtree, where its forbid applies.
+    /// Two targets without `direct` overlap when their patterns share such a path,
+    /// whether or not anything has it. With a `direct` target on either side they
+    /// overlap when both match a definition of `universe` made outside the subtree.
     pub fn check_forbidden(
         &self,
         owner: &str,
         dir: Direction,
         ancestor: (&str, &Layer),
-        definitions: &[Definition],
+        universe: Universe,
         errors: &mut Vec<Diagnostic>,
     ) {
         let (at, other) = ancestor;
-        let items = if dir == Direction::Outgoing {
-            definitions
-        } else {
-            &[]
-        };
         for rule in &self.positive {
             for allow in &rule.targets {
                 for (forbid, forbid_rule, forbid_location) in &other.forbidden {
-                    if let Some(path) = crate::specificity::overlap_outside(allow, forbid, at)
-                        .or_else(|| shared_definition(allow, forbid, at, items))
-                    {
+                    if let Some(path) = overlap_outside(allow, forbid, at, universe) {
                         let first = Side {
                             rule: rule.id,
                             spelling: spelling_of(rule, allow),
@@ -1508,6 +1521,168 @@ mod tests {
             targets("incoming(fn) { deny(crate::{a, b}); }"),
             ["crate::a", "crate::b"]
         );
+    }
+
+    #[test]
+    fn direct_wraps_a_local_path_of_an_outgoing_rule() {
+        for (list, expected) in [
+            ("direct(crate::domain)", vec!["direct(crate::domain)"]),
+            ("direct(crate::*)", vec!["direct(crate::*)"]),
+            ("direct(crate::**::model)", vec!["direct(crate::**::model)"]),
+            (
+                "direct(crate::{a, b::{self, c}})",
+                vec![
+                    "direct(crate::a)",
+                    "direct(crate::b)",
+                    "direct(crate::b::c)",
+                ],
+            ),
+            ("direct(self)", vec!["direct(self)"]),
+            ("direct(super::a)", vec!["direct(super::a)"]),
+            // The three forms of one path are three targets.
+            (
+                "crate::a, exact(crate::a), direct(crate::a), direct(crate::{a})",
+                vec!["crate::a", "exact(crate::a)", "direct(crate::a)"],
+            ),
+            (
+                "direct(crate::a), reason = \"why\"",
+                vec!["direct(crate::a)"],
+            ),
+        ] {
+            for operation in ["deny", "allow", "allow_only", "forbid", "deny_transitive"] {
+                let body = format!("outgoing {{ {operation}({list}); }}");
+                assert_eq!(targets(&body), expected, "{body}");
+            }
+        }
+        const OUTGOING: &str = "direct(...) requires outgoing; an incoming target is the using \
+                                module, not a definition";
+        const LOCAL: &str =
+            "direct(...) requires a local path; the modules of an external crate are not read";
+        let column = |body: &str, at: &str| 19 + body.find(at).unwrap() + 1;
+        for (declaration, at, message) in [
+            ("incoming { deny(direct(crate::ui)); }", "direct", OUTGOING),
+            (
+                "incoming { allow_only(crate::a, direct(crate::ui)); }",
+                "direct",
+                OUTGOING,
+            ),
+            ("incoming { forbid(direct(self)); }", "direct", OUTGOING),
+            (
+                "incoming(struct) { allow(direct(crate::{a, b})); }",
+                "direct",
+                OUTGOING,
+            ),
+            ("outgoing { deny(direct(::std::fs)); }", "direct", LOCAL),
+            (
+                "outgoing { allow(crate::a, direct(::{std::fs, tokio})); }",
+                "direct",
+                LOCAL,
+            ),
+            ("outgoing { deny(direct(::vec)); }", "direct", LOCAL),
+            // The external path is the error, whatever the direction.
+            ("incoming { deny(direct(::std::fs)); }", "direct", LOCAL),
+            (
+                "outgoing { deny(direct(crate::a, crate::b)); }",
+                ", crate::b",
+                "expected one path",
+            ),
+            (
+                "outgoing { deny(direct(exact(crate::a))); }",
+                "exact",
+                "expected crate::, self::, super:: or ::",
+            ),
+            (
+                "outgoing { deny(direct()); }",
+                "));",
+                "expected crate::, self::, super:: or ::",
+            ),
+            ("outgoing { deny(direct); }", ");", "expected parentheses"),
+        ] {
+            let Err((location, text)) = parse(declaration) else {
+                panic!("{declaration} parsed");
+            };
+            assert!(text.ends_with(message), "{declaration}: {text}");
+            assert_eq!(
+                (location.line, location.column),
+                (3, column(declaration, at)),
+                "{declaration}: {text}"
+            );
+        }
+    }
+
+    #[test]
+    fn each_form_matches_its_part_of_a_module() {
+        use super::{Match, Target, hits};
+        let target = |path: &str, mode| Target {
+            path: path.to_owned(),
+            mode,
+        };
+        // (target, defining module, item) with whether the target matches.
+        const DOMAIN: &str = "crate::domain";
+        const SUB: &str = "crate::domain::sub";
+        let items = [
+            (DOMAIN, "crate::domain"),
+            (DOMAIN, "crate::domain::User"),
+            (DOMAIN, "crate::domain::User::new"),
+            (DOMAIN, "crate::domain::load"),
+            (SUB, "crate::domain::sub"),
+            (SUB, "crate::domain::sub::f"),
+        ];
+        for (path, mode, expected) in [
+            (DOMAIN, Match::Subtree, [true; 6]),
+            (
+                DOMAIN,
+                Match::Exact,
+                [true, false, false, false, false, false],
+            ),
+            (
+                DOMAIN,
+                Match::Direct,
+                [false, true, true, true, false, false],
+            ),
+            (
+                "crate::*",
+                Match::Direct,
+                [false, true, true, true, false, false],
+            ),
+            (
+                "crate::**",
+                Match::Direct,
+                [false, true, true, true, false, true],
+            ),
+            (
+                "crate::domain::User",
+                Match::Exact,
+                [false, true, false, false, false, false],
+            ),
+            (
+                "crate::domain::User::*",
+                Match::Subtree,
+                [false, false, true, false, false, false],
+            ),
+            // A type is no module, so it defines nothing directly.
+            ("crate::domain::User", Match::Direct, [false; 6]),
+        ] {
+            let target = target(path, mode);
+            let found = items.map(|(module, item)| hits(&target, Some(module), item));
+            assert_eq!(found, expected, "{target}");
+        }
+        // What `crate::domain` matches is, without overlap, the module itself, its
+        // direct definitions and the subtrees of its child modules.
+        let parts = [
+            target(DOMAIN, Match::Exact),
+            target(DOMAIN, Match::Direct),
+            target(SUB, Match::Subtree),
+        ];
+        for (module, item) in items {
+            let matching = parts.iter().filter(|t| hits(t, Some(module), item));
+            assert_eq!(matching.count(), 1, "{item}");
+        }
+        // An incoming check passes the using module as both: direct never matches it.
+        assert!(!hits(&target(DOMAIN, Match::Direct), Some(DOMAIN), DOMAIN));
+        // An external path has no defining module.
+        assert!(!hits(&target("::std", Match::Direct), None, "::std::fs"));
+        assert!(!hits(&target(DOMAIN, Match::Direct), None, "::domain::x"));
     }
 
     #[test]

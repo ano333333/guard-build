@@ -19,7 +19,7 @@ mod policy;
 mod prelude;
 mod specificity;
 pub use effective::{EffectivePair, Facet, OTHER_CRATES, Status};
-pub use model::{Action, Direction, Domain, Kind, Operation, Target};
+pub use model::{Action, Direction, Domain, Kind, Match, Operation, Target};
 use policy::Policy;
 use std::{
     collections::{BTreeSet, HashMap},
@@ -271,7 +271,10 @@ pub fn inspect_with(root: &Path, cfg: &CfgOptions, options: &Options) -> Analysi
     let evaluation = evaluate::evaluate(
         &declared.policies,
         &declared.rules,
-        &extraction.definitions,
+        specificity::Universe {
+            modules: &extraction.modules,
+            definitions: &extraction.definitions,
+        },
         &extraction.edges,
         &extraction.qualifiers,
         errors,
