@@ -35,8 +35,9 @@ Filters:
   --focus <PATH>              Keep edges touching PATH or its descendants (e.g. crate::domain)
   --kind <CLASS>              Classification of references: a kind of definition (trait,
                               inherent, fn, struct, enum, union, type, const, static or
-                              macro) or a kind of usage (implement or construct);
-                              repeatable or comma separated
+                              macro), a kind of usage (implement or construct) or deep
+                              (the references an incoming(deep) checked); repeatable or
+                              comma separated
   --deny-only                 Only denying rules, denied/mixed pairs or violating references
   --violations                Only rules, pairs and references with actual violations,
                               counted after --kind; dependencies keeps each violating
@@ -78,6 +79,8 @@ pub struct Filters {
     pub kinds: Vec<Kind>,
     /// The kinds of usage given to --kind.
     pub usages: Vec<Usage>,
+    /// Whether --kind names `deep`.
+    pub deep: bool,
     pub deny_only: bool,
     pub violations: bool,
     pub local_only: bool,
@@ -169,8 +172,11 @@ fn parse(args: Vec<String>) -> Result<Options, String> {
                         Some(Scope::Usage(usage)) if !filters.usages.contains(&usage) => {
                             filters.usages.push(usage)
                         }
-                        Some(_) => {}
-                        None => {
+                        Some(Scope::Deep) => filters.deep = true,
+                        // Named again.
+                        Some(Scope::Kind(_) | Scope::Usage(_)) => {}
+                        // No keyword parses to a range or to no scope.
+                        Some(Scope::Item(_) | Scope::All) | None => {
                             return Err(format!(
                                 "unknown classification {name}: expected {}",
                                 Scope::expected()
@@ -329,8 +335,20 @@ mod tests {
         assert_eq!(
             error,
             "unknown classification impl: expected trait, inherent, fn, struct, enum, union, \
-             type, const, static, macro, implement or construct"
+             type, const, static, macro, implement, construct or deep"
         );
+    }
+
+    #[test]
+    fn kind_takes_deep() {
+        let o = parse(args("graph --kind deep")).unwrap();
+        assert!(o.filters.deep);
+        assert!(o.filters.kinds.is_empty() && o.filters.usages.is_empty());
+        let o = parse(args("graph --kind fn,deep --kind deep")).unwrap();
+        assert!(o.filters.deep);
+        assert_eq!(o.filters.kinds, vec![Kind::Function]);
+        assert!(!parse(args("graph --kind fn")).unwrap().filters.deep);
+        assert!(HELP.contains("or deep"));
     }
 
     #[test]
@@ -342,6 +360,7 @@ mod tests {
         assert!(o.filters.kinds.is_empty());
         assert_eq!(o.filters.usages, vec![Usage::Implement]);
         assert!(HELP.contains("a kind of usage (implement or construct)"));
+        assert!(!o.filters.deep);
     }
 
     #[test]

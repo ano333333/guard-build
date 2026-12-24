@@ -59,16 +59,20 @@ fn focused(filters: &Filters, ends: &[&str]) -> bool {
     })
 }
 
-/// Whether --kind names a classification, a kind of definition or a kind of usage.
+/// Whether --kind names a classification: a kind of definition, a kind of usage or deep.
 fn classified(filters: &Filters) -> bool {
-    !filters.kinds.is_empty() || !filters.usages.is_empty()
+    !filters.kinds.is_empty() || !filters.usages.is_empty() || filters.deep
 }
 
-/// With --kind, a reference to a definition of one of the kinds or with one of the usages.
+/// With --kind, a reference to a definition of one of the kinds, with one of the usages
+/// or, for deep, one an incoming(deep) checked: not every reference written through a
+/// submodule, only those a declared incoming(deep) applies to.
 fn wanted(reference: &Reference, filters: &Filters) -> bool {
+    let deep = || (reference.checks.iter()).any(|c| c.direction == Direction::DEEP);
     (!classified(filters)
         || reference.kind.is_some_and(|k| filters.kinds.contains(&k))
-        || reference.usage.is_some_and(|u| filters.usages.contains(&u)))
+        || reference.usage.is_some_and(|u| filters.usages.contains(&u))
+        || (filters.deep && deep()))
         && (!filters.local_only || reference.target.is_some())
 }
 
@@ -103,6 +107,7 @@ pub fn rules(analysis: &Analysis, filters: &Filters) -> ViewModel {
                 Scope::Usage(u) => filters.usages.contains(u),
                 // A range names definitions of any kind, so --kind leaves it out.
                 Scope::Item(_) => false,
+                Scope::Deep => filters.deep,
                 Scope::All => true,
             });
         let allows = matches!(
@@ -390,6 +395,9 @@ impl Group {
         if pair.items.status != Status::Unconstrained {
             facets.push((Checked::Items, &pair.items));
         }
+        if let Some(deep) = &pair.deep {
+            facets.push((Checked::Direction(Direction::DEEP), deep));
+        }
         for (direction, facet) in facets {
             let entry = self.facets.entry(direction).or_default();
             entry.0.push(facet.status);
@@ -406,7 +414,7 @@ impl Group {
             .chain(UsageKind::ALL.map(|u| Direction::usage(Side::Outgoing, u)))
             .chain(UsageKind::ALL.map(|u| Direction::usage(Side::Incoming, u)))
             .map(Checked::Direction)
-            .chain([Checked::Items]);
+            .chain([Checked::Items, Checked::Direction(Direction::DEEP)]);
         let facets = directions
             .filter_map(|direction| {
                 let (statuses, rules) = self.facets.get(&direction)?;

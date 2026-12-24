@@ -210,6 +210,8 @@ mod tests {
             loc,
             kind: None,
             usage: None,
+            named: vec![],
+            member: None,
         }
     }
 

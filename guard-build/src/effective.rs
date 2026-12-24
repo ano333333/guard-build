@@ -11,9 +11,13 @@
 //! A hypothetical reference has no usage, so the rules of outgoing(usage) and
 //! incoming(usage) are no part of the overall status. They are reported beside it, in
 //! [`EffectivePair::usages`], for the definitions a reference with the usage could name.
+//!
+//! A hypothetical reference has no written path either, so the rules of incoming(deep)
+//! are no part of the overall status. [`EffectivePair::deep`] reports what a reference
+//! that names the target module would get.
 use super::{
     Analysis, Direction, Domain, Kind, Match, Side, Usage, Verdict,
-    evaluate::{ranges, verdict},
+    evaluate::{deep, ranges, verdict, verdict_where},
     path,
     policy::{self, Expects},
 };
@@ -145,6 +149,13 @@ pub struct EffectivePair {
     /// one verdict per item and range. Unconstrained without rules when no range names
     /// any, and always for external targets.
     pub items: Facet,
+    /// The `incoming(deep)` result, apart from `status`, for a reference from `source`
+    /// written through the module `target` itself, such as `target::Item`, with its
+    /// definition in `target`. Some only when a proper ancestor of `target` declares
+    /// `incoming(deep)`, whether or not that ancestor's rules reach `source`: they do
+    /// not when `source` is in its subtree, and the result is then unconstrained. None
+    /// for every other pair and for external targets.
+    pub deep: Option<Facet>,
     /// Number of definitions or paths evaluated for this pair.
     pub count: usize,
 }
@@ -403,6 +414,26 @@ impl Analysis {
                 }
             }
         }
+        // The reference names `target` alone: deep for every proper ancestor of it.
+        let named = [target.to_owned()];
+        let deep = (!external
+            && (path::ancestors(target).skip(1)).any(|at| {
+                layers
+                    .get(at)
+                    .is_some_and(|l| l.contains_key(&Direction::DEEP))
+            }))
+        .then(|| {
+            let found = verdict_where(
+                layers,
+                target,
+                &Direction::DEEP,
+                Some(source),
+                source,
+                Expects::Kept,
+                &|at| deep(&named, at),
+            );
+            Facet::new(&[convert(found.verdict)])
+        });
         EffectivePair {
             source: source.to_owned(),
             target: target.to_owned(),
@@ -415,6 +446,7 @@ impl Analysis {
             usages,
             transitive: transitive.into_iter().collect(),
             items: Facet::new(&by_range),
+            deep,
             count: classes.len(),
         }
     }

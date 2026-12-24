@@ -13,11 +13,12 @@ use crate::prelude::Prelude;
 use crate::specificity::{Relation, Universe, compare, overlap_outside};
 
 const ITEM_ALONE: &str = "item = ... stands alone in incoming(...): it cannot be combined with an \
-                          item kind, a usage or another item";
+                          item kind, a usage, deep or another item";
 
 // The directions of a section header after its `outgoing` or `incoming`: the side
 // itself, or one direction per scope listed in parentheses. Kinds and usages may stand
-// side by side: `incoming(trait, implement)`. `incoming(item = target)` stands alone;
+// side by side, and `deep` beside them in `incoming(...)`: `incoming(trait, implement)`,
+// `incoming(deep, construct)`. `incoming(item = target)` stands alone;
 // its range is returned as written, with the span of its first token, and resolved per
 // owner by `Policy::resolve`.
 fn directions(input: ParseStream, side: Side) -> syn::Result<(Vec<Direction>, Option<Span>)> {
@@ -74,8 +75,16 @@ fn directions(input: ParseStream, side: Side) -> syn::Result<(Vec<Direction>, Op
                 format!("expected {}", Scope::expected()),
             ));
         };
+        if scope == Scope::Deep && side == Side::Outgoing {
+            return Err(syn::Error::new(
+                ident.span(),
+                "deep requires incoming; a reference is deep with respect to the module \
+                 that declares incoming(deep)",
+            ));
+        }
         let what = match scope {
             Scope::Usage(_) => "usage",
+            Scope::Deep => "deep",
             _ => "item kind",
         };
         let dir = Direction { side, scope };
@@ -1343,7 +1352,7 @@ impl Layer {
 }
 #[cfg(test)]
 mod tests {
-    use super::{Declaration, Domain, Location, Match, Scope, Side, Target};
+    use super::{Declaration, Direction, Domain, Location, Match, Scope, Side, Target};
 
     fn open() -> Location {
         Location {
@@ -1408,7 +1417,7 @@ mod tests {
         assert_eq!(sections[0].policy.rules[0].domains, [Domain::Local]);
 
         const ALONE: &str = "item = ... stands alone in incoming(...): it cannot be combined \
-                             with an item kind, a usage or another item";
+                             with an item kind, a usage, deep or another item";
         for (declaration, message, column) in [
             (
                 "incoming(item = ::std::fs) {}",
@@ -1434,7 +1443,7 @@ mod tests {
             (
                 "incoming(item) {}",
                 "expected trait, inherent, fn, struct, enum, union, type, const, static, macro, \
-                 implement or construct",
+                 implement, construct or deep",
                 29,
             ),
             (
@@ -1467,6 +1476,71 @@ mod tests {
                 "incoming(item = self::A) { default(external, deny); }",
                 "default(external, ...) requires outgoing; incoming rules match local modules only",
                 55,
+            ),
+        ] {
+            let (location, text) = parse(declaration).err().unwrap();
+            assert_eq!(text, message, "{declaration}");
+            assert_eq!(location.column, column, "{declaration}");
+        }
+    }
+
+    #[test]
+    fn parse_deep() {
+        let Declaration(sections) = parse(
+            "incoming(deep) { allow_only(crate::a, reason = \"x\"); allow(crate::b); \
+             expect(crate::c); deny(crate::d); forbid(crate::e); } \
+             incoming(deep) { default(deny); } incoming(deep) { default(local, allow); } \
+             incoming(deep) {}",
+        )
+        .unwrap();
+        let rules = &sections[0].policy.rules;
+        assert_eq!(rules.len(), 7);
+        for rule in rules {
+            assert_eq!(rule.directions, [Direction::DEEP]);
+        }
+        // Local modules only, like every incoming.
+        for rule in [&rules[0], &rules[5], &rules[6]] {
+            assert_eq!(rule.domains, [Domain::Local]);
+        }
+        // Beside kinds and usages, the same rule in each scope.
+        let Declaration(sections) =
+            parse("incoming(deep, construct, fn) { deny(crate::a); }").unwrap();
+        let spelled: Vec<_> = (sections[0].policy.rules[0].directions.iter())
+            .map(Direction::keyword)
+            .collect();
+        assert_eq!(
+            spelled,
+            ["incoming(deep)", "incoming(construct)", "incoming(fn)"]
+        );
+        const OUTGOING: &str = "deep requires incoming; a reference is deep with respect to \
+                                the module that declares incoming(deep)";
+        for (declaration, message, column) in [
+            ("outgoing(deep) {}", OUTGOING, 29),
+            ("outgoing(fn, deep) {}", OUTGOING, 33),
+            ("outgoing(deep) { deny(crate::a); }", OUTGOING, 29),
+            ("incoming(deep, deep) {}", "duplicate incoming deep", 35),
+            ("incoming(deep = self::a) {}", "expected `,`", 34),
+            (
+                "incoming(deep, item = self::A) {}",
+                "item = ... stands alone in incoming(...): it cannot be combined with an item \
+                 kind, a usage, deep or another item",
+                35,
+            ),
+            (
+                "incoming(deep) { deny_transitive(crate::a); }",
+                "deny_transitive requires outgoing",
+                37,
+            ),
+            (
+                "incoming(deep) { default(external, deny); }",
+                "default(external, ...) requires outgoing; incoming rules match local modules only",
+                45,
+            ),
+            (
+                "incoming(deep) { deny(direct(crate::a)); }",
+                "direct(...) requires outgoing; an incoming target is the using module, not a \
+                 definition",
+                42,
             ),
         ] {
             let (location, text) = parse(declaration).err().unwrap();
@@ -1650,7 +1724,7 @@ mod tests {
             (
                 "incoming(call) {}",
                 "expected trait, inherent, fn, struct, enum, union, type, const, static, macro, \
-                 implement or construct",
+                 implement, construct or deep",
                 29,
             ),
         ] {
@@ -1720,7 +1794,7 @@ mod tests {
         assert_eq!(
             message,
             "expected trait, inherent, fn, struct, enum, union, type, const, static, macro, \
-             implement or construct"
+             implement, construct or deep"
         );
         assert_eq!((location.line, location.column), (3, 29));
     }

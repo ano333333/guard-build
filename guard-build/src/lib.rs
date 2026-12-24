@@ -191,12 +191,26 @@ pub struct Reference {
     /// How the reference uses a local definition, if in one of the ways rules can name.
     /// None for external paths, qualifiers and paths read from macro tokens.
     pub usage: Option<Usage>,
-    /// The type in `Type::member`, checked only by `outgoing(kind)`, `incoming(kind)` and
-    /// `incoming(item = ...)`.
+    /// The modules the path names as written: every prefix of the path, the whole path
+    /// included, that resolves to a module, outermost first and each once. `crate`,
+    /// `self`, `super` and an alias count as the module they resolve to, and a path in
+    /// a `use` group continues the paths around it. For a qualifier, those of the path
+    /// up to the type. Empty for a name a `use` brought in (`User`, `User::new`), and
+    /// always for a method call, a path read from macro tokens or an attribute and an
+    /// external path. `incoming(deep)` reads it.
+    pub named: Vec<String>,
+    /// The type in `Type::member`, checked only by `outgoing(kind)`, `incoming(kind)`,
+    /// `incoming(item = ...)` and, where the member is defined outside the owner's
+    /// subtree or unknown, `incoming(deep)`: the reference of a member defined inside
+    /// is checked with the same path instead. Also recorded when the member does not
+    /// resolve, as the method of an external trait in `User::default()`.
     pub qualifier: bool,
     /// One per direction that applies, in the order outgoing, incoming, outgoing(kind),
     /// incoming(kind), outgoing(usage), incoming(usage), then one `incoming(item = ...)`
-    /// for each range that names the item, sorted by spelling. Empty when the
+    /// for each range that names the item, sorted by spelling, then `incoming(deep)`
+    /// when a layer of it applies to the reference: when the defining module or an
+    /// ancestor of it, outside which the using module lies, declares `incoming(deep)`
+    /// and has a proper descendant among [`Reference::named`]. Empty when the
     /// declarations are invalid.
     pub checks: Vec<Check>,
 }

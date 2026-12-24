@@ -56,6 +56,94 @@ flowchart LR
 例えば `clients` は `requests` の型を利用することも再公開することもできません。
 Rust の可視性による制限も引き続き適用されます。
 
+### incoming で公開窓口を強制する（incoming(deep)）
+
+`incoming(deep)` は、宣言したモジュールのサブモジュールを名指しして書かれた参照だけを制限します。
+宣言したモジュール自身を経由した参照（再公開された名前）は対象外なので、「外からは窓口の名前で参照する」という方針を利用元ごとに指定できます。
+
+```rust
+mod domain {
+    import_guard::architecture! {
+        incoming(deep) {
+            allow_only(crate::service, reason = "domain の型は crate::domain から import する");
+        }
+    }
+    pub mod internal { pub struct User; }
+    pub use internal::User;
+}
+```
+
+```rust
+// crate::ui
+use crate::domain::User;            // OK（deep ではない）
+use crate::domain::internal::User;  // 違反
+// crate::service
+use crate::domain::internal::User;  // OK（allow_only の対象）
+```
+
+```mermaid
+flowchart LR
+    U["ui"] -->|許可| D["domain（宣言元）"]
+    D --> I["domain::internal"]
+    S["service"] -->|許可| I
+    U -.->|禁止| I
+```
+
+違反は `crate::ui -> crate::domain::internal::User violates incoming(deep) allow_only(crate::service) at ...` と報告し、`reason` があれば続けて示します。
+利用元に書く `outgoing { deny(crate::domain::internal); }` は定義元で照合するので、上の2つの `use` を区別できません。
+
+| 宣言（`domain/mod.rs`） | 意味 |
+|---|---|
+| `incoming(deep) { default(deny); }` | 外からは必ず `crate::domain::名前` で参照する |
+| `incoming(deep) { allow_only(crate::service); }` | `service` だけはサブモジュールを直接参照してよい |
+| `incoming(deep) { deny(crate::ui); }` | `ui` だけ窓口を強制する |
+
+参照ごとに、書かれたパスが名指ししたモジュールを記録します。パスの接頭辞（パス全体を含む）のうち、モジュールに解決されるもの全てです。
+名指ししたモジュールの中に宣言元の真の子孫が1つでもあれば、その参照は宣言元に対して deep です。
+
+| 書き方 | 名指ししたモジュール |
+|---|---|
+| `crate::domain::internal::User::new()` | `crate`、`crate::domain`、`crate::domain::internal` |
+| `use crate::domain::internal;` | 同上 |
+| `use crate::domain::internal::*;`、`use crate::domain::internal::{*};` | 同上（glob の前のパスを全体として扱います） |
+| `use crate::domain::{internal::User, Other};` の `internal::User` | 同上（入れ子の `use` は外側のパスを連結します） |
+| `use crate::domain::internal as i;` の後の `i::User` | `crate::domain::internal`（別名、`self`、`super` は解決先のモジュールで記録します） |
+| `use crate::domain::User;` | `crate`、`crate::domain`（deep ではない） |
+| `use` で取り込んだ名前（`User`、`User::new()`） | なし（その `use` 自体を検査済みです） |
+
+- `incoming(deep) { ... }` だけを書けます。`outgoing(deep)` は宣言エラーです（どのモジュールに対して deep かが決まらないため）。
+- ブロックの中には `incoming` と同じ操作（`allow`、`expect`、`allow_only`、`deny`、`forbid`、`default`）を書けます。操作の対象は利用元のモジュールです。
+- `incoming(deep, construct)` のように定義の種類・利用の種類と並べて書けます。それぞれの分類に同じ規則を置いたのと同じです。`item = ...` とは併記できません。
+- 判定は他の `incoming(分類)` と同じく、定義元のモジュールから祖先へ階層をたどります。違いは、参照が deep でない階層を飛ばすことだけです。
+  継承・具体性・既定・`forbid` の扱いは変わりません。
+- 対象になるのは、定義元が宣言元の部分木にある参照です。`domain::internal` が他のモジュールの定義を再公開していて、
+  それを `crate::domain::internal::X` と書いた場合は、定義元が `domain` の外なので `domain` の `incoming(deep)` では検査しません。
+- 宣言元の部分木の内側からの参照には適用しません。`domain` 自身の `pub use internal::User;` は違反になりません。
+- 分類なしの `incoming`、`incoming(種類)`、`incoming(item = ...)` とは独立した検査です。
+  `incoming { allow(crate::ui); }` を併記しても、`incoming(deep)` の違反は解除されません。
+- 入れ子にもできます。`domain` と `domain::internal` の両方が `incoming(deep)` を持つ場合、`crate::domain::internal::sub::X` は両方に対して deep で、
+  子（`internal`）の階層が先に判定します。`crate::domain::internal::X` は `internal` に対しては deep ではないので、`domain` の階層だけが判定します。
+- `expect` も使えます。`incoming(deep) { expect(crate::ui); default(deny); }` は、`ui` に deep な参照があれば充足し、なければ `unfulfilled_expect` です。
+- サブモジュールのないモジュールでは deep な参照があり得ないので、`incoming(deep)` の規則は [`ineffective_rule`](#宣言の警告) の警告になります。
+  `incoming(deep, construct)` のように他の分類と併記した規則は、`incoming(deep)` の分だけを警告します。
+
+次の参照は書かれたパスを持たないか、パスを解決できないため、`incoming(deep)` の対象になりません。
+
+- メソッド呼び出し（`user.save()`）。書かれたパスがありません。
+- マクロの引数と属性の中のパス（`vec![crate::domain::internal::User::new()]`、`#[derive(...)]`、serde の文字列）。
+  トークンから読み取った参照なので、名指ししたモジュールを記録しません。
+- 未解決のパスと外部パス。
+- 修飾子（`crate::domain::internal::User::new()` の `User`）。同じパスの本体の参照（`User::new`）を検査するので、重複して報告しません。
+  ただし本体の定義元が宣言元の部分木の外にある場合は、本体の参照が宣言元の階層を通らないので、代わりに修飾子を検査します。
+  他のモジュールのトレイトのメソッド（`crate::domain::internal::User::make()` の `make` が `crate::traits::Make` のメソッド）、
+  外部クレートのトレイトのメソッドなど解決できない関連項目（`crate::domain::internal::User::default()`）、
+  型エイリアス経由で書いた他のモジュールの列挙型のバリアント（`crate::domain::internal::Alias::Variant`）が該当します。
+  違反は `crate::ui -> crate::domain::internal::User violates incoming(deep) ...` と、型への参照として報告します。
+  修飾子が名指ししたモジュールは、型までのパス（`crate::domain::internal::User`）から求めます。
+
+全ての利用元に同じ経路を強制するだけなら、Rust の可視性で足ります（`mod internal` を非公開にして `pub use` する）。
+`incoming(deep)` が役立つのは、上の例のように利用元によって通ってよい経路が違う場合です。`pub(in path)` は祖先のモジュールしか指定できません。
+
 ### incoming で定義の種類ごとに利用元を制限する
 
 `incoming(...)` の括弧には、定義の種類（何を参照しているか）と利用の種類（どのように利用しているか）を書けます。
@@ -260,6 +348,7 @@ import_guard::architecture! {
 - 親からの継承とパスの具体性は、分類ごとに判定します。親の `outgoing(fn) { deny(crate::domain); }` は、
   子の `outgoing(fn) { allow(crate::domain::load); }` で解除できますが、子の分類なしの `outgoing` の `allow` では解除できません。
 - `User::new()` の `User` のような型名の部分（修飾子）も、その種類の `outgoing(種類)` で検査します。
+  関連項目を解決できない場合（外部クレートのトレイトのメソッドを呼ぶ `User::default()` など）も、型が解決できれば修飾子として検査します。
   例えば `outgoing(struct) { deny(crate::domain); }` は `User::new()` の `User` を禁止します。
   分類なしの `outgoing` は、従来どおり修飾子を検査しません。
 
@@ -398,7 +487,7 @@ import_guard::architecture! {
 - `expect` は、それがなければ違反になる参照が存在することを期待した例外です。
 
 `expect(対象, ..., reason = "...")` は `allow` を書ける場所すべて（`outgoing`、`incoming`、分類付きの `outgoing(...)`・`incoming(...)`、
-`incoming(item = ...)`）に書けます。対象は1つ以上必要で、`expect()` は宣言エラーです。`reason` は任意です。
+`incoming(item = ...)`、`incoming(deep)`）に書けます。対象は1つ以上必要で、`expect()` は宣言エラーです。`reason` は任意です。
 
 判定では `allow` と同じに扱います。
 
@@ -924,6 +1013,8 @@ cfg で無効なモジュールや定義は存在しないものとして扱う�
   効果がないと判定するのは、既定を持つパスの種類が全くない場合だけです（例 クレートルートの `default(local, deny)`、
   `incoming { default(deny); }`、自クレート内だけを対象にした `allow_only`、`incoming` で外部パスだけを対象にした `allow_only`）。
   ルートの `outgoing` で外部パスの既定を持つ規則（`default(deny)`、`default(external, ...)`、`allow_only(::std)`、空の `allow_only()`）は有効です。
+- `incoming(deep)` はサブモジュールのないモジュールでは適用される参照があり得ません。他の分類と併記した規則（`incoming(deep, construct)`）は、
+  `incoming(deep)` の分だけを報告し、残りの分類にはほかの警告を通常どおり適用します。
 - `acyclic()` と `acyclic(depth = N)` はサブモジュールのないモジュールでは循環を作れません。`deny_transitive` は経路が部分木を出入りできるため報告しません。
 
 `redundant_rule` は対象の順序や `crate::x` と `crate::x::**` のような同じ集合の書き分けを同一とみなします。
@@ -1192,7 +1283,7 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 |---|---|
 | `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`expect` は `allow` と同じ許可の線で描いてラベルを `expect` とし、未充足なら「(未使用)」の代わりに「(未充足)」を付けます。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は覆うパスの種類ごとに「(境界外の自クレート)」と（`outgoing` では）「(外部クレート)」への禁止の破線、`default(...)` はパスの種類ごとに「(境界外の自クレート)」または「(外部クレート)」への許可の実線か禁止の破線、`acyclic()` と `acyclic(depth = N)` は宣言どおりのノードの注記、`forbid` は暗い赤の太い破線（JSON の `style` は `forbid`）、`deny_transitive` は紫の太い破線です |
 | `dependencies` | 実際の参照。モジュールの組ごとの参照数と違反数を示します。違反を含む組は赤の太線です。`acyclic()`、`acyclic(depth = N)`、`deny_transitive` の違反経路の各段にも注記を付けます。`acyclic(depth = N)` の段は、まとめた後の単位ではなく、段を作った実際の参照元と参照先のモジュールの組に付けます |
-| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。利用の種類の内訳（`out(construct)`、`in(implement)` など）も表示しますが、組全体の分類には含めません。`incoming(item = ...)` は、定義に一致した範囲の判定をまとめて `in(item)` として表示し、組全体の分類に含めます（JSON の `direction` は `incoming(item)`）。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
+| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。利用の種類の内訳（`out(construct)`、`in(implement)` など）も表示しますが、組全体の分類には含めません。`incoming(item = ...)` は、定義に一致した範囲の判定をまとめて `in(item)` として表示し、組全体の分類に含めます（JSON の `direction` は `incoming(item)`）。`incoming(deep)` は、それを宣言したモジュールの真の子孫を定義元とする組にだけ `in(deep)` として表示し、組全体の分類には含めません。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
 
 `effective` では、定義元のモジュール自身と、そこに定義された項目（構造体、列挙型とバリアント、トレイトとその項目、型固有の関連項目、関数など）を
 1つずつ参照したとみなして判定します。例えば型は使えても `User::new()` は禁止される組は「混在」です。
@@ -1208,6 +1299,9 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 `incoming(item = ...)` は、判定する定義ごとに、その定義に一致する範囲の判定を組全体の判定に含めます。
 `--kind` を指定した場合も、その種類の定義に一致する範囲は含めます。
 内訳の `in(item)` は、範囲がどれかの定義を許可または禁止した組にだけ付けます。
+仮想的な参照には書かれたパスもないので、`incoming(deep)` の規則も組全体の判定に含めません。
+代わりに、`incoming(deep)` を宣言したモジュールの真の子孫を定義元とする組に、内訳 `in(deep)` を付けます。
+これは定義元のモジュールを名指しした参照（`定義元::名前`）に対する判定です。利用元が宣言元の部分木の内側にある組では「制約なし」です。
 `--include-unconstrained` を付けない場合、制約がなく参照もない組は描きません。
 
 JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": ["local"]}` のような既定を持ちます。
@@ -1217,7 +1311,8 @@ JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": 
 `depth` は `acyclic(depth = N)` の N で、`acyclic()` とほかの規則では `null` です。
 違反経路（`paths` の各要素）は、`path` に経路（`acyclic(depth = N)` ではまとめた後の単位）、`steps` に各段の実際の参照元と参照先
 （`{"from": ..., "to": ...}`）、`locations` に各段の参照位置を持ちます。
-参照（dependencies の `samples` の各要素）は、`kind` に定義の種類、`usage` に利用の種類（`"implement"`、`"construct"`、なければ `null`）を持ちます。
+参照（dependencies の `samples` の各要素）は、`kind` に定義の種類、`usage` に利用の種類（`"implement"`、`"construct"`、なければ `null`）、
+`named` に書かれたパスが名指ししたモジュールの配列（外側から順。なければ空）を持ちます。
 
 ### フィルタ
 
@@ -1228,7 +1323,7 @@ JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": 
 |---|---|
 | `--depth N` | `crate` から N 段より深いモジュールをまとめます。まとめた組の判定が異なる場合は「混在」です |
 | `--focus crate::domain` | そのモジュールか子孫に接する線だけを残します |
-| `--kind trait`（分類を指定します。定義の種類は `trait`、`inherent`、`fn`、`struct`、`enum`、`union`、`type`、`const`、`static`、`macro`、利用の種類は `implement`、`construct`。`--kind inherent,macro` のように複数指定可） | rules は分類なしの規則と該当する分類の `incoming(...)`・`outgoing(...)` の規則（`incoming(item = ...)` の規則は除きます）、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します。利用の種類を指定すると、dependencies はその利用の参照だけに絞り、effective はその利用に該当する種類の定義（`implement` は `trait`、`construct` は `struct`・`enum`・`union`）に対する判定を示します。複数指定した場合は、いずれかの分類に一致するものを残します |
+| `--kind trait`（分類を指定します。定義の種類は `trait`、`inherent`、`fn`、`struct`、`enum`、`union`、`type`、`const`、`static`、`macro`、利用の種類は `implement`、`construct`、ほかに `deep`。`--kind inherent,macro` のように複数指定可） | rules は分類なしの規則と該当する分類の `incoming(...)`・`outgoing(...)` の規則（`incoming(item = ...)` の規則は除きます）、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します。利用の種類を指定すると、dependencies はその利用の参照だけに絞り、effective はその利用に該当する種類の定義（`implement` は `trait`、`construct` は `struct`・`enum`・`union`）に対する判定を示します。`deep` を指定すると、rules は `incoming(deep)` の規則を残し、dependencies は `incoming(deep)` の検査を受けた参照（`checks` に `incoming(deep)` がある参照）だけに絞ります。サブモジュールを名指ししただけで、どの `incoming(deep)` も適用されなかった参照は含めません。`deep` は定義の種類を選ばないので、effective は `deep` だけを指定した場合は指定なしと同じ組を判定します。複数指定した場合は、いずれかの分類に一致するものを残します |
 | `--deny-only` | 禁止を含む規則（`allow`、`expect`、`default(..., allow)` 以外）、違反のある参照、「禁止」「混在」の組と推移制約だけを示します |
 | `--violations` | 実際に違反した規則、違反を含む組、違反経路だけを示します。違反は `--kind` と `--local-only` で絞った参照から数えます。dependencies では違反を含む組の参照数は違反以外も含む総数です |
 | `--local-only` | 外部パスのノードと線を全てのビューから除きます。大きなクレートで Mermaid の線の上限（標準500本）に当たる場合に使います |

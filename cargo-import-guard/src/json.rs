@@ -152,6 +152,7 @@ fn reference(reference: &Reference) -> Value {
         "location": reference.location.to_string(),
         "kind": reference.kind.map(|k| k.keyword()),
         "usage": reference.usage.map(|u| u.keyword()),
+        "named": reference.named,
         "qualifier": reference.qualifier,
         "checks": reference.checks.iter().map(|c| {
             let mut v = verdict(c.verdict);

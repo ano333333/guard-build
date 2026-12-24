@@ -25,6 +25,14 @@ pub(crate) struct Edge {
     pub kind: Option<Kind>,
     /// Only on an edge to a local definition that comes from a path in the syntax.
     pub usage: Option<Usage>,
+    /// The modules the path names as written; see [`named`]. For a qualifier, those
+    /// of the path up to the type. Empty for a method call, a path read from macro
+    /// tokens and an external or unresolved path.
+    pub named: Vec<String>,
+    /// Only on a qualifier: the local module that defines the member the path goes on
+    /// to, the `new` of `Type::new`. None when the member is external or unresolved,
+    /// and on every other edge.
+    pub member: Option<String>,
 }
 
 /// An active `architecture!` invocation, not yet parsed.
@@ -262,6 +270,8 @@ pub(crate) fn extract(
                             loc: location(&node),
                             kind: None,
                             usage: None,
+                            named: vec![],
+                            member: None,
                         })
                     }
                 }
@@ -288,24 +298,44 @@ pub(crate) fn extract(
                             loc,
                             kind,
                             usage: None,
+                            named: vec![],
+                            member: None,
                         });
                     }
                 }
                 continue;
             }
-            let Some(p) = ast::Path::cast(node.clone()) else {
-                continue;
+            // The glob of a group, `use a::b::{*};`, has no path of its own: it stands
+            // for the path of the tree around its group, as in `use a::b::*;`.
+            let glob = ast::UseTree::cast(node.clone())
+                .filter(|tree| tree.star_token().is_some() && tree.path().is_none());
+            let p = if glob.is_some() {
+                let around = (node.ancestors().skip(1))
+                    .take_while(|n| {
+                        ast::UseTree::can_cast(n.kind()) || ast::UseTreeList::can_cast(n.kind())
+                    })
+                    .filter_map(ast::UseTree::cast)
+                    .find_map(|tree| tree.path());
+                let Some(around) = around else {
+                    continue;
+                };
+                around
+            } else {
+                let Some(p) = ast::Path::cast(node.clone()) else {
+                    continue;
+                };
+                if let Some(parent) = node.parent() {
+                    if ast::Path::can_cast(parent.kind()) {
+                        continue;
+                    }
+                    if let Some(tree) = ast::UseTree::cast(parent)
+                        && tree.use_tree_list().is_some()
+                    {
+                        continue;
+                    }
+                }
+                p
             };
-            if let Some(parent) = node.parent() {
-                if ast::Path::can_cast(parent.kind()) {
-                    continue;
-                }
-                if let Some(tree) = ast::UseTree::cast(parent)
-                    && tree.use_tree_list().is_some()
-                {
-                    continue;
-                }
-            }
             if node
                 .parent()
                 .and_then(ast::MacroCall::cast)
@@ -326,9 +356,10 @@ pub(crate) fn extract(
             };
             // A `use` imports the name in every namespace: a macro beside the function
             // or type of the same name is a reference of its own.
-            if node
-                .parent()
-                .is_some_and(|n| ast::UseTree::can_cast(n.kind()))
+            if (glob.is_some()
+                || node
+                    .parent()
+                    .is_some_and(|n| ast::UseTree::can_cast(n.kind())))
                 && !matches!(resolution, Some(PathResolution::Def(ModuleDef::Macro(_))))
                 && let Some(PathResolution::Def(found @ ModuleDef::Macro(_))) =
                     sem.resolve_path_per_ns(&p).and_then(|r| r.macro_ns)
@@ -342,6 +373,8 @@ pub(crate) fn extract(
                     loc: location(&node),
                     kind: found.kind,
                     usage: None,
+                    named: named(&sem, &db, &p),
+                    member: None,
                 });
             }
             // Where the path stands: an expression that makes a value of what it names,
@@ -357,6 +390,32 @@ pub(crate) fn extract(
                     .and_then(|i| i.trait_())
                     .is_some_and(|t| t.syntax() == ty)
             });
+            // The edge of the type in `Type::member`, where `def` is what the whole
+            // path resolves to, if anything, and `member` its definition. A member of
+            // an alias is anything, one of a type an associated item.
+            let qualifier = |def: Option<ModuleDef>, member: Option<&Definition>| {
+                let prefix = p.qualifier()?;
+                let Some(PathResolution::Def(ty)) = sem.resolve_path(&prefix) else {
+                    return None;
+                };
+                let names = ty.as_assoc_item(&db).is_none()
+                    && match ty {
+                        ModuleDef::Adt(_) => def.is_none_or(|d| d.as_assoc_item(&db).is_some()),
+                        ModuleDef::TypeAlias(_) => true,
+                        _ => false,
+                    };
+                let found = definition(&db, ty).filter(|_| names)?;
+                (found.module != source).then(|| Edge {
+                    source: source.clone(),
+                    target: Some(found.module),
+                    item: found.item,
+                    kind: found.kind,
+                    usage: None,
+                    loc: location(&node),
+                    named: named(&sem, &db, &prefix),
+                    member: member.map(|m| m.module.clone()),
+                })
+            };
             let Definition {
                 module: target,
                 item,
@@ -387,32 +446,11 @@ pub(crate) fn extract(
                     // reference to the alias, not to the type it stands for. An alias
                     // is also the only trace of itself in `Alias::Variant`, where the
                     // variant belongs to the enum.
-                    if let Some(prefix) = p.qualifier()
-                        && let Some(PathResolution::Def(ty)) = sem.resolve_path(&prefix)
-                        && ty.as_assoc_item(&db).is_none()
-                        && match ty {
-                            ModuleDef::Adt(_) => def.as_assoc_item(&db).is_some(),
-                            ModuleDef::TypeAlias(_) => true,
-                            _ => false,
-                        }
-                        && let Some(Definition {
-                            module: target,
-                            item,
-                            kind,
-                            ..
-                        }) = definition(&db, ty)
-                        && target != source
-                    {
-                        qualifiers.push(Edge {
-                            source: source.clone(),
-                            target: Some(target),
-                            item,
-                            kind,
-                            usage: None,
-                            loc: location(&node),
-                        });
+                    let found = definition(&db, def);
+                    if let Some(edge) = qualifier(Some(def), found.as_ref()) {
+                        qualifiers.push(edge);
                     }
-                    let Some(found) = definition(&db, def) else {
+                    let Some(found) = found else {
                         continue;
                     };
                     if found.module == source {
@@ -421,6 +459,11 @@ pub(crate) fn extract(
                     found
                 }
                 None => {
+                    // The member may be unknown, a method of an external trait in
+                    // `User::default()`; the type before it is named all the same.
+                    if let Some(edge) = qualifier(None, None) {
+                        qualifiers.push(edge);
+                    }
                     for path in imports.resolve(&p, &|first| local(&scope, first)) {
                         // Importing the declaration macro to rename it is not a dependency.
                         if path::is_external(&path) && path != "::import_guard::architecture" {
@@ -431,6 +474,8 @@ pub(crate) fn extract(
                                 loc: location(&node),
                                 kind: None,
                                 usage: None,
+                                named: vec![],
+                                member: None,
                             });
                         }
                     }
@@ -451,6 +496,8 @@ pub(crate) fn extract(
                 loc: location(&node),
                 kind,
                 usage,
+                named: named(&sem, &db, &p),
+                member: None,
             });
         }
     }
@@ -497,6 +544,52 @@ pub(crate) fn extract(
         referenced,
         prelude,
     }
+}
+
+/// The modules a path names as written: every prefix of the path, the whole path
+/// included, that resolves to a module, outermost first and each module once, where the
+/// path first names it. A path in a `use` group continues the paths of the trees around
+/// it, so `internal::User` in `use crate::domain::{internal::User};` names `crate`,
+/// `crate::domain` and `crate::domain::internal`. A module is recorded by its own path,
+/// whatever the prefix calls it: `super`, `self`, an alias or a re-exported name.
+///
+/// The whole path of a macro call names the macro, never a module that shares its
+/// name, so only its qualifiers count.
+fn named(sem: &Semantics<'_, RootDatabase>, db: &RootDatabase, path: &ast::Path) -> Vec<String> {
+    let mut found = vec![];
+    // The path this one is a prefix of, which is what stands in a `use` tree.
+    let mut top = (path.syntax().ancestors())
+        .take_while(|n| ast::Path::can_cast(n.kind()))
+        .filter_map(ast::Path::cast)
+        .last()
+        .unwrap_or_else(|| path.clone());
+    let call = (path.syntax().parent()).is_some_and(|n| ast::MacroCall::can_cast(n.kind()));
+    let mut current = if call {
+        path.qualifier()
+    } else {
+        Some(path.clone())
+    };
+    while let Some(prefix) = current {
+        if let Some(PathResolution::Def(ModuleDef::Module(module))) = sem.resolve_path(&prefix) {
+            found.push(name(db, module));
+        }
+        current = prefix.qualifier().or_else(|| {
+            // The nearest tree around the group this path is in that has a path.
+            let outer = (top.syntax().ancestors().skip(2))
+                .take_while(|n| {
+                    ast::UseTree::can_cast(n.kind()) || ast::UseTreeList::can_cast(n.kind())
+                })
+                .filter_map(ast::UseTree::cast)
+                .find_map(|tree| tree.path())?;
+            top = outer.clone();
+            Some(outer)
+        });
+    }
+    // Innermost first so far.
+    found.reverse();
+    let mut seen = HashSet::new();
+    found.retain(|module| seen.insert(module.clone()));
+    found
 }
 
 // Whether an expression is, or is part of, the left side of a destructuring assignment:

@@ -395,6 +395,10 @@ fn effective(names: &Names, mut pairs: Vec<EffectivePair>) -> Vec<String> {
             if p.items.status != import_guard_build::Status::Unconstrained {
                 write!(line, " in(item)={}", names.facet(&p.items)).unwrap();
             }
+            // Only below a module that declares incoming(deep).
+            if let Some(deep) = &p.deep {
+                write!(line, " in(deep)={}", names.facet(deep)).unwrap();
+            }
             if !p.transitive.is_empty() {
                 write!(line, " transitive={}", names.rules(&p.transitive)).unwrap();
             }
@@ -477,12 +481,14 @@ pub fn structured(analysis: &Analysis) -> String {
         }
     }
 
+    // Only in a crate that declares incoming(deep), the one reader of the named modules.
+    let deep = (analysis.rules.iter()).any(|r| r.directions.contains(&Direction::DEEP));
     let mut references: Vec<_> = analysis
         .references
         .iter()
         .map(|r| {
             let mut text = format!(
-                "  {} {} -> {} target={} kind={}{}{}",
+                "  {} {} -> {} target={} kind={}{}{}{}",
                 normalize(&r.location.to_string()),
                 r.source,
                 r.item,
@@ -492,6 +498,11 @@ pub fn structured(analysis: &Analysis) -> String {
                 r.usage
                     .map_or_else(String::new, |u| format!(" usage={}", u.keyword())),
                 if r.qualifier { " qualifier" } else { "" },
+                if deep && !r.named.is_empty() {
+                    format!(" named=[{}]", r.named.join(", "))
+                } else {
+                    String::new()
+                },
             );
             if r.violates() {
                 text.push_str(" VIOLATES");

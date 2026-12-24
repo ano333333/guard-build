@@ -7,7 +7,9 @@
 //! - a direct check of an extracted reference (outgoing and incoming of each edge,
 //!   outgoing(kind) and incoming(kind) of each edge and qualifier, outgoing(usage) and
 //!   incoming(usage) of each edge with a usage, incoming(item = ...) of each edge and
-//!   qualifier a range names) walks the layers from
+//!   qualifier a range names, incoming(deep) of each edge and qualifier a layer of it
+//!   applies to)
+//!   walks the layers from
 //!   the owner up to, but not into, the referenced subtree, and
 //!   - a forbid target of any visited layer matches the path, even above the nearest
 //!     matching forbid or a layer that already decided, or
@@ -54,6 +56,7 @@ fn unchecked(edge: &Edge, qualifier: bool) -> Reference {
         location: edge.loc.clone(),
         kind: edge.kind,
         usage: edge.usage,
+        named: edge.named.clone(),
         qualifier,
         checks: vec![],
     }
@@ -141,34 +144,49 @@ pub(crate) fn evaluate(
             loc,
             kind,
             usage,
+            named,
+            member,
         } = edge;
+        // The layers of incoming(deep) that take this reference: those it is deep for.
+        // A qualifier leaves a layer to the reference of its member when the member
+        // is defined in that layer's subtree, which the layer checks with the same
+        // path; it stands in where the member is defined outside, or nowhere.
+        let takes = |at: &str| {
+            deep(named, at)
+                && !(qualifier && member.as_deref().is_some_and(|m| path::within(m, at)))
+        };
         let mut reference = unchecked(edge, qualifier);
         // In this order: outgoing and incoming, which leave qualifiers alone, then
         // outgoing(kind) and incoming(kind), then outgoing(usage) and incoming(usage),
-        // then the incoming(item = ...) of each range that names the item.
+        // then the incoming(item = ...) of each range that names the item, then
+        // incoming(deep) where a layer of it applies.
         // The outgoing side walks up from the using module and matches the item; the
         // incoming side walks up from the defining module and matches the using module.
         let mut checks = vec![];
         let mut check = |dir: Direction| {
-            let judge = |expects| match (dir.side, target) {
-                (Side::Outgoing, _) => Some(verdict(
-                    &layers,
-                    source,
-                    &dir,
-                    target.as_deref(),
-                    item,
-                    expects,
-                )),
-                (Side::Incoming, Some(target)) => Some(verdict(
-                    &layers,
-                    target,
-                    &dir,
-                    Some(source),
-                    source,
-                    expects,
-                )),
-                (Side::Incoming, None) => None,
-            };
+            let judge =
+                |expects| match (dir.side, target) {
+                    (Side::Incoming, Some(target)) if dir.scope == Scope::Deep => Some(
+                        verdict_where(&layers, target, &dir, Some(source), source, expects, &takes),
+                    ),
+                    (Side::Outgoing, _) => Some(verdict(
+                        &layers,
+                        source,
+                        &dir,
+                        target.as_deref(),
+                        item,
+                        expects,
+                    )),
+                    (Side::Incoming, Some(target)) => Some(verdict(
+                        &layers,
+                        target,
+                        &dir,
+                        Some(source),
+                        source,
+                        expects,
+                    )),
+                    (Side::Incoming, None) => None,
+                };
             let Some(decision) = judge(Expects::Kept) else {
                 return;
             };
@@ -214,6 +232,9 @@ pub(crate) fn evaluate(
             ranges(&layers, target, item, source)
                 .into_iter()
                 .for_each(&mut check);
+            if deep_checked(&layers, target, source, &takes) {
+                check(Direction::DEEP);
+            }
         }
         for (dir, decision) in checks {
             for &id in &decision.matched {
@@ -306,6 +327,22 @@ pub(crate) fn ranges(layers: &Layers, module: &str, item: &str, source: &str) ->
     found.into_iter().map(|(_, dir)| dir.clone()).collect()
 }
 
+/// Whether a reference that names the modules `named` as written is deep with respect
+/// to `owner`: one of them is a proper descendant of `owner`.
+pub(crate) fn deep(named: &[String], owner: &str) -> bool {
+    named.iter().any(|m| m != owner && path::within(m, owner))
+}
+
+/// Whether an `incoming(deep)` layer applies to a reference from `source` whose
+/// definition is in the local module `module`: `module` or an ancestor of it, up to but
+/// not into the first one with `source` in its subtree, declares `incoming(deep)` and
+/// `takes` the reference. Only then is the reference checked by `incoming(deep)`.
+fn deep_checked(layers: &Layers, module: &str, source: &str, takes: &dyn Fn(&str) -> bool) -> bool {
+    path::ancestors(module)
+        .take_while(|at| !path::within(source, at))
+        .any(|at| layer(layers, at, &Direction::DEEP).is_some() && takes(at))
+}
+
 fn check_forbidden(layers: &Layers, universe: Universe, errors: &mut Vec<Diagnostic>) {
     for (owner, by_direction) in layers {
         for (dir, layer) in by_direction {
@@ -330,11 +367,29 @@ pub(crate) fn verdict(
     item: &str,
     expects: Expects,
 ) -> Decision<Option<Result<Hit, Hit>>> {
+    verdict_where(layers, owner, dir, module, item, expects, &|_| true)
+}
+
+// Like `verdict`, over the layers of the modules `applies` accepts only; the others are
+// passed over as if they declared nothing. `incoming(deep)` takes the layers the
+// reference is deep for.
+pub(crate) fn verdict_where(
+    layers: &Layers,
+    owner: &str,
+    dir: &Direction,
+    module: Option<&str>,
+    item: &str,
+    expects: Expects,
+    applies: &dyn Fn(&str) -> bool,
+) -> Decision<Option<Result<Hit, Hit>>> {
     let (mut forbidden, mut decided) = (None, None);
     let mut matched = vec![];
     for at in path::ancestors(owner) {
         if module.is_some_and(|module| path::within(module, at)) {
             break;
+        }
+        if !applies(at) {
+            continue;
         }
         if let Some(layer) = layer(layers, at, dir) {
             // Keep matching forbids above the nearest one, so each is reported as matched.

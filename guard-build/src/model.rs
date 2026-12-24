@@ -37,11 +37,18 @@ pub enum Scope {
     /// same scope, and so share their layers and inheritance, when their ranges are
     /// equal as such lists.
     Item(Vec<Target>),
+    /// The references written through a module below the owner instead of through the
+    /// owner itself: `incoming(deep)`. Only with [`Side::Incoming`]. A layer of the
+    /// owner `A` applies to a reference only when a module the reference names as
+    /// written ([`Reference::named`]) is a proper descendant of `A`.
+    ///
+    /// [`Reference::named`]: crate::Reference::named
+    Deep,
 }
 
 impl Scope {
     /// Spelling inside the parentheses of `outgoing(...)` and `incoming(...)`: `fn`,
-    /// `implement` or `item = crate::a::x, crate::a::y`. None for [`Scope::All`], which
+    /// `implement`, `deep` or `item = crate::a::x, crate::a::y`. None for [`Scope::All`], which
     /// has no parentheses.
     pub fn keyword(&self) -> Option<String> {
         match self {
@@ -52,36 +59,41 @@ impl Scope {
                 let range: Vec<_> = range.iter().map(ToString::to_string).collect();
                 Some(format!("item = {}", range.join(", ")))
             }
+            Self::Deep => Some("deep".to_owned()),
         }
     }
 
-    /// Every scope with a plain keyword: the kinds, then the usages.
+    /// Every scope with a plain keyword: the kinds, then the usages, then `deep`.
     pub fn named() -> impl Iterator<Item = Scope> {
-        (Kind::ALL.into_iter().map(Scope::Kind)).chain(Usage::ALL.into_iter().map(Scope::Usage))
+        (Kind::ALL.into_iter().map(Scope::Kind))
+            .chain(Usage::ALL.into_iter().map(Scope::Usage))
+            .chain([Scope::Deep])
     }
 
     /// Parse a keyword accepted by `outgoing(...)` and `incoming(...)`: a kind of
-    /// definition or a kind of usage. Never a [`Scope::Item`], which is no keyword.
+    /// definition, a kind of usage or `deep` (which only `incoming(...)` takes). Never a
+    /// [`Scope::Item`], which is no keyword.
     pub fn parse(keyword: &str) -> Option<Self> {
         Self::named().find(|s| s.keyword().as_deref() == Some(keyword))
     }
 
     /// What a declaration or a command line may write for a scope: `trait, inherent,
-    /// ..., macro, implement or construct`.
+    /// ..., macro, implement, construct or deep`.
     pub fn expected() -> String {
         let keywords: Vec<_> = Self::named().filter_map(|s| s.keyword()).collect();
         let (last, rest) = keywords.split_last().expect("scopes");
         format!("{} or {last}", rest.join(", "))
     }
 
-    /// What kind of thing the scope names, for messages: `kind`, `usage` or `item`.
-    /// Empty for [`Scope::All`].
+    /// What kind of thing the scope names, for messages: `kind`, `usage`, `item` or
+    /// `deep`. Empty for [`Scope::All`].
     pub(crate) fn noun(&self) -> &'static str {
         match self {
             Self::All => "",
             Self::Kind(_) => "kind",
             Self::Usage(_) => "usage",
             Self::Item(_) => "item",
+            Self::Deep => "deep",
         }
     }
 }
@@ -134,6 +146,12 @@ impl Direction {
         }
     }
 
+    /// `incoming(deep) { ... }`.
+    pub const DEEP: Self = Self {
+        side: Side::Incoming,
+        scope: Scope::Deep,
+    };
+
     /// Whether the direction has a scope narrower than [`Scope::All`].
     pub fn scoped(&self) -> bool {
         self.scope != Scope::All
@@ -145,7 +163,8 @@ impl Direction {
     }
 
     /// Spelling used in declarations: `outgoing`, `incoming`, `outgoing(fn)`,
-    /// `incoming(trait)`, `incoming(implement)` or `incoming(item = crate::a::X)`. A
+    /// `incoming(trait)`, `incoming(implement)`, `incoming(deep)` or
+    /// `incoming(item = crate::a::X)`. A
     /// range of several targets lists them: `incoming(item = crate::a::x, crate::a::y)`.
     pub fn keyword(&self) -> String {
         Self::spelling(std::slice::from_ref(self))
@@ -581,8 +600,17 @@ mod tests {
         assert_eq!(Scope::parse(""), None);
         assert_eq!(
             Scope::expected(),
-            "trait, inherent, fn, struct, enum, union, type, const, static, macro, implement \
-             or construct"
+            "trait, inherent, fn, struct, enum, union, type, const, static, macro, implement, \
+             construct or deep"
+        );
+        assert_eq!(Scope::parse("deep"), Some(Scope::Deep));
+        assert_eq!(Direction::DEEP.keyword(), "incoming(deep)");
+        assert_eq!(
+            Direction::spelling(&[
+                Direction::DEEP,
+                Direction::usage(Side::Incoming, Usage::Construct)
+            ]),
+            "incoming(deep, construct)"
         );
         assert_eq!(
             Kind::ALL.map(Kind::keyword),

@@ -208,6 +208,27 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
             continue;
         }
         let owner = rule.owner.as_str();
+        // Nothing is below a module without submodules, so no reference is deep for it.
+        // A rule that is also in another scope keeps that half and its other checks.
+        if rule.directions.contains(&Direction::DEEP)
+            && !(analysis.modules.iter()).any(|m| m != owner && within(m, owner))
+        {
+            let declaration = model::declaration(
+                &[Direction::DEEP],
+                rule.operation,
+                &rule.domains,
+                &rule.targets,
+            );
+            out.push(about(
+                rule,
+                "ineffective_rule",
+                format!("{declaration} in {owner} never applies: it has no submodules"),
+            ));
+            if rule.directions.iter().all(|d| *d == Direction::DEEP) {
+                flagged.insert(rule.id);
+                continue;
+            }
+        }
         let incoming = incoming(rule);
         let local_outgoing = local_outgoing(rule);
         let (dead, has_local, has_external) = match rule.operation {

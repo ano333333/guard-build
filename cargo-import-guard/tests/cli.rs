@@ -1543,3 +1543,178 @@ fn graph_and_check_show_acyclic_depth() {
     let effective = json("--view effective --violations");
     assert!(edge(&effective, "crate::a::one", "crate::b::one", "violation").is_some());
 }
+
+#[test]
+fn graph_and_check_show_deep() {
+    let dir = workspace(
+        "deep",
+        &[
+            (
+                "Cargo.toml",
+                &format!("{}\n[workspace]\n", package("deep", "")),
+            ),
+            (
+                "src/lib.rs",
+                "pub mod domain {\n    \
+                 import_guard::architecture! {\n        \
+                 incoming(deep) {\n            \
+                 allow_only(crate::service, reason = \"import from crate::domain\");\n        }\n        \
+                 incoming(fn) { deny(crate::ui); }\n    }\n    \
+                 pub mod internal {\n        pub struct User;\n        pub fn load() {}\n    }\n    \
+                 pub use internal::User;\n}\n\
+                 pub mod service {\n    use crate::domain::internal::User;\n}\n\
+                 pub mod ui {\n    \
+                 use crate::domain::User;\n    \
+                 pub fn run() {\n        let _: Option<crate::domain::internal::User> = None;\n        \
+                 let _: Option<User> = None;\n    }\n}\n",
+            ),
+        ],
+    );
+    let (ok, stderr) = check(&dir, "");
+    assert!(!ok, "{stderr}");
+    let expected = "crate::ui -> crate::domain::internal::User violates incoming(deep) \
+                    allow_only(crate::service)";
+    assert!(stderr.contains(expected), "{stderr}");
+    assert!(
+        stderr.contains("reason: import from crate::domain"),
+        "{stderr}"
+    );
+    assert_eq!(stderr.matches(" violates ").count(), 1, "{stderr}");
+
+    let graph = |args: &str| -> Value {
+        let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+            .args(["import-guard", "graph", "--format", "json"])
+            .args(args.split_whitespace())
+            .current_dir(&dir)
+            .env("CARGO_NET_OFFLINE", "true")
+            .output()
+            .unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        serde_json::from_str(&text)
+            .unwrap_or_else(|e| panic!("{e}: {text}\n{}", String::from_utf8_lossy(&output.stderr)))
+    };
+    let labels = |doc: &Value, from: &str, to: &str| -> Vec<String> {
+        edges(doc)
+            .iter()
+            .filter(|e| e["from"] == from && e["to"] == to)
+            .flat_map(|e| e["labels"].as_array().unwrap().clone())
+            .map(|l| l.as_str().unwrap().to_owned())
+            .collect()
+    };
+    const NONE: [&str; 0] = [];
+
+    // rules labels the rule with deep; --kind deep keeps it and drops other scopes.
+    let rules = graph("");
+    assert_eq!(
+        labels(&rules, "crate::service", "crate::domain"),
+        ["incoming(deep) allow_only"]
+    );
+    assert_eq!(
+        labels(&rules, "crate::ui", "crate::domain"),
+        ["incoming(fn) deny (未使用)"]
+    );
+    let rules = graph("--kind deep");
+    assert_eq!(
+        labels(&rules, "crate::service", "crate::domain"),
+        ["incoming(deep) allow_only"]
+    );
+    assert_eq!(labels(&rules, "crate::ui", "crate::domain"), NONE);
+    let rules = graph("--kind fn");
+    assert_eq!(labels(&rules, "crate::service", "crate::domain"), NONE);
+    let rules = graph("--kind deep,fn");
+    assert_eq!(
+        labels(&rules, "crate::ui", "crate::domain"),
+        ["incoming(fn) deny (未使用)"]
+    );
+    assert_eq!(
+        labels(&rules, "crate::service", "crate::domain"),
+        ["incoming(deep) allow_only"]
+    );
+
+    // dependencies --kind deep keeps the references an incoming(deep) checked, not the
+    // ones written through the owner.
+    let samples = |doc: &Value| -> Vec<Value> {
+        edges(doc)
+            .iter()
+            .flat_map(|e| e["details"].as_array().unwrap().clone())
+            .flat_map(|d| d["samples"].as_array().cloned().unwrap_or_default())
+            .collect()
+    };
+    let all = samples(&graph("--view dependencies"));
+    let deep = samples(&graph("--view dependencies --kind deep"));
+    assert!(all.len() > deep.len(), "{all:?}");
+    let seen: Vec<_> = (deep.iter())
+        .map(|s| {
+            let checks = s["checks"].as_array().unwrap();
+            let last = checks.last().unwrap();
+            assert_eq!(last["direction"], "incoming(deep)", "{s}");
+            assert_eq!(
+                s["named"],
+                serde_json::json!(["crate", "crate::domain", "crate::domain::internal"])
+            );
+            (
+                s["source"].as_str().unwrap().to_owned(),
+                last["verdict"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            ("crate::service".to_owned(), "allowed".to_owned()),
+            ("crate::ui".to_owned(), "denied".to_owned()),
+        ]
+    );
+    // Every reference carries the modules it names, empty for an imported name.
+    assert!(all.iter().all(|s| s["named"].is_array()), "{all:?}");
+    assert!(
+        all.iter()
+            .any(|s| s["named"] == serde_json::json!(["crate", "crate::domain"])),
+        "{all:?}"
+    );
+    assert!(all.iter().any(|s| s["named"] == serde_json::json!([])));
+    let violations = samples(&graph("--view dependencies --kind deep --violations"));
+    assert_eq!(violations.len(), 1);
+    assert_eq!(violations[0]["source"], "crate::ui");
+
+    // effective shows the facet on the pairs below the owner, beside the status.
+    let effective = graph("--view effective");
+    assert_eq!(
+        labels(&effective, "crate::ui", "crate::domain::internal"),
+        ["混在 [in(fn):禁止 in(deep):禁止] 参照 3 違反 1"]
+    );
+    // No part of the status: the pair stays unconstrained.
+    assert_eq!(
+        labels(&effective, "crate::service", "crate::domain::internal"),
+        ["制約なし [in(deep):許可] 参照 1"]
+    );
+    // The owner itself is not below an owner.
+    assert_eq!(labels(&effective, "crate::ui", "crate::domain"), NONE);
+    let facets: Vec<_> = edges(&effective)
+        .iter()
+        .find(|e| e["from"] == "crate::service" && e["to"] == "crate::domain::internal")
+        .unwrap()["details"][0]["facets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["direction"].as_str().unwrap().to_owned(),
+                f["status"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        facets.last().unwrap(),
+        &("incoming(deep)".to_owned(), "allowed".to_owned())
+    );
+    // --kind deep alone names no kind of definition: the pairs are judged as without it.
+    assert_eq!(
+        labels(
+            &graph("--view effective --kind deep"),
+            "crate::service",
+            "crate::domain::internal"
+        ),
+        ["制約なし [in(deep):許可] 参照 1"]
+    );
+}
