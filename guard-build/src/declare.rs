@@ -172,6 +172,156 @@ mod tests {
     }
 
     #[test]
+    fn item_ranges_resolve_inside_each_owner() {
+        let modules = [
+            "crate",
+            "crate::m",
+            "crate::m::n",
+            "crate::m::o",
+            "crate::x",
+        ]
+        .map(String::from);
+        let directions = |owner: &str, body: &str| {
+            let declared = declare(&[raw(owner, body)], &modules, Prelude::default());
+            assert!(declared.errors.is_empty(), "{:?}", declared.errors);
+            declared
+                .rules
+                .iter()
+                .map(|r| (r.owner.clone(), r.declaration()))
+                .collect::<Vec<_>>()
+        };
+        let pair = |owner: &str, text: &str| (owner.to_owned(), text.to_owned());
+        // Sorted, each target once, however the range is written.
+        assert_eq!(
+            directions(
+                "crate::m",
+                "incoming(item = self::{b, a::{y, x}, b}) { deny(crate::x); } \
+                 incoming(item = crate::m::{a::{x, y}, b}) { allow(crate::x); } \
+                 incoming(item = exact(self::{b, a})) { deny(crate::x); }"
+            ),
+            [
+                pair(
+                    "crate::m",
+                    "incoming(item = crate::m::a::x, crate::m::a::y, crate::m::b) deny(crate::x)"
+                ),
+                pair(
+                    "crate::m",
+                    "incoming(item = crate::m::a::x, crate::m::a::y, crate::m::b) allow(crate::x)"
+                ),
+                pair(
+                    "crate::m",
+                    "incoming(item = exact(crate::m::a), exact(crate::m::b)) deny(crate::x)"
+                ),
+            ]
+        );
+        // One range per selected owner; the targets of the rules resolve as ever.
+        assert_eq!(
+            directions(
+                "crate::m",
+                "for(*) { incoming(item = self::Id) { deny(super::super::x); } }"
+            ),
+            [
+                pair(
+                    "crate::m::n",
+                    "incoming(item = crate::m::n::Id) deny(crate::x)"
+                ),
+                pair(
+                    "crate::m::o",
+                    "incoming(item = crate::m::o::Id) deny(crate::x)"
+                ),
+            ]
+        );
+        // The owner itself, a wildcard below it and anything in the crate root are inside.
+        for (owner, body) in [
+            ("crate::m", "incoming(item = self) { deny(crate::x); }"),
+            (
+                "crate::m",
+                "incoming(item = direct(self::*)) { deny(crate::x); }",
+            ),
+            (
+                "crate::m",
+                "incoming(item = self::**::Id) { deny(crate::x); }",
+            ),
+            (
+                "crate::m::n",
+                "incoming(item = super::n::Id) { deny(crate::x); }",
+            ),
+            ("crate", "incoming(item = crate::*::Id) { deny(crate::x); }"),
+            ("crate", "incoming(item = self::**) { deny(crate::x); }"),
+        ] {
+            assert_eq!(directions(owner, body).len(), 1, "{body}");
+        }
+        // Outside the owner's subtree: an error at the range, also without rules.
+        for (owner, body, message, column) in [
+            (
+                "crate::m",
+                "incoming(item = crate::other::X) {}",
+                "item names definitions inside the declaring module: crate::other::X is \
+                 outside crate::m",
+                32,
+            ),
+            (
+                "crate::m",
+                "incoming(item = self::A) {} incoming(item = super::x::A) { deny(crate::x); }",
+                "item names definitions inside the declaring module: crate::x::A is outside \
+                 crate::m",
+                60,
+            ),
+            (
+                "crate::m",
+                "incoming(item = exact(crate::mm::A)) {}",
+                "item names definitions inside the declaring module: exact(crate::mm::A) is \
+                 outside crate::m",
+                32,
+            ),
+            (
+                "crate::m",
+                "incoming(item = crate::*::A) {}",
+                "item names definitions inside the declaring module: crate::*::A is outside \
+                 crate::m",
+                32,
+            ),
+            (
+                "crate::m",
+                "incoming(item = self::{A, super::B}) {}",
+                "crate, super and :: go before the group, not inside it",
+                42,
+            ),
+            (
+                "crate",
+                "incoming(item = super::A) {}",
+                "super above crate root",
+                32,
+            ),
+        ] {
+            let declared = declare(&[raw(owner, body)], &modules, Prelude::default());
+            let errors: Vec<_> = declared
+                .errors
+                .iter()
+                .map(|e| (e.message.as_str(), e.location.as_ref().unwrap().column))
+                .collect();
+            assert_eq!(errors, [(message, column)], "{body}");
+            assert!(declared.rules.is_empty(), "{body}");
+        }
+        // Each owner a for(...) selects reports its own range.
+        let declared = declare(
+            &[raw("crate", "for(m::*) { incoming(item = super::Id) {} }")],
+            &modules,
+            Prelude::default(),
+        );
+        let messages: Vec<_> = declared.errors.iter().map(|e| &*e.message).collect();
+        assert_eq!(
+            messages,
+            [
+                "item names definitions inside the declaring module: crate::m::Id is outside \
+                 crate::m::n",
+                "item names definitions inside the declaring module: crate::m::Id is outside \
+                 crate::m::o"
+            ]
+        );
+    }
+
+    #[test]
     fn group_targets_resolve_self_and_super_from_each_owner() {
         let modules = ["crate", "crate::m", "crate::m::n", "crate::m::o"].map(String::from);
         let targets = |owner: &str, body: &str| {

@@ -174,11 +174,13 @@ pub struct Reference {
     /// How the reference uses a local definition, if in one of the ways rules can name.
     /// None for external paths, qualifiers and paths read from macro tokens.
     pub usage: Option<Usage>,
-    /// The type in `Type::member`, checked only by `outgoing(kind)` and `incoming(kind)`.
+    /// The type in `Type::member`, checked only by `outgoing(kind)`, `incoming(kind)` and
+    /// `incoming(item = ...)`.
     pub qualifier: bool,
     /// One per direction that applies, in the order outgoing, incoming, outgoing(kind),
-    /// incoming(kind), outgoing(usage), incoming(usage). Empty when the declarations are
-    /// invalid.
+    /// incoming(kind), outgoing(usage), incoming(usage), then one `incoming(item = ...)`
+    /// for each range that names the item, sorted by spelling. Empty when the
+    /// declarations are invalid.
     pub checks: Vec<Check>,
 }
 

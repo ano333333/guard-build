@@ -5,11 +5,16 @@
 //! outgoing(kind) and incoming(kind) show up as mixed results instead of being hidden by
 //! a module-level summary.
 //!
+//! The `incoming(item = ...)` ranges that name a definition are judged for it as well and
+//! are part of the overall status; [`EffectivePair::items`] sums them up.
+//!
 //! A hypothetical reference has no usage, so the rules of outgoing(usage) and
 //! incoming(usage) are no part of the overall status. They are reported beside it, in
 //! [`EffectivePair::usages`], for the definitions a reference with the usage could name.
 use super::{
-    Analysis, Direction, Domain, Kind, Match, Side, Usage, Verdict, evaluate::verdict, path, policy,
+    Analysis, Direction, Domain, Kind, Match, Side, Usage, Verdict,
+    evaluate::{ranges, verdict},
+    path, policy,
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -135,8 +140,12 @@ pub struct EffectivePair {
     pub usages: Vec<(Side, Usage, Facet)>,
     /// deny_transitive rules forbidding any path, independent of `status`.
     pub transitive: Vec<usize>,
+    /// The `incoming(item = ...)` results of every range that names an evaluated item,
+    /// one verdict per item and range. Unconstrained without rules when no range names
+    /// any, and always for external targets.
+    pub items: Facet,
     /// Number of definitions or paths evaluated for this pair.
-    pub items: usize,
+    pub count: usize,
 }
 
 impl Analysis {
@@ -283,7 +292,7 @@ impl Analysis {
         let incoming = if external {
             Verdict::Unconstrained
         } else {
-            convert(verdict(layers, target, Direction::INCOMING, Some(source), source).verdict)
+            convert(verdict(layers, target, &Direction::INCOMING, Some(source), source).verdict)
         };
         let mut outgoing = vec![];
         let mut by_kind = HashMap::<Kind, Verdict>::new();
@@ -291,26 +300,35 @@ impl Analysis {
         let mut out_by_kind = HashMap::<Kind, Vec<Verdict>>::new();
         // outgoing(usage) likewise, over the items a reference can use that way.
         let mut out_by_usage = HashMap::<Usage, Vec<Verdict>>::new();
+        let mut by_range = vec![];
         let mut overall = vec![];
         for (item, kind, usage) in classes {
             if let Some(usage) = usage {
                 let dir = Direction::usage(Side::Outgoing, *usage);
-                let out = convert(verdict(layers, source, dir, module, item).verdict);
+                let out = convert(verdict(layers, source, &dir, module, item).verdict);
                 out_by_usage.entry(*usage).or_default().push(out);
             }
-            let out = convert(verdict(layers, source, Direction::OUTGOING, module, item).verdict);
+            let out = convert(verdict(layers, source, &Direction::OUTGOING, module, item).verdict);
             outgoing.push(out);
             let mut checks = vec![out, incoming];
             if let Some(kind) = kind {
                 let dir = Direction::kind(Side::Outgoing, *kind);
-                let out = convert(verdict(layers, source, dir, module, item).verdict);
+                let out = convert(verdict(layers, source, &dir, module, item).verdict);
                 out_by_kind.entry(*kind).or_default().push(out);
                 checks.push(out);
                 let classified = *by_kind.entry(*kind).or_insert_with(|| {
                     let dir = Direction::kind(Side::Incoming, *kind);
-                    convert(verdict(layers, target, dir, Some(source), source).verdict)
+                    convert(verdict(layers, target, &dir, Some(source), source).verdict)
                 });
                 checks.push(classified);
+            }
+            if !external {
+                for dir in ranges(layers, target, item, source) {
+                    let ranged =
+                        convert(verdict(layers, target, &dir, Some(source), source).verdict);
+                    by_range.push(ranged);
+                    checks.push(ranged);
+                }
             }
             // One reference is denied by any check, and allowed when one allows it.
             overall.push(if checks.iter().any(|v| matches!(v, Verdict::Denied(_))) {
@@ -337,7 +355,7 @@ impl Analysis {
                 usages.push((Side::Outgoing, usage, Facet::new(verdicts)));
                 // incoming(usage) matches the using module, the same for every item.
                 let dir = Direction::usage(Side::Incoming, usage);
-                let incoming = convert(verdict(layers, target, dir, Some(source), source).verdict);
+                let incoming = convert(verdict(layers, target, &dir, Some(source), source).verdict);
                 usages.push((Side::Incoming, usage, Facet::new(&[incoming])));
             }
         }
@@ -368,7 +386,8 @@ impl Analysis {
             outgoing_kinds,
             usages,
             transitive: transitive.into_iter().collect(),
-            items: classes.len(),
+            items: Facet::new(&by_range),
+            count: classes.len(),
         }
     }
 }

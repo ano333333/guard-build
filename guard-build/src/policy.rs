@@ -4,7 +4,6 @@ use syn::{
     ext::IdentExt,
     parenthesized,
     parse::{ParseStream, Parser},
-    punctuated::Punctuated,
 };
 
 use crate::diagnostic::{Code, Diagnostic, Level, Location, Note};
@@ -13,45 +12,85 @@ use crate::path::{is_external, parent, within};
 use crate::prelude::Prelude;
 use crate::specificity::{Relation, Universe, compare, overlap_outside};
 
+const ITEM_ALONE: &str = "item = ... stands alone in incoming(...): it cannot be combined with an \
+                          item kind, a usage or another item";
+
 // The directions of a section header after its `outgoing` or `incoming`: the side
 // itself, or one direction per scope listed in parentheses. Kinds and usages may stand
-// side by side: `incoming(trait, implement)`.
-fn directions(input: ParseStream, side: Side) -> syn::Result<Vec<Direction>> {
+// side by side: `incoming(trait, implement)`. `incoming(item = target)` stands alone;
+// its range is returned as written, with the span of its first token, and resolved per
+// owner by `Policy::resolve`.
+fn directions(input: ParseStream, side: Side) -> syn::Result<(Vec<Direction>, Option<Span>)> {
     if !input.peek(syn::token::Paren) {
-        return Ok(vec![Direction {
-            side,
-            scope: Scope::All,
-        }]);
+        return Ok((
+            vec![Direction {
+                side,
+                scope: Scope::All,
+            }],
+            None,
+        ));
     }
     let name = side.keyword();
     let args;
     parenthesized!(args in input);
-    let scopes = Punctuated::<Ident, Token![,]>::parse_terminated_with(&args, Ident::parse_any)?;
-    if scopes.is_empty() {
+    if args.is_empty() {
         return Err(args.error(format!("expected at least one {name} item kind or usage")));
     }
-    let mut dirs = vec![];
-    for ident in scopes {
+    let mut dirs: Vec<Direction> = vec![];
+    while !args.is_empty() {
+        let ident = args.call(Ident::parse_any)?;
+        if ident == "item" && args.peek(Token![=]) {
+            if side == Side::Outgoing {
+                return Err(syn::Error::new(
+                    ident.span(),
+                    "item = ... requires incoming; an outgoing rule names the definition in \
+                     its targets",
+                ));
+            }
+            if !dirs.is_empty() {
+                return Err(syn::Error::new(ident.span(), ITEM_ALONE));
+            }
+            args.parse::<Token![=]>()?;
+            let span = args.span();
+            let range = target(&args)?;
+            if range.iter().any(Target::external) {
+                return Err(syn::Error::new(
+                    span,
+                    "item names definitions inside the declaring module, not an external path",
+                ));
+            }
+            if !args.is_empty() {
+                args.parse::<Token![,]>()?;
+            }
+            if !args.is_empty() {
+                return Err(syn::Error::new(args.span(), ITEM_ALONE));
+            }
+            let scope = Scope::Item(range);
+            return Ok((vec![Direction { side, scope }], Some(span)));
+        }
         let Some(scope) = Scope::parse(&ident.to_string()) else {
             return Err(syn::Error::new(
                 ident.span(),
                 format!("expected {}", Scope::expected()),
             ));
         };
+        let what = match scope {
+            Scope::Usage(_) => "usage",
+            _ => "item kind",
+        };
         let dir = Direction { side, scope };
         if dirs.contains(&dir) {
-            let what = match scope {
-                Scope::Usage(_) => "usage",
-                _ => "item kind",
-            };
             return Err(syn::Error::new(
                 ident.span(),
                 format!("duplicate {name} {what}"),
             ));
         }
         dirs.push(dir);
+        if !args.is_empty() {
+            args.parse::<Token![,]>()?;
+        }
     }
-    Ok(dirs)
+    Ok((dirs, None))
 }
 
 #[derive(Clone)]
@@ -84,8 +123,20 @@ pub struct Policy {
     /// The `acyclic()` of the section, if any.
     pub acyclic: Option<Acyclic>,
     pub transitive: Vec<Rule>,
+    /// The range of each `incoming(item = ...)` header of the section, also of one
+    /// without rules.
+    pub ranges: Vec<Range>,
     /// Rule id of acyclic(), when present.
     pub id: usize,
+}
+
+/// The range of one `incoming(item = ...)` header.
+#[derive(Clone)]
+pub struct Range {
+    /// As written until [`Policy::resolve`], then as in [`Scope::Item`].
+    pub targets: Vec<Target>,
+    /// The first token after `item =`.
+    pub location: Location,
 }
 
 #[derive(Clone)]
@@ -279,7 +330,9 @@ fn paths(input: ParseStream, place: Place) -> syn::Result<Paths> {
                     "*".to_owned()
                 }
             } else {
-                input.call(Ident::parse_any)?.to_string()
+                // A raw identifier names what it names without `r#`: `r#type` is the
+                // module `type`, as the paths of modules and definitions spell it.
+                input.call(Ident::parse_any)?.unraw().to_string()
             };
             for path in &mut expanded {
                 path.push(segment.clone());
@@ -422,9 +475,9 @@ fn target(input: ParseStream) -> syn::Result<Vec<Target>> {
 // a reason after the action.
 fn default(
     input: ParseStream,
-    direction: Direction,
+    direction: &Direction,
 ) -> syn::Result<(Action, Vec<Domain>, Option<String>)> {
-    let outgoing = direction == Direction::OUTGOING;
+    let outgoing = *direction == Direction::OUTGOING;
     const USAGE: &str = "expected default(allow|deny) or default(local|external, allow|deny), \
                          each with an optional reason = \"...\" at the end";
     if input.is_empty() || at_reason(input) {
@@ -610,39 +663,80 @@ impl Rule {
     }
 }
 
+// Resolve `self` and `super` of a local target path from `owner`.
+fn absolute(path: &mut String, owner: &str) -> Result<(), String> {
+    let mut parts = path.split("::").peekable();
+    if !matches!(parts.peek(), Some(&"self" | &"super")) {
+        return Ok(());
+    }
+    let mut base = owner;
+    if parts.peek() == Some(&"self") {
+        parts.next();
+    }
+    while parts.peek() == Some(&"super") {
+        base = parent(base).ok_or_else(|| "super above crate root".to_owned())?;
+        parts.next();
+    }
+    *path = std::iter::once(base)
+        .chain(parts)
+        .collect::<Vec<_>>()
+        .join("::");
+    Ok(())
+}
+
+// The range of `incoming(item = ...)` as [`Scope::Item`] holds it: absolute, sorted,
+// each distinct target once. Every target must lie in the owner's subtree: the segments
+// before its first `*` or `**`, which every path it matches starts with, name the owner
+// or something below it.
+fn range(written: &[Target], owner: &str) -> Result<Vec<Target>, String> {
+    let mut range = written.to_vec();
+    for target in &mut range {
+        absolute(&mut target.path, owner)?;
+        let fixed: Vec<_> = (target.path.split("::"))
+            .take_while(|part| !part.contains('*'))
+            .collect();
+        if !within(&fixed.join("::"), owner) {
+            return Err(format!(
+                "item names definitions inside the declaring module: {target} is outside {owner}"
+            ));
+        }
+    }
+    range.sort();
+    range.dedup();
+    Ok(range)
+}
+
 impl Policy {
     /// Make every target absolute: resolve `self` and `super` from `owner`, and read the
     /// former root path `::println` of a std macro as its std path `::std::println`.
+    /// The range of an `incoming(item = ...)` is resolved the same way, sorted and
+    /// checked to lie inside `owner`.
     ///
-    /// An error comes with the location of the rule whose target does not resolve.
+    /// An error comes with the location of the rule whose target does not resolve, or
+    /// of the range that does not resolve or leaves the owner's subtree.
     pub fn resolve(&mut self, owner: &str, prelude: Prelude) -> Result<(), (Location, String)> {
+        for Range { targets, location } in &mut self.ranges {
+            *targets = range(targets, owner).map_err(|e| (location.clone(), e))?;
+        }
         for Rule {
-            targets, location, ..
+            directions,
+            targets,
+            location,
+            ..
         } in self.rules.iter_mut().chain(&mut self.transitive)
         {
+            // The headers above already passed, so this cannot fail.
+            for direction in directions {
+                if let Scope::Item(targets) = &mut direction.scope {
+                    *targets = range(targets, owner).map_err(|e| (location.clone(), e))?;
+                }
+            }
             for target in targets.iter_mut() {
                 if let Some((path, mode)) = prelude.macro_alias(&target.path, target.mode) {
                     *target = Target { path, mode };
                     continue;
                 }
-                let target = &mut target.path;
-                let mut parts = target.split("::").peekable();
-                if !matches!(parts.peek(), Some(&"self" | &"super")) {
-                    continue;
-                }
-                let mut base = owner;
-                if parts.peek() == Some(&"self") {
-                    parts.next();
-                }
-                while parts.peek() == Some(&"super") {
-                    base = parent(base)
-                        .ok_or_else(|| (location.clone(), "super above crate root".to_owned()))?;
-                    parts.next();
-                }
-                *target = std::iter::once(base)
-                    .chain(parts)
-                    .collect::<Vec<_>>()
-                    .join("::");
+                absolute(&mut target.path, owner).map_err(|e| (location.clone(), e))?;
             }
             // Two spellings of one target, such as `self::a` and `crate::m::a` in
             // `crate::m`, are one target.
@@ -663,6 +757,7 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
     let mut rules = vec![];
     let mut acyclic = None;
     let mut transitive = vec![];
+    let mut ranges = vec![];
     while !input.is_empty() && !input.peek(Token![for]) {
         let name: Ident = input.parse()?;
         if name == "acyclic" {
@@ -683,7 +778,7 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
             });
             continue;
         }
-        let directions = match name.to_string().as_str() {
+        let (directions, range) = match name.to_string().as_str() {
             "outgoing" => directions(input, Side::Outgoing)?,
             "incoming" => directions(input, Side::Incoming)?,
             "reexport" => {
@@ -702,11 +797,17 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
         };
         // Every direction of a section has the side of the first, and a scope when the
         // first has one. Messages name the first scope.
-        let first = directions[0];
+        let first = &directions[0];
+        if let (Scope::Item(targets), Some(span)) = (&first.scope, range) {
+            ranges.push(Range {
+                targets: targets.clone(),
+                location: origin.locate(span),
+            });
+        }
         let outgoing = first.side == Side::Outgoing;
         // External paths have no kind, item or usage: only the unscoped outgoing
         // direction matches them and has an external domain.
-        let external = first == Direction::OUTGOING;
+        let external = *first == Direction::OUTGOING;
         let body;
         braced!(body in input);
         while !body.is_empty() {
@@ -733,7 +834,7 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
                 "allow" => Operation::Allow,
                 "deny" => Operation::Deny,
                 "forbid" => Operation::Forbid,
-                "deny_transitive" if first == Direction::OUTGOING => Operation::DenyTransitive,
+                "deny_transitive" if *first == Direction::OUTGOING => Operation::DenyTransitive,
                 "deny_transitive" if outgoing => {
                     let noun = first.scope.noun();
                     return Err(syn::Error::new(
@@ -831,6 +932,7 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
         rules,
         acyclic,
         transitive,
+        ranges,
         id: 0,
     })
 }
@@ -921,7 +1023,7 @@ struct Party<'a> {
 
 // `message` names both rules with their `file:line`. The diagnostic is located at the
 // first and has a note for each.
-fn conflict(dir: Direction, message: String, first: Party, second: Party) -> Diagnostic {
+fn conflict(dir: &Direction, message: String, first: Party, second: Party) -> Diagnostic {
     let note = |side: &Party| {
         Note::rule(
             format!("{} {}", dir.keyword(), side.spelling),
@@ -943,14 +1045,14 @@ impl Layer {
     /// `direct(...)` target compares with another target.
     pub fn compile(
         owner: &str,
-        dir: Direction,
+        dir: &Direction,
         blocks: &[Policy],
         universe: Universe,
         errors: &mut Vec<Diagnostic>,
     ) -> Self {
         let mut layer = Self::default();
         for block in blocks {
-            for rule in block.rules.iter().filter(|r| r.directions.contains(&dir)) {
+            for rule in block.rules.iter().filter(|r| r.directions.contains(dir)) {
                 // Equal defaults merge, so allow_only rules form a union in any order.
                 if let Some(action) = rule.operation.default_action() {
                     for &domain in &rule.domains {
@@ -1072,7 +1174,7 @@ impl Layer {
     pub fn check_forbidden(
         &self,
         owner: &str,
-        dir: Direction,
+        dir: &Direction,
         ancestor: (&str, &Layer),
         universe: Universe,
         errors: &mut Vec<Diagnostic>,
@@ -1171,7 +1273,7 @@ impl Layer {
 }
 #[cfg(test)]
 mod tests {
-    use super::{Declaration, Location};
+    use super::{Declaration, Domain, Location, Match, Scope, Side, Target};
 
     fn open() -> Location {
         Location {
@@ -1186,6 +1288,121 @@ mod tests {
     // Parse the text between the braces of an invocation opened at lib.rs:3:19.
     fn parse(body: &str) -> Result<Declaration, (Location, String)> {
         Declaration::parse(&format!("{{{body}}}"), &open())
+    }
+
+    #[test]
+    fn parse_item_ranges() {
+        for declaration in [
+            "incoming(item = self::A) {}",
+            "incoming(item = self::A,) {}",
+            "incoming(item = self::User::{new, delete}) { allow_only(crate::f); }",
+            "incoming(item = exact(self::A)) { deny(crate::a); forbid(crate::b); \
+             default(local, deny); allow(crate::c, reason = \"x\"); }",
+            "incoming(item = direct(self)) {}",
+            "incoming(item = self::*::Id) {}",
+            "incoming(item = crate::a::**) { allow_only(); }",
+        ] {
+            assert!(parse(declaration).is_ok(), "{declaration}");
+        }
+        // The range is kept as written until an owner resolves it.
+        let Declaration(sections) = parse(
+            "incoming(item = self::User::{new, delete}) { deny(crate::a); allow(crate::b); }",
+        )
+        .unwrap_or_else(|e| panic!("{e:?}"));
+        let policy = &sections[0].policy;
+        let written = ["self::User::new", "self::User::delete"].map(|path| Target {
+            path: path.to_owned(),
+            mode: Match::Subtree,
+        });
+        assert_eq!(policy.ranges.len(), 1);
+        assert_eq!(policy.ranges[0].targets, written);
+        assert_eq!(policy.ranges[0].location.column, 36);
+        for rule in &policy.rules {
+            assert_eq!(rule.directions.len(), 1);
+            assert_eq!(rule.directions[0].side, Side::Incoming);
+            assert_eq!(rule.directions[0].scope, Scope::Item(written.to_vec()));
+        }
+        // A raw identifier is the name without `r#`, in a range as in any target.
+        let Declaration(sections) =
+            parse("incoming(item = crate::r#type::r#match) { deny(crate::r#fn::{r#mod, plain}); }")
+                .unwrap();
+        let policy = &sections[0].policy;
+        assert_eq!(policy.ranges[0].targets[0].path, "crate::type::match");
+        let paths: Vec<_> = (policy.rules[0].targets.iter())
+            .map(|t| t.path.as_str())
+            .collect();
+        assert_eq!(paths, ["crate::fn::mod", "crate::fn::plain"]);
+        // allow_only in a range denies local modules by default, like incoming.
+        let Declaration(sections) =
+            parse("incoming(item = self::A) { allow_only(crate::f); }").unwrap();
+        assert_eq!(sections[0].policy.rules[0].domains, [Domain::Local]);
+
+        const ALONE: &str = "item = ... stands alone in incoming(...): it cannot be combined \
+                             with an item kind, a usage or another item";
+        for (declaration, message, column) in [
+            (
+                "incoming(item = ::std::fs) {}",
+                "item names definitions inside the declaring module, not an external path",
+                36,
+            ),
+            (
+                "incoming(item = self::{a, b}::c) {}",
+                "a group ends its path; nothing can follow it",
+                48,
+            ),
+            ("incoming(item = self::A, fn) {}", ALONE, 45),
+            ("incoming(item = self::A, implement) {}", ALONE, 45),
+            ("incoming(fn, item = self::A) {}", ALONE, 33),
+            ("incoming(item = self::A, item = self::B) {}", ALONE, 45),
+            ("incoming(item = self::A, self::B) {}", ALONE, 45),
+            (
+                "outgoing(item = self::A) {}",
+                "item = ... requires incoming; an outgoing rule names the definition in its \
+                 targets",
+                29,
+            ),
+            (
+                "incoming(item) {}",
+                "expected trait, inherent, fn, struct, enum, union, type, const, static, macro, \
+                 implement or construct",
+                29,
+            ),
+            (
+                "incoming(item = ) {}",
+                "unexpected end of input, expected crate::, self::, super:: or ::",
+                36,
+            ),
+            (
+                "incoming(item = User::new) {}",
+                "expected crate::, self::, super:: or ::",
+                36,
+            ),
+            (
+                "incoming(item = direct(::std)) {}",
+                "direct(...) requires a local path; the modules of an external crate are not read",
+                36,
+            ),
+            (
+                "incoming(item = self::A) { deny(direct(crate::a)); }",
+                "direct(...) requires outgoing; an incoming target is the using module, not a \
+                 definition",
+                52,
+            ),
+            (
+                "incoming(item = self::A) { deny_transitive(crate::a); }",
+                "deny_transitive requires outgoing",
+                47,
+            ),
+            (
+                "incoming(item = self::A) { default(external, deny); }",
+                "default(external, ...) requires outgoing; incoming rules match local modules only",
+                55,
+            ),
+        ] {
+            let (location, text) = parse(declaration).err().unwrap();
+            assert_eq!(text, message, "{declaration}");
+            assert_eq!(location.column, column, "{declaration}");
+        }
     }
 
     #[test]

@@ -111,7 +111,7 @@ fn effective_pairs_combine_kinds_and_directions() {
     // No struct in gated: a hypothetical definition of that kind is evaluated.
     let hypothetical = pair(&structs, "crate::blocked", "crate::gated");
     assert_eq!(
-        (hypothetical.status, hypothetical.items),
+        (hypothetical.status, hypothetical.count),
         (Status::Denied, 1)
     );
     assert!(structs.iter().all(|p| !p.external));
@@ -275,7 +275,11 @@ fn forbid_is_a_public_rule_that_decides_ahead_of_defaults() {
         analysis
             .rules
             .iter()
-            .find(|r| r.owner == owner && r.operation == Operation::Forbid && r.directions == [dir])
+            .find(|r| {
+                r.owner == owner
+                    && r.operation == Operation::Forbid
+                    && r.directions == [dir.clone()]
+            })
             .unwrap()
     };
     let app = forbid("crate::app", Direction::OUTGOING);

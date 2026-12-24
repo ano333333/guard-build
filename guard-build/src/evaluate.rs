@@ -6,7 +6,8 @@
 //!
 //! - a direct check of an extracted reference (outgoing and incoming of each edge,
 //!   outgoing(kind) and incoming(kind) of each edge and qualifier, outgoing(usage) and
-//!   incoming(usage) of each edge with a usage) walks the layers from
+//!   incoming(usage) of each edge with a usage, incoming(item = ...) of each edge and
+//!   qualifier a range names) walks the layers from
 //!   the owner up to, but not into, the referenced subtree, and
 //!   - a forbid target of any visited layer matches the path, even above the nearest
 //!     matching forbid or a layer that already decided, or
@@ -21,7 +22,7 @@
 //! pairs, lints and the forbid overlap check never count.
 use super::{
     Check, Code, Diagnostic, Direction, Layers, Level, Note, Operation, PathViolation, Policies,
-    Reference, RuleInfo, Side, Verdict, diagnostic, extract::Edge, graph, path, policy,
+    Reference, RuleInfo, Scope, Side, Verdict, diagnostic, extract::Edge, graph, path, policy,
     specificity,
 };
 use policy::{Decision, Hit};
@@ -133,35 +134,41 @@ pub(crate) fn evaluate(
         } = edge;
         let mut reference = unchecked(edge, qualifier);
         // In this order: outgoing and incoming, which leave qualifiers alone, then
-        // outgoing(kind) and incoming(kind), then outgoing(usage) and incoming(usage).
+        // outgoing(kind) and incoming(kind), then outgoing(usage) and incoming(usage),
+        // then the incoming(item = ...) of each range that names the item.
         // The outgoing side walks up from the using module and matches the item; the
         // incoming side walks up from the defining module and matches the using module.
         let mut checks = vec![];
+        let mut check = |dir: Direction| {
+            let decision = match (dir.side, target) {
+                (Side::Outgoing, _) => verdict(&layers, source, &dir, target.as_deref(), item),
+                (Side::Incoming, Some(target)) => {
+                    verdict(&layers, target, &dir, Some(source), source)
+                }
+                (Side::Incoming, None) => return,
+            };
+            checks.push((dir, decision));
+        };
         if !qualifier {
-            let dir = Direction::OUTGOING;
-            checks.push((dir, verdict(&layers, source, dir, target.as_deref(), item)));
-            if let Some(target) = target {
-                let dir = Direction::INCOMING;
-                checks.push((dir, verdict(&layers, target, dir, Some(source), source)));
+            check(Direction::OUTGOING);
+            check(Direction::INCOMING);
+        }
+        // Only local definitions have a kind, and a usage is on local, unqualified edges
+        // only.
+        if target.is_some() {
+            if let Some(kind) = kind {
+                check(Direction::kind(Side::Outgoing, *kind));
+                check(Direction::kind(Side::Incoming, *kind));
+            }
+            if let Some(usage) = usage {
+                check(Direction::usage(Side::Outgoing, *usage));
+                check(Direction::usage(Side::Incoming, *usage));
             }
         }
-        // Only local definitions have a kind.
-        if let Some(kind) = kind
-            && let Some(target) = target
-        {
-            let dir = Direction::kind(Side::Outgoing, *kind);
-            checks.push((dir, verdict(&layers, source, dir, Some(target), item)));
-            let dir = Direction::kind(Side::Incoming, *kind);
-            checks.push((dir, verdict(&layers, target, dir, Some(source), source)));
-        }
-        // A usage is on local, unqualified edges only.
-        if let Some(usage) = usage
-            && let Some(target) = target
-        {
-            let dir = Direction::usage(Side::Outgoing, *usage);
-            checks.push((dir, verdict(&layers, source, dir, Some(target), item)));
-            let dir = Direction::usage(Side::Incoming, *usage);
-            checks.push((dir, verdict(&layers, target, dir, Some(source), source)));
+        if let Some(target) = target {
+            ranges(&layers, target, item, source)
+                .into_iter()
+                .for_each(&mut check);
         }
         for (dir, decision) in checks {
             for &id in &decision.matched {
@@ -215,23 +222,47 @@ fn compile(policies: &Policies, universe: Universe, errors: &mut Vec<Diagnostic>
         let directions = blocks
             .iter()
             .flat_map(|block| &block.rules)
-            .flat_map(|rule| rule.directions.iter().copied())
+            .flat_map(|rule| &rule.directions)
             .collect::<std::collections::HashSet<_>>();
         for dir in directions {
             let layer = policy::Layer::compile(owner, dir, blocks, universe, errors);
-            layers.entry(owner.clone()).or_default().insert(dir, layer);
+            let of_owner = layers.entry(owner.clone()).or_default();
+            of_owner.insert(dir.clone(), layer);
         }
     }
     layers
 }
 
-fn layer<'a>(layers: &'a Layers, owner: &str, dir: Direction) -> Option<&'a policy::Layer> {
-    layers.get(owner)?.get(&dir)
+fn layer<'a>(layers: &'a Layers, owner: &str, dir: &Direction) -> Option<&'a policy::Layer> {
+    layers.get(owner)?.get(dir)
+}
+
+/// The `incoming(item = ...)` directions that check a reference from `source` to `item`,
+/// a definition of the local module `module`: those of `module` and its ancestors, up
+/// to but not into the first one with `source` in its subtree, whose range names the
+/// item. Sorted by spelling, each once, however many of the modules declare it.
+pub(crate) fn ranges(layers: &Layers, module: &str, item: &str, source: &str) -> Vec<Direction> {
+    let mut found = vec![];
+    for at in path::ancestors(module) {
+        if path::within(source, at) {
+            break;
+        }
+        for dir in layers.get(at).into_iter().flat_map(|l| l.keys()) {
+            if let Scope::Item(range) = &dir.scope
+                && range.iter().any(|t| policy::hits(t, Some(module), item))
+            {
+                found.push((dir.keyword(), dir));
+            }
+        }
+    }
+    found.sort();
+    found.dedup();
+    found.into_iter().map(|(_, dir)| dir.clone()).collect()
 }
 
 fn check_forbidden(layers: &Layers, universe: Universe, errors: &mut Vec<Diagnostic>) {
     for (owner, by_direction) in layers {
-        for (&dir, layer) in by_direction {
+        for (dir, layer) in by_direction {
             for at in path::ancestors(owner) {
                 if let Some(ancestor) = self::layer(layers, at, dir) {
                     layer.check_forbidden(owner, dir, (at, ancestor), universe, errors);
@@ -247,7 +278,7 @@ fn check_forbidden(layers: &Layers, universe: Universe, errors: &mut Vec<Diagnos
 pub(crate) fn verdict(
     layers: &Layers,
     owner: &str,
-    dir: Direction,
+    dir: &Direction,
     module: Option<&str>,
     item: &str,
 ) -> Decision<Option<Result<Hit, Hit>>> {

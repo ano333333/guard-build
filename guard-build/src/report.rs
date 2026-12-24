@@ -98,10 +98,11 @@ pub(crate) fn report(
         let info = &mut analysis.rules[rule.id];
         info.matched = matched[rule.id] || info.decisions > 0 || info.violations > 0;
     }
+    // The lints read the ranges of the incoming(item = ...) headers from the policies.
+    analysis.policies = policies;
     warnings.extend(lint::warnings(&analysis));
     diagnostic::normalize(&mut warnings);
     analysis.warnings = warnings;
     analysis.valid = true;
-    analysis.policies = policies;
     analysis
 }

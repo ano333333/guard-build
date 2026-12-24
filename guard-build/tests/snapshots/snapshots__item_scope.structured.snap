@@ -1,0 +1,967 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/item_scope/lib.rs) with the default cfg
+---
+valid: true
+errors: 15, warnings: 2
+
+modules: 22
+  crate
+  crate::app
+  crate::domain
+  crate::domain::inner
+  crate::factory
+  crate::grouped
+  crate::ids
+  crate::ids::a
+  crate::ids::b
+  crate::ids::c
+  crate::raw
+  crate::shapes
+  crate::shapes::internal
+  crate::shapes::internal::deep
+  crate::tree
+  crate::tree::sibling
+  crate::tree::user
+  crate::type
+  crate::ui
+  crate::usecases
+  crate::usecases::delete_user
+  crate::usecases::rename_user
+
+blocks: 7
+  tests/item_scope/lib.rs:108 in crate::type
+    selected: [crate::type]
+  tests/item_scope/lib.rs:2 in crate::domain
+    selected: [crate::domain]
+  tests/item_scope/lib.rs:50 in crate::tree
+    selected: [crate::tree]
+  tests/item_scope/lib.rs:54 in crate::tree::user
+    selected: [crate::tree::user]
+  tests/item_scope/lib.rs:71 in crate::ids for(*)
+    selected: [crate::ids::c, crate::ids::a, crate::ids::b]
+  tests/item_scope/lib.rs:81 in crate::grouped
+    selected: [crate::grouped]
+  tests/item_scope/lib.rs:92 in crate::shapes
+    selected: [crate::shapes]
+
+rules: 14
+  #0 crate::domain incoming allow(crate::ui) @ tests/item_scope/lib.rs:2 in crate::domain
+    op=allow directions=[incoming] targets=[crate::ui] domains=[] default_action=-
+    decisions=4 violations=0 matched=true
+  #1 crate::domain incoming(item = crate::domain::User::delete) allow_only(crate::usecases::delete_user) @ tests/item_scope/lib.rs:2 in crate::domain
+    op=allow_only directions=[incoming(item = crate::domain::User::delete)] targets=[crate::usecases::delete_user] domains=[local] default_action=deny
+    decisions=3 violations=2 matched=true
+  #2 crate::domain incoming(item = crate::domain::User::new) allow_only(crate::factory) @ tests/item_scope/lib.rs:2 in crate::domain
+    op=allow_only directions=[incoming(item = crate::domain::User::new)] targets=[crate::factory] domains=[local] default_action=deny
+    reason="User の生成は factory に集約する"
+    decisions=2 violations=1 matched=true
+  #3 crate::grouped incoming(item = crate::grouped::User::delete, crate::grouped::User::new) allow_only(crate::factory) @ tests/item_scope/lib.rs:81 in crate::grouped
+    op=allow_only directions=[incoming(item = crate::grouped::User::delete, crate::grouped::User::new)] targets=[crate::factory] domains=[local] default_action=deny
+    decisions=2 violations=2 matched=true
+  #4 crate::ids::a incoming(item = crate::ids::a::Id) deny(crate::ui) @ tests/item_scope/lib.rs:71 in crate::ids for(*)
+    op=deny directions=[incoming(item = crate::ids::a::Id)] targets=[crate::ui] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #5 crate::ids::b incoming(item = crate::ids::b::Id) deny(crate::ui) @ tests/item_scope/lib.rs:71 in crate::ids for(*)
+    op=deny directions=[incoming(item = crate::ids::b::Id)] targets=[crate::ui] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #6 crate::ids::c incoming(item = crate::ids::c::Id) deny(crate::ui) @ tests/item_scope/lib.rs:71 in crate::ids for(*)
+    op=deny directions=[incoming(item = crate::ids::c::Id)] targets=[crate::ui] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #7 crate::shapes incoming(item = crate::shapes::internal) deny(crate::ui) @ tests/item_scope/lib.rs:92 in crate::shapes
+    op=deny directions=[incoming(item = crate::shapes::internal)] targets=[crate::ui] domains=[] default_action=-
+    decisions=2 violations=2 matched=true
+  #8 crate::shapes incoming(item = direct(crate::shapes)) deny(crate::app) @ tests/item_scope/lib.rs:92 in crate::shapes
+    op=deny directions=[incoming(item = direct(crate::shapes))] targets=[crate::app] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #9 crate::shapes incoming(item = exact(crate::shapes::Thing)) deny(crate::ui) @ tests/item_scope/lib.rs:92 in crate::shapes
+    op=deny directions=[incoming(item = exact(crate::shapes::Thing))] targets=[crate::ui] domains=[] default_action=-
+    decisions=2 violations=2 matched=true
+  #10 crate::tree incoming(item = crate::tree::user::User::new) deny(crate::ui, crate::app) @ tests/item_scope/lib.rs:50 in crate::tree
+    op=deny directions=[incoming(item = crate::tree::user::User::new)] targets=[crate::ui, crate::app] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #11 crate::tree::user incoming(item = crate::tree::user::User::new) allow(crate::ui) @ tests/item_scope/lib.rs:54 in crate::tree::user
+    op=allow directions=[incoming(item = crate::tree::user::User::new)] targets=[crate::ui] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+  #12 crate::tree::user incoming(item = crate::tree::user::User::new) deny(crate::tree::sibling) @ tests/item_scope/lib.rs:54 in crate::tree::user
+    op=deny directions=[incoming(item = crate::tree::user::User::new)] targets=[crate::tree::sibling] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #13 crate::type incoming(item = crate::type::User) deny(crate::raw) @ tests/item_scope/lib.rs:108 in crate::type
+    op=deny directions=[incoming(item = crate::type::User)] targets=[crate::raw] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+
+references: 42
+  tests/item_scope/lib.rs:19 crate::domain::inner -> crate::domain::User target=crate::domain kind=struct qualifier
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:19 crate::domain::inner -> crate::domain::User::delete target=crate::domain kind=inherent
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+  tests/item_scope/lib.rs:19 crate::domain::inner -> crate::domain::User::new target=crate::domain kind=inherent
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+  tests/item_scope/lib.rs:23 crate::factory -> crate::domain::User target=crate::domain kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:24 crate::factory -> crate::domain::User target=crate::domain kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:24 crate::factory -> crate::domain::User target=crate::domain kind=struct qualifier
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:24 crate::factory -> crate::domain::User::new target=crate::domain kind=inherent
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = crate::domain::User::new): allowed #2
+  tests/item_scope/lib.rs:25 crate::factory -> crate::domain::User target=crate::domain kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:25 crate::factory -> crate::domain::User::delete target=crate::domain kind=inherent VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = crate::domain::User::delete): denied #1
+  tests/item_scope/lib.rs:29 crate::usecases::delete_user -> crate::domain::User target=crate::domain kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:29 crate::usecases::delete_user -> crate::domain::User::delete target=crate::domain kind=inherent
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = crate::domain::User::delete): allowed #1
+  tests/item_scope/lib.rs:29 crate::usecases::delete_user -> crate::domain::User::name target=crate::domain kind=inherent
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+  tests/item_scope/lib.rs:32 crate::usecases::rename_user -> crate::domain::User target=crate::domain kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:32 crate::usecases::rename_user -> crate::domain::User::delete target=crate::domain kind=inherent VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = crate::domain::User::delete): denied #1
+  tests/item_scope/lib.rs:32 crate::usecases::rename_user -> crate::domain::User::name target=crate::domain kind=inherent
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+  tests/item_scope/lib.rs:36 crate::ui -> crate::domain::User target=crate::domain kind=struct
+    outgoing: unconstrained
+    incoming: allowed #0
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:37 crate::ui -> crate::domain::User target=crate::domain kind=struct
+    outgoing: unconstrained
+    incoming: allowed #0
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:37 crate::ui -> crate::domain::User target=crate::domain kind=struct qualifier
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:37 crate::ui -> crate::domain::User::name target=crate::domain kind=inherent
+    outgoing: unconstrained
+    incoming: allowed #0
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+  tests/item_scope/lib.rs:37 crate::ui -> crate::domain::User::new target=crate::domain kind=inherent VIOLATES
+    outgoing: unconstrained
+    incoming: allowed #0
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = crate::domain::User::new): denied #2
+  tests/item_scope/lib.rs:38 crate::ui -> crate::tree::user::User target=crate::tree::user kind=struct qualifier
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:38 crate::ui -> crate::tree::user::User::new target=crate::tree::user kind=inherent
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = crate::tree::user::User::new): allowed #11
+  tests/item_scope/lib.rs:39 crate::ui -> crate::ids::a::Id target=crate::ids::a kind=struct usage=construct VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+    outgoing(construct): unconstrained
+    incoming(construct): unconstrained
+    incoming(item = crate::ids::a::Id): denied #4
+  tests/item_scope/lib.rs:39 crate::ui -> crate::ids::b::Id target=crate::ids::b kind=struct usage=construct VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+    outgoing(construct): unconstrained
+    incoming(construct): unconstrained
+    incoming(item = crate::ids::b::Id): denied #5
+  tests/item_scope/lib.rs:39 crate::ui -> crate::ids::c::Other target=crate::ids::c kind=struct usage=construct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+    outgoing(construct): unconstrained
+    incoming(construct): unconstrained
+  tests/item_scope/lib.rs:40 crate::ui -> crate::grouped::User target=crate::grouped kind=struct qualifier
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:40 crate::ui -> crate::grouped::User::delete target=crate::grouped kind=inherent VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = crate::grouped::User::delete, crate::grouped::User::new): denied #3
+  tests/item_scope/lib.rs:40 crate::ui -> crate::grouped::User::name target=crate::grouped kind=inherent
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+  tests/item_scope/lib.rs:40 crate::ui -> crate::grouped::User::new target=crate::grouped kind=inherent VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = crate::grouped::User::delete, crate::grouped::User::new): denied #3
+  tests/item_scope/lib.rs:41 crate::ui -> crate::shapes::Thing target=crate::shapes kind=struct VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+    incoming(item = direct(crate::shapes)): unconstrained
+    incoming(item = exact(crate::shapes::Thing)): denied #9
+  tests/item_scope/lib.rs:42 crate::ui -> crate::shapes::Thing target=crate::shapes kind=struct qualifier VIOLATES
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+    incoming(item = direct(crate::shapes)): unconstrained
+    incoming(item = exact(crate::shapes::Thing)): denied #9
+  tests/item_scope/lib.rs:42 crate::ui -> crate::shapes::Thing::make target=crate::shapes kind=inherent
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = direct(crate::shapes)): unconstrained
+  tests/item_scope/lib.rs:43 crate::ui -> crate::shapes::internal::helper target=crate::shapes::internal kind=fn VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): unconstrained
+    incoming(fn): unconstrained
+    incoming(item = crate::shapes::internal): denied #7
+  tests/item_scope/lib.rs:44 crate::ui -> crate::shapes::internal::deep::Deep target=crate::shapes::internal::deep kind=struct usage=construct VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+    outgoing(construct): unconstrained
+    incoming(construct): unconstrained
+    incoming(item = crate::shapes::internal): denied #7
+  tests/item_scope/lib.rs:45 crate::ui -> crate::shapes::free target=crate::shapes kind=fn
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): unconstrained
+    incoming(fn): unconstrained
+    incoming(item = direct(crate::shapes)): unconstrained
+  tests/item_scope/lib.rs:62 crate::tree::sibling -> crate::tree::user::User target=crate::tree::user kind=struct qualifier
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:62 crate::tree::sibling -> crate::tree::user::User::new target=crate::tree::user kind=inherent VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = crate::tree::user::User::new): denied #12
+  tests/item_scope/lib.rs:66 crate::app -> crate::tree::user::User target=crate::tree::user kind=struct qualifier
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/item_scope/lib.rs:66 crate::app -> crate::tree::user::User::new target=crate::tree::user kind=inherent VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+    incoming(item = crate::tree::user::User::new): denied #10
+  tests/item_scope/lib.rs:67 crate::app -> crate::shapes::free target=crate::shapes kind=fn VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): unconstrained
+    incoming(fn): unconstrained
+    incoming(item = direct(crate::shapes)): denied #8
+  tests/item_scope/lib.rs:67 crate::app -> crate::shapes::internal::helper target=crate::shapes::internal kind=fn
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): unconstrained
+    incoming(fn): unconstrained
+    incoming(item = crate::shapes::internal): unconstrained
+  tests/item_scope/lib.rs:114 crate::raw -> crate::type::User target=crate::type kind=struct VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+    incoming(item = crate::type::User): denied #13
+
+path violations: 0
+
+external groups: 0
+
+effective(all kinds): 462
+  crate -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::app -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::app -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::app -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::app -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::app -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::app -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::app -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::app -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::app -> crate::shapes: mixed items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=mixed [#8]
+  crate::app -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::app -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::app -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::app -> crate::tree::user: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#10]
+  crate::app -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::app -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::app -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::app -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::app -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::domain -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::domain -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::domain -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::domain -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::domain -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::domain::inner -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::domain: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain::inner -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::domain::inner -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::domain::inner -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain::inner -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain::inner -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain::inner -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain::inner -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain::inner -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::domain::inner -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain::inner -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::domain::inner -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::domain::inner -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::factory -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::factory -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::factory -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=mixed [#1, #2]
+  crate::factory -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::factory -> crate::grouped: partly-allowed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=allowed [#3]
+  crate::factory -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::factory -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::factory -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::factory -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::factory -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::factory -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::factory -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::factory -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::factory -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::factory -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::factory -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::factory -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::factory -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::factory -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::factory -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::factory -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::grouped -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::grouped -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::grouped -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::grouped -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::grouped -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::grouped -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::grouped -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::grouped -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::grouped -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::grouped -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::grouped -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::grouped -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::ids -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::ids -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::a -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::ids::a -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::ids::a -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::a -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::a -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::a -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::a -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::a -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::a -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::a -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::a -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::a -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::b -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::ids::b -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::ids::b -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::b -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::b -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::b -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::b -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::b -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::b -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::b -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::b -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::b -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::c -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::ids::c -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::ids::c -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::c -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::c -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::c -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::c -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::c -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::c -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::c -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ids::c -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ids::c -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::raw -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::raw -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::raw -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::raw -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::raw -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::raw -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::raw -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::raw -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::raw -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::raw -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::raw -> crate::type: mixed items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#13]
+  crate::raw -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::raw -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::shapes -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::shapes -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes::internal -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::shapes::internal -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::shapes::internal -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes::internal -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes::internal -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes::internal -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes::internal::deep -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::shapes::internal::deep -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::shapes::internal::deep -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes::internal::deep -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal::deep -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal::deep -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal::deep -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal::deep -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes::internal::deep -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal::deep -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::shapes::internal::deep -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::shapes::internal::deep -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::tree -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::tree -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree::sibling -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::tree::sibling -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::tree::sibling -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree::sibling -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::sibling -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::sibling -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::sibling -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::sibling -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::sibling -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree::sibling -> crate::tree::user: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#12]
+  crate::tree::sibling -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::sibling -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree::sibling -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree::user -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::tree::user -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::tree::user -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree::user -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::user -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::user -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::user -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::user -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::user -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree::user -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::tree::user -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::tree::user -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::type -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::type -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::type -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::type -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::type -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::type -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::type -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::type -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::type -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::type -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::type -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::type -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::domain: mixed items=5 out=unconstrained in=allowed [#0] inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::ui -> crate::domain::inner: allowed items=2 out=unconstrained in=allowed [#0] fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::ui -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::ids::a: mixed items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#4]
+  crate::ui -> crate::ids::b: mixed items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#5]
+  crate::ui -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ui -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::shapes: mixed items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=mixed [#9]
+  crate::ui -> crate::shapes::internal: denied items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::tree::user: partly-allowed items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=allowed [#11]
+  crate::ui -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ui -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::usecases -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::usecases -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases::delete_user -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=mixed [#1, #2]
+  crate::usecases::delete_user -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::usecases::delete_user -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases::delete_user -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::delete_user -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::delete_user -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::delete_user -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::delete_user -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::delete_user -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases::delete_user -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::delete_user -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::delete_user -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases::delete_user -> crate::usecases::rename_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases::rename_user -> crate::app: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate::domain: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#1, #2]
+  crate::usecases::rename_user -> crate::domain::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate::factory: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate::grouped: mixed items=5 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#3]
+  crate::usecases::rename_user -> crate::ids: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases::rename_user -> crate::ids::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::rename_user -> crate::ids::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::rename_user -> crate::ids::c: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::rename_user -> crate::raw: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate::shapes: unconstrained items=4 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::rename_user -> crate::shapes::internal: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate::shapes::internal::deep: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::rename_user -> crate::tree: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases::rename_user -> crate::tree::sibling: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate::tree::user: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained struct=unconstrained out(inherent)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::rename_user -> crate::type: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::usecases::rename_user -> crate::ui: unconstrained items=6 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate::usecases: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::usecases::rename_user -> crate::usecases::delete_user: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+
+effective(trait): 462 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
+  crate::app -> crate::shapes: denied items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained in(item)=denied [#8]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#0] trait=unconstrained out(trait)=unconstrained
+  crate::ui -> crate::domain::inner: allowed items=1 out=unconstrained in=allowed [#0] trait=unconstrained out(trait)=unconstrained
+  crate::ui -> crate::shapes::internal: denied items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained in(item)=denied [#7]
+
+effective(inherent): 462 pairs, 49 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
+  crate -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::app -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::app -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::app -> crate::shapes: denied items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#8]
+  crate::app -> crate::tree::user: denied items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#10]
+  crate::domain -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::domain::inner -> crate::domain: unconstrained items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::domain::inner -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::factory -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=mixed [#1, #2]
+  crate::factory -> crate::grouped: partly-allowed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=allowed [#3]
+  crate::grouped -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::ids -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::ids -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::ids::a -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::ids::a -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::ids::b -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::ids::b -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::ids::c -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::ids::c -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::raw -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::raw -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::shapes -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::shapes -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::shapes::internal -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::shapes::internal -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::shapes::internal::deep -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::shapes::internal::deep -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::tree -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::tree -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::tree::sibling -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::tree::sibling -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::tree::sibling -> crate::tree::user: denied items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#12]
+  crate::tree::user -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::tree::user -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::type -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::type -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::ui -> crate::domain: mixed items=3 out=unconstrained in=allowed [#0] inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::ui -> crate::domain::inner: allowed items=1 out=unconstrained in=allowed [#0] inherent=unconstrained out(inherent)=unconstrained
+  crate::ui -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::ui -> crate::shapes::internal: denied items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::tree::user: allowed items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=allowed [#11]
+  crate::usecases -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::usecases -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::usecases::delete_user -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=mixed [#1, #2]
+  crate::usecases::delete_user -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+  crate::usecases::rename_user -> crate::domain: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#1, #2]
+  crate::usecases::rename_user -> crate::grouped: mixed items=3 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained in(item)=denied [#3]
+
+effective(fn): 462 pairs, 68 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
+  crate -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::app -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::app -> crate::shapes: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained in(item)=denied [#8]
+  crate::app -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::factory -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::factory -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::grouped -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::a -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::b -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ids::c -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::raw -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::shapes::internal::deep -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::sibling -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tree::user -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::type -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#0] fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::domain::inner: allowed items=1 out=unconstrained in=allowed [#0] fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::shapes::internal: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained in(item)=denied [#7]
+  crate::usecases -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::delete_user -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate::app: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate::factory: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::usecases::rename_user -> crate::ui: unconstrained items=5 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+
+effective(struct): 462 pairs, 9 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
+  crate::app -> crate::shapes: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=mixed [#8]
+  crate::raw -> crate::type: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#13]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#0] struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ui -> crate::domain::inner: allowed items=1 out=unconstrained in=allowed [#0] struct=unconstrained out(struct)=unconstrained
+  crate::ui -> crate::ids::a: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#4]
+  crate::ui -> crate::ids::b: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#5]
+  crate::ui -> crate::shapes: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=mixed [#9]
+  crate::ui -> crate::shapes::internal: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained in(item)=denied [#7]
+
+effective(enum): 462 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
+  crate::app -> crate::shapes: denied items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained in(item)=denied [#8]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#0] enum=unconstrained out(enum)=unconstrained
+  crate::ui -> crate::domain::inner: allowed items=1 out=unconstrained in=allowed [#0] enum=unconstrained out(enum)=unconstrained
+  crate::ui -> crate::shapes::internal: denied items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained in(item)=denied [#7]
+
+effective(union): 462 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
+  crate::app -> crate::shapes: denied items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained in(item)=denied [#8]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#0] union=unconstrained out(union)=unconstrained
+  crate::ui -> crate::domain::inner: allowed items=1 out=unconstrained in=allowed [#0] union=unconstrained out(union)=unconstrained
+  crate::ui -> crate::shapes::internal: denied items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained in(item)=denied [#7]
+
+effective(type): 462 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
+  crate::app -> crate::shapes: denied items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained in(item)=denied [#8]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#0] type=unconstrained out(type)=unconstrained
+  crate::ui -> crate::domain::inner: allowed items=1 out=unconstrained in=allowed [#0] type=unconstrained out(type)=unconstrained
+  crate::ui -> crate::shapes::internal: denied items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained in(item)=denied [#7]
+
+effective(const): 462 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
+  crate::app -> crate::shapes: denied items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained in(item)=denied [#8]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#0] const=unconstrained out(const)=unconstrained
+  crate::ui -> crate::domain::inner: allowed items=1 out=unconstrained in=allowed [#0] const=unconstrained out(const)=unconstrained
+  crate::ui -> crate::shapes::internal: denied items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained in(item)=denied [#7]
+
+effective(static): 462 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
+  crate::app -> crate::shapes: denied items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained in(item)=denied [#8]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#0] static=unconstrained out(static)=unconstrained
+  crate::ui -> crate::domain::inner: allowed items=1 out=unconstrained in=allowed [#0] static=unconstrained out(static)=unconstrained
+  crate::ui -> crate::shapes::internal: denied items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained in(item)=denied [#7]
+
+effective(macro): 462 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:
+  crate::app -> crate::shapes: denied items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained in(item)=denied [#8]
+  crate::ui -> crate::domain: allowed items=1 out=unconstrained in=allowed [#0] macro=unconstrained out(macro)=unconstrained
+  crate::ui -> crate::domain::inner: allowed items=1 out=unconstrained in=allowed [#0] macro=unconstrained out(macro)=unconstrained
+  crate::ui -> crate::shapes::internal: denied items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained in(item)=denied [#7]
+  crate::ui -> crate::shapes::internal::deep: denied items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained in(item)=denied [#7]

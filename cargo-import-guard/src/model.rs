@@ -67,10 +67,31 @@ impl Dependency {
     }
 }
 
+/// What one facet of an effective decision sums up.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Checked {
+    Direction(Direction),
+    /// Every `incoming(item = ...)` whose range names a definition of the pair, as
+    /// [`EffectivePair::items`] sums them up.
+    ///
+    /// [`EffectivePair::items`]: import_guard_build::EffectivePair::items
+    Items,
+}
+
+impl Checked {
+    /// The direction as declared, or `incoming(item)` for the ranges together.
+    pub fn keyword(&self) -> String {
+        match self {
+            Self::Direction(direction) => direction.keyword(),
+            Self::Items => "incoming(item)".to_owned(),
+        }
+    }
+}
+
 /// The combined decisions of one direction over the grouped pairs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FacetSummary {
-    pub direction: Direction,
+    pub direction: Checked,
     pub status: Status,
     pub rules: BTreeSet<usize>,
 }
@@ -85,7 +106,8 @@ pub struct Decision {
     pub violations: usize,
     /// Outgoing, incoming, then outgoing(kind) and incoming(kind), each in [`Kind::ALL`]
     /// order, then outgoing(usage) and incoming(usage), each in [`Usage::ALL`] order, for
-    /// the directions evaluated.
+    /// the directions evaluated, then the `incoming(item = ...)` ranges together when
+    /// one names a definition of the pairs.
     ///
     /// [`Kind::ALL`]: import_guard_build::Kind::ALL
     /// [`Usage::ALL`]: import_guard_build::Usage::ALL

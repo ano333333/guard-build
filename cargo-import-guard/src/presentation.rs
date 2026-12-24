@@ -1,7 +1,7 @@
 //! How the view model looks: node ids, notes, edge labels and styles. Every displayed word
 //! and every style choice is here; the facts themselves come from `views.rs`.
 use crate::{
-    model::{Covers, Decision, Dependency, Fact, NodeId, Note, ViewEdge, ViewModel},
+    model::{Checked, Covers, Decision, Dependency, Fact, NodeId, Note, ViewEdge, ViewModel},
     render::{Graph, Style},
 };
 use import_guard_build::{Action, Analysis, Direction, Domain, Operation, RuleInfo, Side, Status};
@@ -164,8 +164,12 @@ fn facet_label(status: Status) -> &'static str {
 }
 
 /// The short name of a direction in an effective label: `out`, `in`, `out(fn)`,
-/// `in(trait)` or `in(implement)`.
-fn direction_label(direction: Direction) -> String {
+/// `in(trait)`, `in(implement)` or, for the `incoming(item = ...)` ranges together,
+/// `in(item)`.
+fn direction_label(direction: &Checked) -> String {
+    let Checked::Direction(direction) = direction else {
+        return "in(item)".to_owned();
+    };
     let side = match direction.side {
         Side::Outgoing => "out",
         Side::Incoming => "in",
@@ -182,7 +186,13 @@ fn decision_label(decision: &Decision) -> String {
         .facets
         .iter()
         .filter(|f| f.status != Status::Unconstrained)
-        .map(|f| format!("{}:{}", direction_label(f.direction), facet_label(f.status)))
+        .map(|f| {
+            format!(
+                "{}:{}",
+                direction_label(&f.direction),
+                facet_label(f.status)
+            )
+        })
         .collect();
     if !summary.is_empty() {
         label.push_str(&format!(" [{}]", summary.join(" ")));
@@ -236,7 +246,7 @@ mod tests {
     #[test]
     fn decision_labels_name_constrained_directions_in_order() {
         let facet = |direction, status| FacetSummary {
-            direction,
+            direction: Checked::Direction(direction),
             status,
             rules: BTreeSet::new(),
         };
@@ -253,11 +263,16 @@ mod tests {
                     Status::Denied,
                 ),
                 facet(Direction::kind(Side::Incoming, Kind::Trait), Status::Mixed),
+                FacetSummary {
+                    direction: Checked::Items,
+                    status: Status::Denied,
+                    rules: BTreeSet::new(),
+                },
             ],
         };
         assert_eq!(
             decision_label(&decision),
-            "混在 [out:許可 out(fn):禁止 in(trait):混在] 参照 3 違反 1"
+            "混在 [out:許可 out(fn):禁止 in(trait):混在 in(item):禁止] 参照 3 違反 1"
         );
         assert_eq!(status_style(decision.status), Style::Mixed);
     }

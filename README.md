@@ -162,6 +162,72 @@ let u = User { id: 1 };                    // factory 以外では違反
 - 修飾子（`User::new()` の `User`）とマクロ・属性内のトークンから読み取ったパスには、利用の種類が付きません。
 - 外部クレートは読み込まないため、外部パスには利用の種類もありません。外部のトレイトの実装や外部の型の生成は判定しません。
 
+### incoming で特定の定義の利用元を制限する
+
+`incoming(item = 対象)` は、特定の定義を利用できるモジュールを、定義する側で指定します。
+`item = ` に書く対象を「範囲」と呼びます。範囲に一致する定義への参照だけに、ブロック内の規則を適用します。
+
+```rust
+// src/domain/mod.rs
+import_guard::architecture! {
+    incoming(item = self::User::new) {
+        allow_only(crate::factory, reason = "User の生成は factory に集約する");
+    }
+    incoming(item = self::User::delete) {
+        allow_only(crate::usecases::delete_user);
+    }
+}
+```
+
+```rust
+let u = User::new();     // factory 以外では違反
+u.delete();              // usecases::delete_user 以外では違反（メソッド呼び出しも対象）
+fn show(u: &User) {}     // どこでも書ける（User 型は範囲の外）
+u.name();                // どこでも書ける（他のメソッドは範囲の外）
+```
+
+違反は `crate::ui -> crate::domain::User::new violates incoming(item = crate::domain::User::new) allow_only(crate::factory) at ...` と報告します。
+
+範囲の書き方は `outgoing` の規則の対象と同じです。`exact(...)`、`direct(...)`、`*`、`**`、`{...}` のグループを使えます。
+
+| 範囲 | 一致する定義 |
+|---|---|
+| `item = self::User` | `User` とその関連項目（`User::new` など） |
+| `item = exact(self::User)` | `User` 型そのもの。関連項目は含みません |
+| `item = self::User::{new, delete}` | `User::new` と `User::delete` |
+| `item = self::internal` | 子モジュール `internal` とその配下の全ての定義 |
+| `item = direct(self)` | 宣言したモジュールが直接定義する項目。子モジュールの定義は含みません |
+
+- ブロックの中には `incoming` と同じ操作（`allow`、`allow_only`、`deny`、`forbid`、`default`）を書けます。操作の対象は利用元のモジュールです。
+- 範囲は宣言したモジュールの部分木の内側の定義だけを指せます。`self`・`super`・`for` を解決した後のパスのうち、
+  最初の `*`・`**` より前の部分が宣言元かその配下でない対象（`item = crate::other::X`、`domain` で書いた `item = crate::*::User`）と、
+  外部パス（`item = ::std::fs`）は宣言エラーです。規則のない空のブロックでも検査します。
+- `item = ` は1つの `incoming(...)` に1つだけ書けます。定義の種類や利用の種類とは併記できません（`incoming(item = self::A, fn)` は宣言エラー）。
+  複数の定義を1つの範囲にまとめるにはグループを使います。
+- `outgoing(item = ...)` は宣言エラーです。`outgoing` は規則の対象そのものが定義を指すので、`outgoing { deny(exact(crate::domain::User::new)); }` と書きます。
+- 範囲ごとに独立した検査です。分類なしの `incoming`、`incoming(種類)`、他の範囲の `incoming(item = ...)` とは別々に判定し、全てで許可が必要です。
+  例えば `incoming { allow(crate::ui); }` があっても、`incoming(item = self::User::new) { allow_only(crate::factory); }` は `ui` の `User::new()` を違反にします。
+- 1つの定義に複数の範囲が一致する場合（`item = self::User` と `item = self::User::new`）は、それぞれの範囲で判定します。
+- 修飾子（`User::new()` の `User`）も、範囲に一致すれば検査します。`item = exact(self::User)` は `User::new()` の `User` に一致します。
+- 継承と具体性、既定の扱いは他の方向と同じで、範囲が同じブロック同士を子から親へたどります。
+  範囲が同じとは、`self`・`super`・`for` を解決してグループを展開し、並べ替えて重複を除いた対象の列が等しいことです。
+  書き方が違っても解決後が同じなら同じ範囲です（`domain` の `item = self::user::User::new` と `domain::user` の `item = self::User::new`）。
+  対象の列が違えば、一致する定義が同じでも別の範囲です（`item = self::User` と `item = self::User::**`）。
+  同じモジュールに同じ範囲のブロックを複数書くと、1つの階層にまとめます。
+- 診断と `graph` は、範囲を解決後のパスで表示します。グループは展開して並べ替え、`incoming(item = crate::domain::User::delete, crate::domain::User::new)` のように示します。
+- `for(*) { incoming(item = self::Id) { deny(crate::ui); } }` は、選ばれた各モジュールの `Id` に適用します。
+- 生識別子（`r#type`）は `r#` を除いた名前として扱います。`mod r#type` の定義は `item = crate::r#type::User` と書け、`crate::type::User` と表示します。
+  規則の対象と `for(...)` のセレクタでも同じです。
+- 範囲の対象が現在の構成のモジュールにも定義にも一致しなければ、`unknown_target` を警告します（`item = self::User::neww`、`Id` のないモジュールに適用した上の `for`）。
+
+宣言したモジュールの部分木の内側からの参照には、他の規則と同じく適用しません。
+`domain` で宣言した範囲は、`domain::service` のような `domain` の中のモジュールからの利用を制限しません。
+同じ `domain` の中の兄弟モジュールからの利用も制限するには、その定義があるモジュール（例 `domain/user.rs`）で宣言します。
+同一モジュール内の参照は、どこで宣言しても検査しません。
+
+解析には見落としがあり得ます（[解析範囲](#解析範囲)を参照）。マクロの展開結果や型推論に失敗したメソッド呼び出しなどは参照として読み取れません。
+認可などの安全性に関わる制限は、この規則だけに頼らず、型と Rust の可視性でも確保してください。
+
 ### outgoing で定義の種類ごとに参照先を制限する
 
 `outgoing(種類)` は `incoming(種類)` の対になる書き方で、利用側から参照先の定義の種類ごとに制限します。
@@ -220,6 +286,7 @@ import_guard::architecture! {
 | `incoming(種類)` | 定義元 | 参照先の定義の種類が一致する |
 | `outgoing(利用の種類)` | 利用元 | 参照の利用の種類が一致する |
 | `incoming(利用の種類)` | 定義元 | 参照の利用の種類が一致する |
+| `incoming(item = ...)` | 定義元 | 参照先の定義が範囲に一致する。一致する範囲ごとに1回 |
 
 ```mermaid
 flowchart TD
@@ -234,13 +301,16 @@ flowchart TD
     OU -->|はい| N
     OU -->|いいえ| U{"定義元の、該当する利用の種類の incoming が禁止？"}
     U -->|はい| N
-    U -->|いいえ| Y["許可"]
+    U -->|いいえ| R{"定義元の、参照先に一致する範囲の incoming(item = ...) のどれかが禁止？"}
+    R -->|はい| N
+    R -->|いいえ| Y["許可"]
 ```
 
 利用の種類の検査を受けるのは、`implement` か `construct` に当たる参照だけです。
 外部パスへの参照は定義の種類も利用の種類もなく定義元もないので、分類なしの `outgoing` だけで判定します。
 違反は検査ごとに報告するので、1つの参照が複数の検査で禁止なら、それぞれの規則の診断が出ます。
-`Reference::checks` にはこの順で結果が入ります。
+`incoming(item = ...)` は、定義元とその祖先（利用元を部分木に含むものを除く）が宣言した範囲のうち、参照先の定義に一致するものを全て検査します。
+`Reference::checks` にはこの順で結果が入ります。範囲の検査は最後に、範囲の表示の辞書順で並びます。
 
 各方向で、まず宣言元とその祖先の [`forbid`](#上書きできない禁止forbid) を調べ、一致すれば禁止します。
 次に子から親へ順に規則を調べ、最初に許可か禁止が決まった階層を採用します。
@@ -580,7 +650,7 @@ for issue in &issues {
 | フィールド | 内容 |
 |---|---|
 | `level` | `Level::Error` または `Level::Warning` |
-| `code` | 診断の種類。`Code::name()` は `outgoing`、`incoming`、`acyclic`、`deny_transitive`、`declaration`（パースと解決の失敗）、`conflict`（規則同士の競合）、または lint 名を返します。`outgoing(種類)` の違反は `outgoing`、`incoming(種類)` の違反は `incoming` です。利用の種類の違反も向きで決まります |
+| `code` | 診断の種類。`Code::name()` は `outgoing`、`incoming`、`acyclic`、`deny_transitive`、`declaration`（パースと解決の失敗）、`conflict`（規則同士の競合）、または lint 名を返します。`outgoing(種類)` の違反は `outgoing`、`incoming(種類)` の違反は `incoming` です。利用の種類の違反も向きで決まります。`incoming(item = ...)` の違反は `incoming` です |
 | `message` | 位置を含まない本文。競合と `redundant_rule` だけは、相手の規則を `ファイル:行` 付きで本文に含みます |
 | `location` | 主位置。違反では参照、経路の違反では最初の段の参照、宣言エラーではエラーのあるトークン、競合では本文で先に挙げた規則、警告では規則です |
 | `rule` | 対応する規則の `Analysis::rules` の添字 |
@@ -759,6 +829,7 @@ import_guard_build::check_strict("src/main.rs");
 警告の `code` は `Code::Lint("unused_allow")` のように lint 名を持ちます。
 `cargo import-guard graph` は標準エラーに `warning:` として出力します。
 規則位置はその規則の操作名の行です。`unmatched_selector` は `for` キーワードの行を指します。
+`incoming(item = ...)` の範囲への `unknown_target` は、`item = ` の直後の対象の行を指します。
 `no_declarations` はクレート全体への警告なので位置を持たず、内容の先頭にクレートルートのパスを示します。
 同じ `architecture!` の中で同じ対象を複数の規則に書いた場合、`unknown_target` は最初の規則だけに報告します。
 
@@ -775,6 +846,8 @@ import_guard_build::check_strict("src/main.rs");
 `self`・`super`・`for` を解決した後のパスで照合します。外部パスは照合しません。
 存在するが使われていない対象への `deny` は正常な宣言として扱います。
 `direct(P)` は P に一致するモジュールがなければ報告します。モジュールがあれば、直下に定義がなくても報告しません。
+`incoming(item = ...)` の範囲の対象は、`outgoing` の対象と同じくモジュールと定義の両方と照合します。
+宣言元のモジュールごとに、規則のない空のブロックでも報告します。範囲に一致するものがなくても、ブロックの中の規則には他の警告を通常どおり適用します。
 cfg で無効なモジュールや定義は存在しないものとして扱うため、構成によって警告が変わります。
 
 `ineffective_rule` は次の場合に報告します。
@@ -795,6 +868,7 @@ cfg で無効なモジュールや定義は存在しないものとして扱う�
 `direct(P)` 同士は P のパターンが同じ集合を表すとき同一とみなします。`direct(...)` とそれ以外の対象は、
 現在の構成で同じ定義に一致していても同一とみなしません。
 選ぶモジュールの集合が同じ宣言同士だけを比較します。
+`incoming(item = ...)` の規則は、範囲が同じ規則同士だけを比較します。
 `allow_only` 同士は和集合なので、対象が交わらなくても警告しません（旧版の `empty_allow_set` は廃止しました）。
 `default` と `allow_only` は `unused_allow` の対象外で、対象を持たない `default` は `unknown_target` にもなりません。
 
@@ -991,12 +1065,13 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 
 矢印はどのビューでも **利用元から定義元** に向かいます。
 `incoming` の規則は、許可・禁止された利用元から宣言したモジュールへ向かう矢印で描きます。
+`incoming(item = ...)` の規則も同じ矢印で描き、ラベルに範囲を `incoming(item = crate::domain::User::new) allow_only` のように示します。
 
 | ビュー | 内容 |
 |---|---|
 | `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は覆うパスの種類ごとに「(境界外の自クレート)」と（`outgoing` では）「(外部クレート)」への禁止の破線、`default(...)` はパスの種類ごとに「(境界外の自クレート)」または「(外部クレート)」への許可の実線か禁止の破線、`acyclic()` はノードの注記、`forbid` は暗い赤の太い破線（JSON の `style` は `forbid`）、`deny_transitive` は紫の太い破線です |
 | `dependencies` | 実際の参照。モジュールの組ごとの参照数と違反数を示します。違反を含む組は赤の太線です。`acyclic()` や `deny_transitive` の違反経路の各段にも注記を付けます |
-| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。利用の種類の内訳（`out(construct)`、`in(implement)` など）も表示しますが、組全体の分類には含めません。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
+| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。利用の種類の内訳（`out(construct)`、`in(implement)` など）も表示しますが、組全体の分類には含めません。`incoming(item = ...)` は、定義に一致した範囲の判定をまとめて `in(item)` として表示し、組全体の分類に含めます（JSON の `direction` は `incoming(item)`）。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
 
 `effective` では、定義元のモジュール自身と、そこに定義された項目（構造体、列挙型とバリアント、トレイトとその項目、型固有の関連項目、関数など）を
 1つずつ参照したとみなして判定します。例えば型は使えても `User::new()` は禁止される組は「混在」です。
@@ -1009,6 +1084,9 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 仮想的な参照には利用の種類がないので、`implement` と `construct` の規則は組全体の判定に含めません。
 代わりに、定義元のモジュールに該当する定義がある組にだけ、利用の種類ごとの内訳を付けます。
 `implement` はトレイト、`construct` は構造体・共用体・列挙型（とそのバリアント。バリアントのない列挙型を含む）が該当し、その定義をその形で利用したときの判定を示します。
+`incoming(item = ...)` は、判定する定義ごとに、その定義に一致する範囲の判定を組全体の判定に含めます。
+`--kind` を指定した場合も、その種類の定義に一致する範囲は含めます。
+内訳の `in(item)` は、範囲がどれかの定義を許可または禁止した組にだけ付けます。
 `--include-unconstrained` を付けない場合、制約がなく参照もない組は描きません。
 
 JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": ["local"]}` のような既定を持ちます。
@@ -1025,7 +1103,7 @@ JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": 
 |---|---|
 | `--depth N` | `crate` から N 段より深いモジュールをまとめます。まとめた組の判定が異なる場合は「混在」です |
 | `--focus crate::domain` | そのモジュールか子孫に接する線だけを残します |
-| `--kind trait`（分類を指定します。定義の種類は `trait`、`inherent`、`fn`、`struct`、`enum`、`union`、`type`、`const`、`static`、`macro`、利用の種類は `implement`、`construct`。`--kind inherent,macro` のように複数指定可） | rules は分類なしの規則と該当する分類の `incoming(...)`・`outgoing(...)` の規則、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します。利用の種類を指定すると、dependencies はその利用の参照だけに絞り、effective はその利用に該当する種類の定義（`implement` は `trait`、`construct` は `struct`・`enum`・`union`）に対する判定を示します。複数指定した場合は、いずれかの分類に一致するものを残します |
+| `--kind trait`（分類を指定します。定義の種類は `trait`、`inherent`、`fn`、`struct`、`enum`、`union`、`type`、`const`、`static`、`macro`、利用の種類は `implement`、`construct`。`--kind inherent,macro` のように複数指定可） | rules は分類なしの規則と該当する分類の `incoming(...)`・`outgoing(...)` の規則（`incoming(item = ...)` の規則は除きます）、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します。利用の種類を指定すると、dependencies はその利用の参照だけに絞り、effective はその利用に該当する種類の定義（`implement` は `trait`、`construct` は `struct`・`enum`・`union`）に対する判定を示します。複数指定した場合は、いずれかの分類に一致するものを残します |
 | `--deny-only` | 禁止を含む規則（`allow` と `default(..., allow)` 以外）、違反のある参照、「禁止」「混在」の組と推移制約だけを示します |
 | `--violations` | 実際に違反した規則、違反を含む組、違反経路だけを示します。違反は `--kind` と `--local-only` で絞った参照から数えます。dependencies では違反を含む組の参照数は違反以外も含む総数です |
 | `--local-only` | 外部パスのノードと線を全てのビューから除きます。大きなクレートで Mermaid の線の上限（標準500本）に当たる場合に使います |

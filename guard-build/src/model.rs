@@ -21,7 +21,7 @@ impl Side {
 }
 
 /// Which of the references of a [`Side`] a rule checks.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum Scope {
     /// Every reference: `outgoing { ... }` or `incoming { ... }`.
     All,
@@ -30,45 +30,58 @@ pub enum Scope {
     /// The references that use a definition in one way: `incoming(implement)` or
     /// `outgoing(construct)`.
     Usage(Usage),
+    /// The references to the definitions a range names: `incoming(item = self::User::new)`.
+    /// Only with [`Side::Incoming`]. The range is the targets written after `item =`
+    /// with `self`, `super` and `for(...)` resolved and groups expanded, sorted and each
+    /// distinct one once; all of them lie in the owner's subtree. Two sections have the
+    /// same scope, and so share their layers and inheritance, when their ranges are
+    /// equal as such lists.
+    Item(Vec<Target>),
 }
 
 impl Scope {
-    /// Spelling inside the parentheses of `outgoing(...)` and `incoming(...)`. None for
-    /// [`Scope::All`], which has no parentheses.
-    pub fn keyword(self) -> Option<&'static str> {
+    /// Spelling inside the parentheses of `outgoing(...)` and `incoming(...)`: `fn`,
+    /// `implement` or `item = crate::a::x, crate::a::y`. None for [`Scope::All`], which
+    /// has no parentheses.
+    pub fn keyword(&self) -> Option<String> {
         match self {
             Self::All => None,
-            Self::Kind(kind) => Some(kind.keyword()),
-            Self::Usage(usage) => Some(usage.keyword()),
+            Self::Kind(kind) => Some(kind.keyword().to_owned()),
+            Self::Usage(usage) => Some(usage.keyword().to_owned()),
+            Self::Item(range) => {
+                let range: Vec<_> = range.iter().map(ToString::to_string).collect();
+                Some(format!("item = {}", range.join(", ")))
+            }
         }
     }
 
-    /// Every scope with a keyword: the kinds, then the usages.
+    /// Every scope with a plain keyword: the kinds, then the usages.
     pub fn named() -> impl Iterator<Item = Scope> {
         (Kind::ALL.into_iter().map(Scope::Kind)).chain(Usage::ALL.into_iter().map(Scope::Usage))
     }
 
     /// Parse a keyword accepted by `outgoing(...)` and `incoming(...)`: a kind of
-    /// definition or a kind of usage.
+    /// definition or a kind of usage. Never a [`Scope::Item`], which is no keyword.
     pub fn parse(keyword: &str) -> Option<Self> {
-        Self::named().find(|s| s.keyword() == Some(keyword))
+        Self::named().find(|s| s.keyword().as_deref() == Some(keyword))
     }
 
     /// What a declaration or a command line may write for a scope: `trait, inherent,
     /// ..., macro, implement or construct`.
     pub fn expected() -> String {
-        let keywords: Vec<_> = Self::named().filter_map(Scope::keyword).collect();
+        let keywords: Vec<_> = Self::named().filter_map(|s| s.keyword()).collect();
         let (last, rest) = keywords.split_last().expect("scopes");
         format!("{} or {last}", rest.join(", "))
     }
 
-    /// What kind of thing the scope names, for messages: `kind` or `usage`. Empty for
-    /// [`Scope::All`].
-    pub(crate) fn noun(self) -> &'static str {
+    /// What kind of thing the scope names, for messages: `kind`, `usage` or `item`.
+    /// Empty for [`Scope::All`].
+    pub(crate) fn noun(&self) -> &'static str {
         match self {
             Self::All => "",
             Self::Kind(_) => "kind",
             Self::Usage(_) => "usage",
+            Self::Item(_) => "item",
         }
     }
 }
@@ -76,7 +89,7 @@ impl Scope {
 /// Which references a rule checks: a side and a scope. Each direction is judged by
 /// itself, with its own layers, inheritance and specificity; a reference must pass every
 /// direction that applies to it.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+#[derive(Clone, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct Direction {
     pub side: Side,
     pub scope: Scope,
@@ -110,24 +123,37 @@ impl Direction {
         }
     }
 
+    /// `incoming(item = ...) { ... }` for a resolved range: sorted here, each distinct
+    /// target once.
+    pub fn item(mut range: Vec<Target>) -> Self {
+        range.sort();
+        range.dedup();
+        Self {
+            side: Side::Incoming,
+            scope: Scope::Item(range),
+        }
+    }
+
     /// Whether the direction has a scope narrower than [`Scope::All`].
-    pub fn scoped(self) -> bool {
+    pub fn scoped(&self) -> bool {
         self.scope != Scope::All
     }
 
     // What the scope adds in parentheses, if anything.
-    fn argument(self) -> Option<&'static str> {
+    fn argument(&self) -> Option<String> {
         self.scope.keyword()
     }
 
     /// Spelling used in declarations: `outgoing`, `incoming`, `outgoing(fn)`,
-    /// `incoming(trait)` or `incoming(implement)`.
-    pub fn keyword(self) -> String {
-        Self::spelling(&[self])
+    /// `incoming(trait)`, `incoming(implement)` or `incoming(item = crate::a::X)`. A
+    /// range of several targets lists them: `incoming(item = crate::a::x, crate::a::y)`.
+    pub fn keyword(&self) -> String {
+        Self::spelling(std::slice::from_ref(self))
     }
 
     /// The directions of one rule as declared: `outgoing`, `incoming`,
-    /// `outgoing(inherent, fn)` or `incoming(struct, enum)`. Empty for `acyclic()`.
+    /// `outgoing(inherent, fn)`, `incoming(struct, enum)` or
+    /// `incoming(item = crate::a::X)`. Empty for `acyclic()`.
     /// Directions of one side are spelled together, in the order given.
     pub fn spelling(directions: &[Direction]) -> String {
         let mut sides: Vec<Side> = vec![];
@@ -350,7 +376,7 @@ impl Operation {
 }
 
 /// What a target matches, given its path `P`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Match {
     /// `P`: the path and everything below it.
     Subtree,
@@ -363,8 +389,8 @@ pub enum Match {
     Direct,
 }
 
-/// One rule target after `self` and `super` are resolved.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// One rule target after `self` and `super` are resolved. Ordered by path, then mode.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Target {
     pub path: String,
     pub mode: Match,
@@ -514,6 +540,17 @@ mod tests {
             Direction::usage(Side::Outgoing, Usage::Construct).keyword(),
             "outgoing(construct)"
         );
+        let range = Direction::item(vec![
+            target("crate::a::y", Match::Subtree),
+            target("crate::a::x", Match::Exact),
+            target("crate::a::y", Match::Subtree),
+        ]);
+        assert_eq!(
+            range.keyword(),
+            "incoming(item = exact(crate::a::x), crate::a::y)"
+        );
+        assert!(range.scoped());
+        assert_eq!(range.scope.noun(), "item");
         assert_eq!(Direction::spelling(&[]), "");
         assert!(outgoing(Kind::Function).scoped());
         assert!(!Direction::OUTGOING.scoped());

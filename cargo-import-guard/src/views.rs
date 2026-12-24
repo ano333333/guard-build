@@ -4,7 +4,7 @@
 //! collapses afterwards. Arrows always point from the user to the definer.
 use crate::{
     Filters,
-    model::{Covers, Decision, Dependency, FacetSummary, Fact, NodeId, Note, ViewModel},
+    model::{Checked, Covers, Decision, Dependency, FacetSummary, Fact, NodeId, Note, ViewModel},
     render::Shape,
 };
 use import_guard_build::{
@@ -98,9 +98,11 @@ pub fn rules(analysis: &Analysis, filters: &Filters) -> ViewModel {
     let keep = |rule: &RuleInfo| {
         let kind_ok = !classified(filters)
             || rule.directions.is_empty()
-            || rule.directions.iter().any(|d| match d.scope {
-                Scope::Kind(k) => filters.kinds.contains(&k),
-                Scope::Usage(u) => filters.usages.contains(&u),
+            || rule.directions.iter().any(|d| match &d.scope {
+                Scope::Kind(k) => filters.kinds.contains(k),
+                Scope::Usage(u) => filters.usages.contains(u),
+                // A range names definitions of any kind, so --kind leaves it out.
+                Scope::Item(_) => false,
                 Scope::All => true,
             });
         let allows = matches!(
@@ -350,7 +352,7 @@ pub fn dependencies(analysis: &Analysis, filters: &Filters) -> ViewModel {
 #[derive(Default)]
 struct Group {
     statuses: Vec<Status>,
-    facets: BTreeMap<Direction, (Vec<Status>, BTreeSet<usize>)>,
+    facets: BTreeMap<Checked, (Vec<Status>, BTreeSet<usize>)>,
     transitive: BTreeSet<usize>,
     pairs: usize,
 }
@@ -373,6 +375,14 @@ impl Group {
         for (side, usage, facet) in &pair.usages {
             facets.push((Direction::usage(*side, *usage), facet));
         }
+        let mut facets: Vec<_> = facets
+            .into_iter()
+            .map(|(direction, facet)| (Checked::Direction(direction), facet))
+            .collect();
+        // Only where a range decided something: most pairs have none.
+        if pair.items.status != Status::Unconstrained {
+            facets.push((Checked::Items, &pair.items));
+        }
         for (direction, facet) in facets {
             let entry = self.facets.entry(direction).or_default();
             entry.0.push(facet.status);
@@ -387,7 +397,9 @@ impl Group {
             .chain(Kind::ALL.map(|k| Direction::kind(Side::Outgoing, k)))
             .chain(Kind::ALL.map(|k| Direction::kind(Side::Incoming, k)))
             .chain(UsageKind::ALL.map(|u| Direction::usage(Side::Outgoing, u)))
-            .chain(UsageKind::ALL.map(|u| Direction::usage(Side::Incoming, u)));
+            .chain(UsageKind::ALL.map(|u| Direction::usage(Side::Incoming, u)))
+            .map(Checked::Direction)
+            .chain([Checked::Items]);
         let facets = directions
             .filter_map(|direction| {
                 let (statuses, rules) = self.facets.get(&direction)?;

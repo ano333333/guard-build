@@ -115,7 +115,11 @@ fn a_reference_must_pass_outgoing_and_its_outgoing_kind() {
 fn checks_come_in_the_order_of_the_decision_flow() {
     let analysis = analysis();
     let order = |reference: &Reference| -> Vec<_> {
-        reference.checks.iter().map(|c| c.direction).collect()
+        reference
+            .checks
+            .iter()
+            .map(|c| c.direction.clone())
+            .collect()
     };
     let find = |item: &str, qualifier: bool| {
         analysis

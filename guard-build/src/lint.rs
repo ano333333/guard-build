@@ -3,8 +3,8 @@
 //! (The universe handed to the target comparisons also lists referenced items, but no
 //! comparison a lint makes involves a `direct` target and reads them.)
 use super::{
-    Analysis, Code, Diagnostic, Domain, Level, Location, Match, Operation, RuleInfo, Side, Target,
-    model,
+    Analysis, Code, Diagnostic, Direction, Domain, Level, Location, Match, Operation, RuleInfo,
+    Side, Target, model,
 };
 use crate::path::within;
 use crate::policy::matches_path;
@@ -83,6 +83,21 @@ fn same_directions(a: &RuleInfo, b: &RuleInfo) -> bool {
     x == y
 }
 
+// Whether a local target matches something of the active configuration: a module, or a
+// definition unless the target names modules only. direct(P) names modules by P: known
+// when a module matches P, even one that defines nothing.
+fn known(analysis: &Analysis, target: &Target, modules_only: bool) -> bool {
+    let direct = target.mode == Match::Direct;
+    let mut candidates = analysis.modules.iter().map(String::as_str).chain(
+        analysis
+            .definitions
+            .iter()
+            .filter(|_| !modules_only && !direct)
+            .map(|d| d.item.as_str()),
+    );
+    candidates.any(|c| matches_path(&target.path, c, target.mode != Match::Subtree))
+}
+
 /// A warning of the lint `name`, located at the rule or `for` it is about.
 pub fn warning(
     name: &'static str,
@@ -132,19 +147,10 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
     for rule in &analysis.rules {
         let incoming = incoming(rule);
         for target in rule.targets.iter().filter(|t| local(t)) {
-            // direct(P) names modules by P: known when a module matches P, even one that
-            // defines nothing.
-            let direct = target.mode == Match::Direct;
-            let mut candidates = analysis.modules.iter().map(String::as_str).chain(
-                analysis
-                    .definitions
-                    .iter()
-                    .filter(|_| !incoming && !direct)
-                    .map(|d| d.item.as_str()),
-            );
-            if candidates.any(|c| matches_path(&target.path, c, target.mode != Match::Subtree)) {
+            if known(analysis, target, incoming) {
                 continue;
             }
+            let direct = target.mode == Match::Direct;
             flagged.insert(rule.id);
             if seen.insert((site(rule), target.to_string(), incoming)) {
                 let what = if incoming {
@@ -161,6 +167,30 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
                         "{target} in {} of {} matches no active {what}",
                         text(rule, &rule.targets),
                         rule.owner
+                    ),
+                ));
+            }
+        }
+    }
+
+    // The range of an incoming(item = ...) names definitions like an outgoing target.
+    // Reported at the range, once for each owner, whether or not the section has rules:
+    // those still apply to the targets of the range that match something.
+    for (owner, policies) in &analysis.policies {
+        for range in policies.iter().flat_map(|p| &p.ranges) {
+            for target in range.targets.iter().filter(|t| !known(analysis, t, false)) {
+                let what = if target.mode == Match::Direct {
+                    "module (direct targets name the defining module)"
+                } else {
+                    "module or definition"
+                };
+                out.push(warning(
+                    "unknown_target",
+                    Some(&range.location),
+                    None,
+                    format!(
+                        "{target} in {} of {owner} matches no active {what}",
+                        Direction::item(range.targets.clone()).keyword()
                     ),
                 ));
             }

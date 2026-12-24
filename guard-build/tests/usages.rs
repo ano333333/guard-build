@@ -127,7 +127,7 @@ fn a_usage_needs_the_permission_of_its_kind_as_well() {
         implementation
             .checks
             .iter()
-            .map(|c| c.direction)
+            .map(|c| c.direction.clone())
             .collect::<Vec<_>>(),
         [
             Direction::OUTGOING,

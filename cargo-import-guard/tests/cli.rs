@@ -1190,3 +1190,129 @@ fn graph_and_check_show_usages() {
         ]
     );
 }
+
+#[test]
+fn graph_and_check_show_item_ranges() {
+    let dir = workspace(
+        "item-ranges",
+        &[
+            (
+                "Cargo.toml",
+                &format!("{}\n[workspace]\n", package("item-ranges", "")),
+            ),
+            (
+                "src/lib.rs",
+                "pub mod domain {\n    \
+                 import_guard::architecture! {\n        \
+                 incoming(item = self::User::{new, delete}) {\n            \
+                 allow_only(crate::factory, reason = \"made in one place\");\n        }\n        \
+                 incoming(fn) { deny(crate::ui); }\n    }\n    \
+                 pub struct User;\n    \
+                 impl User {\n        pub fn new() -> Self { User }\n        \
+                 pub fn delete(&self) {}\n        pub fn name(&self) {}\n    }\n    \
+                 pub fn load() {}\n}\n\
+                 pub mod factory {\n    \
+                 pub fn user() -> crate::domain::User { crate::domain::User::new() }\n}\n\
+                 pub mod ui {\n    \
+                 pub fn run() {\n        let user = crate::domain::User::new();\n        \
+                 user.name();\n        crate::domain::load();\n    }\n}\n",
+            ),
+        ],
+    );
+    let (ok, stderr) = check(&dir, "");
+    assert!(!ok, "{stderr}");
+    let expected = "crate::ui -> crate::domain::User::new violates \
+                    incoming(item = crate::domain::User::delete, crate::domain::User::new) \
+                    allow_only(crate::factory)";
+    assert!(stderr.contains(expected), "{stderr}");
+    assert!(stderr.contains("reason: made in one place"), "{stderr}");
+    assert_eq!(stderr.matches(" violates ").count(), 2, "{stderr}");
+
+    let graph = |args: &str| -> Value {
+        let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+            .args(["import-guard", "graph", "--format", "json"])
+            .args(args.split_whitespace())
+            .current_dir(&dir)
+            .env("CARGO_NET_OFFLINE", "true")
+            .output()
+            .unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        serde_json::from_str(&text)
+            .unwrap_or_else(|e| panic!("{e}: {text}\n{}", String::from_utf8_lossy(&output.stderr)))
+    };
+    let labels = |doc: &Value, from: &str| -> Vec<String> {
+        edges(doc)
+            .iter()
+            .filter(|e| e["from"] == from && e["to"] == "crate::domain")
+            .flat_map(|e| e["labels"].as_array().unwrap().clone())
+            .map(|l| l.as_str().unwrap().to_owned())
+            .collect()
+    };
+
+    // rules draws the allowed user to the declaring module, labelled with the range.
+    let rules = graph("");
+    assert_eq!(
+        labels(&rules, "crate::factory"),
+        ["incoming(item = crate::domain::User::delete, crate::domain::User::new) allow_only"]
+    );
+    assert_eq!(labels(&rules, "crate::ui"), ["incoming(fn) deny"]);
+    // A range has no kind: --kind leaves its rules out.
+    let rules = graph("--kind fn");
+    assert_eq!(labels(&rules, "crate::factory"), [] as [&str; 0]);
+    assert_eq!(labels(&rules, "crate::ui"), ["incoming(fn) deny"]);
+
+    // The check of a reference names its range after the checks of its kind.
+    let dependencies = graph("--view dependencies");
+    let checks: Vec<_> = edges(&dependencies)
+        .iter()
+        .find(|e| e["from"] == "crate::ui")
+        .unwrap()["details"][0]["samples"][0]["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["direction"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        checks,
+        [
+            "outgoing",
+            "incoming",
+            "outgoing(inherent)",
+            "incoming(inherent)",
+            "incoming(item = crate::domain::User::delete, crate::domain::User::new)"
+        ]
+    );
+
+    // effective sums the ranges up in one facet, part of the status.
+    let effective = graph("--view effective");
+    assert_eq!(
+        labels(&effective, "crate::ui"),
+        ["混在 [in(fn):禁止 in(item):禁止] 参照 3 違反 2"]
+    );
+    assert_eq!(
+        labels(&effective, "crate::factory"),
+        ["一部明示許可 [in(item):許可] 参照 2"]
+    );
+    let facets: Vec<_> = edges(&effective)
+        .iter()
+        .find(|e| e["from"] == "crate::ui" && e["to"] == "crate::domain")
+        .unwrap()["details"][0]["facets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["direction"].as_str().unwrap().to_owned(),
+                f["status"].as_str().unwrap().to_owned(),
+            )
+        })
+        .filter(|(_, status)| status != "unconstrained")
+        .collect();
+    assert_eq!(
+        facets,
+        [
+            ("incoming(fn)".to_owned(), "denied".to_owned()),
+            ("incoming(item)".to_owned(), "denied".to_owned())
+        ]
+    );
+}

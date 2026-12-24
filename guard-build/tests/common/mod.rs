@@ -348,7 +348,7 @@ fn operation(op: Operation) -> String {
 }
 
 /// `out(implement)` or `in(construct)`.
-fn short(direction: Direction) -> String {
+fn short(direction: &Direction) -> String {
     direction
         .keyword()
         .replace("outgoing", "out")
@@ -367,7 +367,7 @@ fn effective(names: &Names, mut pairs: Vec<EffectivePair>) -> Vec<String> {
                 p.target,
                 if p.external { " (external)" } else { "" },
                 p.status.keyword(),
-                p.items,
+                p.count,
                 names.facet(&p.outgoing),
                 names.facet(&p.incoming),
             );
@@ -383,7 +383,11 @@ fn effective(names: &Names, mut pairs: Vec<EffectivePair>) -> Vec<String> {
             }
             for (side, usage, facet) in &p.usages {
                 let direction = Direction::usage(*side, *usage);
-                write!(line, " {}={}", short(direction), names.facet(facet)).unwrap();
+                write!(line, " {}={}", short(&direction), names.facet(facet)).unwrap();
+            }
+            // Only where a range of incoming(item = ...) decided something.
+            if p.items.status != import_guard_build::Status::Unconstrained {
+                write!(line, " in(item)={}", names.facet(&p.items)).unwrap();
             }
             if !p.transitive.is_empty() {
                 write!(line, " transitive={}", names.rules(&p.transitive)).unwrap();
