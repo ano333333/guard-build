@@ -33,26 +33,32 @@ references: 6
   tests/transitive/lib.rs:7 crate::entities::child -> crate::vos::Id target=crate::vos kind=struct
     outgoing: allowed #1
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/transitive/lib.rs:8 crate::entities::child -> crate::detour::Long target=crate::detour kind=struct
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/transitive/lib.rs:15 crate::detour -> crate::vos::Id target=crate::vos kind=struct
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/transitive/lib.rs:19 crate::vos -> crate::detour::Long target=crate::detour kind=struct
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/transitive/lib.rs:20 crate::vos -> crate::clients::api::Client target=crate::clients::api kind=struct
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/transitive/lib.rs:21 crate::vos -> crate::store::Public target=crate::store kind=struct
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
 
 path violations: 1
@@ -63,135 +69,135 @@ external groups: 0
 
 effective(all kinds): 56
   crate -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate -> crate::entities: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::entities::child: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained
-  crate -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::clients -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::clients -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::clients -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::clients -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::clients -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::clients -> crate::entities: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients -> crate::entities::child: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::clients -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained
-  crate::clients -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::clients -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::clients -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::clients::api -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients::api -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::clients::api -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::clients::api -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::clients::api -> crate::entities: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients::api -> crate::entities::child: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::clients::api -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained
-  crate::clients::api -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::clients::api -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::clients::api -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::detour -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::detour -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::detour -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::detour -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::detour -> crate::entities: unconstrained items=1 out=unconstrained in=unconstrained
   crate::detour -> crate::entities::child: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::detour -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained
-  crate::detour -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::detour -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::detour -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::entities -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
-  crate::entities -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::entities -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#0]
+  crate::entities -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::entities -> crate::entities::child: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::entities -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
-  crate::entities -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::entities -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#0]
+  crate::entities -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::entities::child -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
-  crate::entities::child -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::entities::child -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::entities::child -> crate::entities: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::entities::child -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=2 out=allowed [#1] in=unconstrained struct=unconstrained
+  crate::entities::child -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=2 out=allowed [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::store -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::store -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::store -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::store -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::store -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::store -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::store -> crate::entities: unconstrained items=1 out=unconstrained in=unconstrained
   crate::store -> crate::entities::child: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::store -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::store -> crate::vos: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::vos -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::vos -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::vos -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::vos -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::vos -> crate::clients::api: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::vos -> crate::detour: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::vos -> crate::entities: unconstrained items=1 out=unconstrained in=unconstrained
   crate::vos -> crate::entities::child: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::vos -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained
+  crate::vos -> crate::store: unconstrained items=3 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
 
-effective(trait): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
-  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained trait=unconstrained
+effective(trait): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
+  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained transitive=[#0]
+  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained trait=unconstrained out(trait)=unconstrained
 
-effective(inherent): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
-  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained inherent=unconstrained
+effective(inherent): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
+  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained transitive=[#0]
+  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
 
-effective(fn): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
-  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained fn=unconstrained
+effective(fn): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
+  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained transitive=[#0]
+  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained fn=unconstrained out(fn)=unconstrained
 
-effective(struct): 56 pairs, 12 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
-  crate -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::clients -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::clients::api -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::detour -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
-  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
-  crate::entities -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
-  crate::entities::child -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained struct=unconstrained
-  crate::vos -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+effective(struct): 56 pairs, 12 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
+  crate -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::clients -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::clients::api -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::detour -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#0]
+  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#0]
+  crate::entities -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::vos -> crate::store: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
 
-effective(enum): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
-  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained enum=unconstrained
+effective(enum): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
+  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained transitive=[#0]
+  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained enum=unconstrained out(enum)=unconstrained
 
-effective(union): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
-  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained union=unconstrained
+effective(union): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
+  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained transitive=[#0]
+  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained union=unconstrained out(union)=unconstrained
 
-effective(type): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
-  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained type=unconstrained
+effective(type): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
+  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained transitive=[#0]
+  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained type=unconstrained out(type)=unconstrained
 
-effective(const): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
-  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained const=unconstrained
+effective(const): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
+  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained transitive=[#0]
+  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained const=unconstrained out(const)=unconstrained
 
-effective(static): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
-  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained static=unconstrained
+effective(static): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
+  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained transitive=[#0]
+  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained static=unconstrained out(static)=unconstrained
 
-effective(macro): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
-  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#0]
-  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#0]
-  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained transitive=[#0]
-  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained macro=unconstrained
+effective(macro): 56 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:
+  crate::entities -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained transitive=[#0]
+  crate::entities -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::clients::api: unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained transitive=[#0]
+  crate::entities::child -> crate::vos: allowed items=1 out=allowed [#1] in=unconstrained macro=unconstrained out(macro)=unconstrained

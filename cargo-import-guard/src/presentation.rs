@@ -4,7 +4,9 @@ use crate::{
     model::{Covers, Decision, Dependency, Fact, NodeId, Note, ViewEdge, ViewModel},
     render::{Graph, Style},
 };
-use import_guard_build::{Action, Analysis, Direction, Domain, Operation, RuleInfo, Status};
+use import_guard_build::{
+    Action, Analysis, Direction, Domain, Operation, RuleInfo, Scope, Side, Status,
+};
 use std::collections::BTreeSet;
 
 /// Lay out a view model as a graph of labeled, styled edges that keep their facts.
@@ -88,7 +90,7 @@ fn rule_look(
         Covers::Nothing => (Style::Deny, format!("{declared}() で禁止{unused}")),
         Covers::Target(target) => {
             // Incoming targets are users of the owner; arrows still point at the definer.
-            let node = if rule.directions.contains(&Direction::Outgoing) {
+            let node = if rule.directions.iter().any(|d| d.side == Side::Outgoing) {
                 &edge.to
             } else {
                 &edge.from
@@ -163,12 +165,16 @@ fn facet_label(status: Status) -> &'static str {
     }
 }
 
-/// The short name of a direction in an effective label, such as `out` or `trait`.
-fn direction_label(direction: Direction) -> &'static str {
-    match direction {
-        Direction::Outgoing => "out",
-        Direction::Incoming => "in",
-        Direction::Classified(kind) => kind.keyword(),
+/// The short name of a direction in an effective label: `out`, `in`, `out(fn)` or
+/// `in(trait)`.
+fn direction_label(direction: Direction) -> String {
+    let side = match direction.side {
+        Side::Outgoing => "out",
+        Side::Incoming => "in",
+    };
+    match direction.scope {
+        Scope::All => side.to_owned(),
+        Scope::Kind(kind) => format!("{side}({})", kind.keyword()),
     }
 }
 
@@ -242,14 +248,18 @@ mod tests {
             references: 3,
             violations: 1,
             facets: vec![
-                facet(Direction::Outgoing, Status::Allowed),
-                facet(Direction::Incoming, Status::Unconstrained),
-                facet(Direction::Classified(Kind::Function), Status::Denied),
+                facet(Direction::OUTGOING, Status::Allowed),
+                facet(Direction::INCOMING, Status::Unconstrained),
+                facet(
+                    Direction::kind(Side::Outgoing, Kind::Function),
+                    Status::Denied,
+                ),
+                facet(Direction::kind(Side::Incoming, Kind::Trait), Status::Mixed),
             ],
         };
         assert_eq!(
             decision_label(&decision),
-            "混在 [out:許可 fn:禁止] 参照 3 違反 1"
+            "混在 [out:許可 out(fn):禁止 in(trait):混在] 参照 3 違反 1"
         );
         assert_eq!(status_style(decision.status), Style::Mixed);
     }

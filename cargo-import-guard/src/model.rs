@@ -83,8 +83,8 @@ pub struct Decision {
     pub pairs: usize,
     pub references: usize,
     pub violations: usize,
-    /// Outgoing, incoming, then incoming(kind) in [`Kind::ALL`] order, for the directions
-    /// evaluated.
+    /// Outgoing, incoming, then outgoing(kind) and incoming(kind), each in [`Kind::ALL`]
+    /// order, for the directions evaluated.
     ///
     /// [`Kind::ALL`]: import_guard_build::Kind::ALL
     pub facets: Vec<FacetSummary>,

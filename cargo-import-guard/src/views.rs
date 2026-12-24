@@ -9,7 +9,7 @@ use crate::{
 };
 use import_guard_build::{
     Action, Analysis, Direction, Domain, EffectivePair, Kind, Operation, Reference, RuleInfo,
-    Status, Verdict,
+    Scope, Side, Status, Verdict,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -90,9 +90,9 @@ pub fn rules(analysis: &Analysis, filters: &Filters) -> ViewModel {
     let keep = |rule: &RuleInfo| {
         let kind_ok = filters.kinds.is_empty()
             || rule.directions.is_empty()
-            || rule.directions.iter().any(|d| match d {
-                Direction::Classified(k) => filters.kinds.contains(k),
-                _ => true,
+            || rule.directions.iter().any(|d| match d.scope {
+                Scope::Kind(k) => filters.kinds.contains(&k),
+                Scope::All => true,
             });
         let allows = matches!(
             rule.operation,
@@ -168,8 +168,9 @@ fn rule_edges(analysis: &Analysis, filters: &Filters, rule: &RuleInfo, model: &m
         covers,
         unused,
     };
-    // Incoming targets are users of the owner; arrows still point at the definer.
-    let outgoing = rule.directions.contains(&Direction::Outgoing);
+    // Incoming targets are users of the owner; arrows still point at the definer. An
+    // outgoing(kind) rule is drawn like an outgoing one, from the owner to its target.
+    let outgoing = rule.directions.iter().any(|d| d.side == Side::Outgoing);
     let ends = |other: NodeId| {
         if outgoing {
             (owner.clone(), other)
@@ -350,12 +351,15 @@ impl Group {
         self.statuses.push(pair.status);
         self.pairs += 1;
         self.transitive.extend(&pair.transitive);
-        let mut facets = vec![(Direction::Outgoing, &pair.outgoing)];
+        let mut facets = vec![(Direction::OUTGOING, &pair.outgoing)];
         if !pair.external {
-            facets.push((Direction::Incoming, &pair.incoming));
+            facets.push((Direction::INCOMING, &pair.incoming));
+        }
+        for (kind, facet) in &pair.outgoing_kinds {
+            facets.push((Direction::kind(Side::Outgoing, *kind), facet));
         }
         for (kind, facet) in &pair.kinds {
-            facets.push((Direction::Classified(*kind), facet));
+            facets.push((Direction::kind(Side::Incoming, *kind), facet));
         }
         for (direction, facet) in facets {
             let entry = self.facets.entry(direction).or_default();
@@ -366,9 +370,10 @@ impl Group {
 
     fn decision(&self, used: Option<&Usage>) -> Decision {
         let (references, violations) = used.map_or((0, 0), |u| (u.references, u.violations));
-        let directions = [Direction::Outgoing, Direction::Incoming]
+        let directions = [Direction::OUTGOING, Direction::INCOMING]
             .into_iter()
-            .chain(Kind::ALL.map(Direction::Classified));
+            .chain(Kind::ALL.map(|k| Direction::kind(Side::Outgoing, k)))
+            .chain(Kind::ALL.map(|k| Direction::kind(Side::Incoming, k)));
         let facets = directions
             .filter_map(|direction| {
                 let (statuses, rules) = self.facets.get(&direction)?;

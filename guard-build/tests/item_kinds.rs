@@ -1,5 +1,5 @@
 //! `incoming(kind)` for each kind of definition, and macros as definitions.
-use import_guard_build::{Analysis, Direction, Kind, Verdict, inspect};
+use import_guard_build::{Analysis, Direction, Kind, Scope, Side, Verdict, inspect};
 use std::path::Path;
 
 fn analysis() -> Analysis {
@@ -16,7 +16,7 @@ fn denied(analysis: &Analysis, kind: Kind) -> Vec<&str> {
         .filter(|r| r.source == "crate::ui")
         .filter(|r| {
             r.checks.iter().any(|c| {
-                c.direction == Direction::Classified(kind)
+                c.direction == Direction::kind(Side::Incoming, kind)
                     && matches!(c.verdict, Verdict::Denied(_))
             })
         })
@@ -75,7 +75,10 @@ fn every_reference_of_the_user_has_exactly_its_own_kind() {
             .checks
             .iter()
             .filter_map(|c| match c.direction {
-                Direction::Classified(kind) => Some(kind),
+                Direction {
+                    side: Side::Incoming,
+                    scope: Scope::Kind(kind),
+                } => Some(kind),
                 _ => None,
             })
             .collect();

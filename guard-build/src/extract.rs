@@ -43,7 +43,7 @@ pub(crate) struct Extraction {
     /// Whether any active `architecture!` invocation exists, even an unusable one.
     pub declared: bool,
     pub edges: Vec<Edge>,
-    /// The type in `Type::member`, checked only by `incoming(kind)`.
+    /// The type in `Type::member`, checked only by `outgoing(kind)` and `incoming(kind)`.
     pub qualifiers: Vec<Edge>,
     pub definitions: Vec<Definition>,
     /// The defining module and the path of every local item an edge or a qualifier

@@ -1,7 +1,7 @@
 //! The structured API used by cargo-import-guard shares decisions with `analyze`.
 use import_guard_build::{
-    Action, Analysis, Direction, Domain, EffectivePair, Kind, OTHER_CRATES, Operation, Status,
-    Verdict, analyze_with_warnings, inspect,
+    Action, Analysis, Direction, Domain, EffectivePair, Kind, OTHER_CRATES, Operation, Side,
+    Status, Verdict, analyze_with_warnings, inspect,
 };
 use std::path::Path;
 
@@ -218,7 +218,7 @@ fn transitive_constraints_are_separate_from_direct_decisions() {
         analysis.blocks[rule.block].selector.as_deref(),
         Some("entities")
     );
-    assert_eq!(rule.directions, [Direction::Outgoing]);
+    assert_eq!(rule.directions, [Direction::OUTGOING]);
     assert_eq!(rule.violations, 1);
     assert_eq!(analysis.paths.len(), 1);
     assert_eq!(
@@ -278,7 +278,7 @@ fn forbid_is_a_public_rule_that_decides_ahead_of_defaults() {
             .find(|r| r.owner == owner && r.operation == Operation::Forbid && r.directions == [dir])
             .unwrap()
     };
-    let app = forbid("crate::app", Direction::Outgoing);
+    let app = forbid("crate::app", Direction::OUTGOING);
     assert_eq!(app.operation.keyword(), "forbid");
     assert_eq!(
         app.arguments(),
@@ -287,7 +287,7 @@ fn forbid_is_a_public_rule_that_decides_ahead_of_defaults() {
     assert!(app.domains.is_empty() && app.operation.default_action().is_none());
     // Db and Q. read is decided by core's own nearer forbid, yet app's still matched it.
     assert_eq!((app.decisions, app.violations), (2, 2));
-    let core = forbid("crate::app::core", Direction::Outgoing);
+    let core = forbid("crate::app::core", Direction::OUTGOING);
     assert_eq!(
         (core.decisions, core.violations, core.matched),
         (1, 1, true)
@@ -310,7 +310,10 @@ fn forbid_is_a_public_rule_that_decides_ahead_of_defaults() {
         check("crate::app::core", "::std::fs::read"),
         Verdict::Denied(core.id)
     );
-    let fn_forbid = forbid("crate::app", Direction::Classified(Kind::Function));
+    let fn_forbid = forbid(
+        "crate::app",
+        Direction::kind(Side::Incoming, Kind::Function),
+    );
     assert_eq!(fn_forbid.violations, 1);
 
     let pairs = analysis.effective(&[]);

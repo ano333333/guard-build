@@ -1,9 +1,11 @@
 //! Effective decisions for module pairs, whether or not any reference exists.
 //!
 //! Each pair is evaluated with the same layers as `check`, once per definition in the
-//! target module (and the module itself), so item-level rules and incoming(kind) rules
-//! show up as mixed results instead of being hidden by a module-level summary.
-use super::{Analysis, Direction, Domain, Kind, Match, Verdict, evaluate::verdict, path, policy};
+//! target module (and the module itself), so item-level rules and the rules of
+//! outgoing(kind) and incoming(kind) show up as mixed results instead of being hidden by a module-level summary.
+use super::{
+    Analysis, Direction, Domain, Kind, Match, Side, Verdict, evaluate::verdict, path, policy,
+};
 use std::collections::{BTreeSet, HashMap};
 
 /// The external group standing for crates that no rule target or reference names.
@@ -115,6 +117,9 @@ pub struct EffectivePair {
     pub incoming: Facet,
     /// incoming(kind) results for the kinds present among the evaluated items.
     pub kinds: Vec<(Kind, Facet)>,
+    /// outgoing(kind) results for the same kinds, each over the evaluated items of its
+    /// kind. Empty for external targets, which have no kind.
+    pub outgoing_kinds: Vec<(Kind, Facet)>,
     /// deny_transitive rules forbidding any path, independent of `status`.
     pub transitive: Vec<usize>,
     /// Number of definitions or paths evaluated for this pair.
@@ -266,18 +271,24 @@ impl Analysis {
         let incoming = if external {
             Verdict::Unconstrained
         } else {
-            convert(verdict(layers, target, Direction::Incoming, Some(source), source).verdict)
+            convert(verdict(layers, target, Direction::INCOMING, Some(source), source).verdict)
         };
         let mut outgoing = vec![];
         let mut by_kind = HashMap::<Kind, Verdict>::new();
+        // outgoing(kind) matches the item like outgoing, so one verdict per item.
+        let mut out_by_kind = HashMap::<Kind, Vec<Verdict>>::new();
         let mut overall = vec![];
         for (item, kind) in classes {
-            let out = convert(verdict(layers, source, Direction::Outgoing, module, item).verdict);
+            let out = convert(verdict(layers, source, Direction::OUTGOING, module, item).verdict);
             outgoing.push(out);
             let mut checks = vec![out, incoming];
             if let Some(kind) = kind {
+                let dir = Direction::kind(Side::Outgoing, *kind);
+                let out = convert(verdict(layers, source, dir, module, item).verdict);
+                out_by_kind.entry(*kind).or_default().push(out);
+                checks.push(out);
                 let classified = *by_kind.entry(*kind).or_insert_with(|| {
-                    let dir = Direction::Classified(*kind);
+                    let dir = Direction::kind(Side::Incoming, *kind);
                     convert(verdict(layers, target, dir, Some(source), source).verdict)
                 });
                 checks.push(classified);
@@ -296,6 +307,11 @@ impl Analysis {
             .map(|(kind, v)| (kind, Facet::new(&[v])))
             .collect();
         kinds.sort_by_key(|(k, _)| Kind::ALL.iter().position(|x| x == k));
+        let mut outgoing_kinds: Vec<_> = out_by_kind
+            .into_iter()
+            .map(|(kind, verdicts)| (kind, Facet::new(&verdicts)))
+            .collect();
+        outgoing_kinds.sort_by_key(|(k, _)| Kind::ALL.iter().position(|x| x == k));
         let mut transitive = BTreeSet::new();
         if !external {
             for (owner, blocks) in &self.policies {
@@ -320,6 +336,7 @@ impl Analysis {
             outgoing: Facet::new(&outgoing),
             incoming: Facet::new(&[incoming]),
             kinds,
+            outgoing_kinds,
             transitive: transitive.into_iter().collect(),
             items: classes.len(),
         }

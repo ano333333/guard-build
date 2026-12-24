@@ -852,3 +852,141 @@ fn graph_and_check_spell_direct_targets_as_written() {
         }
     }
 }
+
+#[test]
+fn graph_and_check_show_outgoing_kinds() {
+    let dir = workspace(
+        "outgoing-kinds",
+        &[
+            (
+                "Cargo.toml",
+                &format!("{}\n[workspace]\n", package("outgoing-kinds", "")),
+            ),
+            (
+                "src/lib.rs",
+                "pub mod domain {\n    \
+                 import_guard::architecture! { incoming(trait) { deny(crate::ui); } }\n    \
+                 pub struct User;\n    impl User { pub fn new() -> Self { Self } }\n    \
+                 pub trait Repository {}\n    pub fn load() {}\n}\n\
+                 pub mod ui {\n    \
+                 import_guard::architecture! {\n        \
+                 outgoing { allow(crate::domain); }\n        \
+                 outgoing(inherent, fn) { deny(crate::domain); }\n        \
+                 outgoing(struct) { default(deny); }\n    }\n    \
+                 pub fn run() { crate::domain::load(); }\n}\n",
+            ),
+        ],
+    );
+    let (ok, stderr) = check(&dir, "");
+    assert!(!ok, "{stderr}");
+    assert!(
+        stderr.contains(
+            "crate::ui -> crate::domain::load violates outgoing(inherent, fn) deny(crate::domain)"
+        ),
+        "{stderr}"
+    );
+    let graph = |args: &str| -> Value {
+        let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+            .args(["import-guard", "graph", "--format", "json"])
+            .args(args.split_whitespace())
+            .current_dir(&dir)
+            .env("CARGO_NET_OFFLINE", "true")
+            .output()
+            .unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        serde_json::from_str(&text)
+            .unwrap_or_else(|e| panic!("{e}: {text}\n{}", String::from_utf8_lossy(&output.stderr)))
+    };
+    // Every label of the edges from `from` to `to`.
+    let labels = |doc: &Value, from: &str, to: &str| -> Vec<String> {
+        edges(doc)
+            .iter()
+            .filter(|e| e["from"] == from && e["to"] == to)
+            .flat_map(|e| e["labels"].as_array().unwrap().clone())
+            .map(|l| l.as_str().unwrap().to_owned())
+            .collect()
+    };
+    let has = |labels: &[String], text: &str| labels.iter().any(|l| l.contains(text));
+
+    // The rule is drawn from its owner, the user, to its target, with its kinds.
+    let rules = graph("");
+    let drawn = labels(&rules, "crate::ui", "crate::domain");
+    assert!(has(&drawn, "outgoing(inherent, fn) deny"), "{drawn:?}");
+    assert!(has(&drawn, "incoming(trait) deny"), "{drawn:?}");
+    assert!(has(&drawn, "outgoing allow"), "{drawn:?}");
+    let default = labels(&rules, "crate::ui", "(境界外の自クレート)");
+    assert!(
+        has(&default, "outgoing(struct) default(local, deny)"),
+        "{default:?}"
+    );
+    assert_eq!(
+        rules["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["operation"] == "deny" && r["owner"] == "crate::ui")
+            .unwrap()["directions"],
+        serde_json::json!(["outgoing(inherent)", "outgoing(fn)"]),
+        "{rules}"
+    );
+
+    // --kind keeps the unclassified rules and those of the kind, on either side.
+    let all = |doc: &Value| -> Vec<String> {
+        edges(doc)
+            .iter()
+            .flat_map(|e| e["labels"].as_array().unwrap().clone())
+            .map(|l| l.as_str().unwrap().to_owned())
+            .collect()
+    };
+    let functions = all(&graph("--kind fn"));
+    assert!(
+        has(&functions, "outgoing(inherent, fn) deny"),
+        "{functions:?}"
+    );
+    assert!(has(&functions, "outgoing allow"), "{functions:?}");
+    assert!(!has(&functions, "incoming(trait)"), "{functions:?}");
+    assert!(!has(&functions, "outgoing(struct)"), "{functions:?}");
+    let traits = all(&graph("--kind trait"));
+    assert!(has(&traits, "incoming(trait) deny"), "{traits:?}");
+    assert!(has(&traits, "outgoing allow"), "{traits:?}");
+    assert!(!has(&traits, "outgoing(inherent, fn)"), "{traits:?}");
+    let structs = all(&graph("--kind struct"));
+    assert!(has(&structs, "outgoing(struct) default"), "{structs:?}");
+    assert!(!has(&structs, "outgoing(inherent, fn)"), "{structs:?}");
+
+    // The effective label tells the two sides of a kind apart.
+    let effective = graph("--view effective");
+    let decided = labels(&effective, "crate::ui", "crate::domain");
+    let [label] = &decided[..] else {
+        panic!("{decided:?}");
+    };
+    assert_eq!(
+        label,
+        "混在 [out:許可 out(inherent):禁止 out(fn):禁止 out(struct):禁止 in(trait):禁止] \
+         参照 1 違反 1"
+    );
+    let facets: Vec<_> = edges(&effective)
+        .iter()
+        .find(|e| e["from"] == "crate::ui" && e["to"] == "crate::domain")
+        .unwrap()["details"][0]["facets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| f["direction"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        facets,
+        [
+            "outgoing",
+            "incoming",
+            "outgoing(trait)",
+            "outgoing(inherent)",
+            "outgoing(fn)",
+            "outgoing(struct)",
+            "incoming(trait)",
+            "incoming(inherent)",
+            "incoming(fn)",
+            "incoming(struct)",
+        ]
+    );
+}

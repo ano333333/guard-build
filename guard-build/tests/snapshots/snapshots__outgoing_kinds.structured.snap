@@ -1,0 +1,611 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/outgoing_kinds/lib.rs) with the default cfg
+---
+valid: true
+errors: 14, warnings: 2
+
+modules: 15
+  crate
+  crate::both
+  crate::closed
+  crate::domain
+  crate::external
+  crate::open
+  crate::open::inner
+  crate::parent
+  crate::parent::child
+  crate::parent::plain
+  crate::pinned
+  crate::pinned::lower
+  crate::qualifier
+  crate::sealed
+  crate::ui
+
+blocks: 11
+  tests/outgoing_kinds/lib.rs:12 in crate::ui
+    selected: [crate::ui]
+  tests/outgoing_kinds/lib.rs:26 in crate::both
+    selected: [crate::both]
+  tests/outgoing_kinds/lib.rs:33 in crate::parent
+    selected: [crate::parent]
+  tests/outgoing_kinds/lib.rs:36 in crate::parent::child
+    selected: [crate::parent::child]
+  tests/outgoing_kinds/lib.rs:40 in crate::parent::plain
+    selected: [crate::parent::plain]
+  tests/outgoing_kinds/lib.rs:45 in crate::qualifier
+    selected: [crate::qualifier]
+  tests/outgoing_kinds/lib.rs:49 in crate::external
+    selected: [crate::external]
+  tests/outgoing_kinds/lib.rs:59 in crate::closed
+    selected: [crate::closed]
+  tests/outgoing_kinds/lib.rs:69 in crate::sealed
+    selected: [crate::sealed]
+  tests/outgoing_kinds/lib.rs:77 in crate::pinned
+    selected: [crate::pinned]
+  tests/outgoing_kinds/lib.rs:82 in crate::pinned::lower
+    selected: [crate::pinned::lower]
+
+rules: 15
+  #0 crate::both outgoing allow(crate::domain) @ tests/outgoing_kinds/lib.rs:26 in crate::both
+    op=allow directions=[outgoing] targets=[crate::domain] domains=[] default_action=-
+    decisions=2 violations=0 matched=true
+  #1 crate::both outgoing(fn) deny(crate::domain) @ tests/outgoing_kinds/lib.rs:26 in crate::both
+    op=deny directions=[outgoing(fn)] targets=[crate::domain] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #2 crate::closed outgoing(fn),outgoing(struct) allow(direct(crate::open)) @ tests/outgoing_kinds/lib.rs:59 in crate::closed
+    op=allow directions=[outgoing(fn),outgoing(struct)] targets=[direct(crate::open)] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+  #3 crate::closed outgoing(fn),outgoing(struct) default(local, deny) @ tests/outgoing_kinds/lib.rs:59 in crate::closed
+    op=default(deny) directions=[outgoing(fn),outgoing(struct)] targets=[] domains=[local] default_action=deny
+    decisions=3 violations=3 matched=true
+  #4 crate::external outgoing(fn) allow_only(::std) @ tests/outgoing_kinds/lib.rs:49 in crate::external
+    op=allow_only directions=[outgoing(fn)] targets=[::std] domains=[] default_action=deny
+    decisions=0 violations=0 matched=false
+  #5 crate::external outgoing(fn) deny(::std::fs) @ tests/outgoing_kinds/lib.rs:49 in crate::external
+    op=deny directions=[outgoing(fn)] targets=[::std::fs] domains=[] default_action=-
+    decisions=0 violations=0 matched=false
+  #6 crate::external outgoing(fn) forbid(crate::domain::store) @ tests/outgoing_kinds/lib.rs:49 in crate::external
+    op=forbid directions=[outgoing(fn)] targets=[crate::domain::store] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #7 crate::parent outgoing(fn) deny(crate::domain) @ tests/outgoing_kinds/lib.rs:33 in crate::parent
+    op=deny directions=[outgoing(fn)] targets=[crate::domain] domains=[] default_action=-
+    decisions=3 violations=3 matched=true
+  #8 crate::parent::child outgoing(fn) allow(crate::domain::load) @ tests/outgoing_kinds/lib.rs:36 in crate::parent::child
+    op=allow directions=[outgoing(fn)] targets=[crate::domain::load] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+  #9 crate::parent::plain outgoing allow(crate::domain::load) @ tests/outgoing_kinds/lib.rs:40 in crate::parent::plain
+    op=allow directions=[outgoing] targets=[crate::domain::load] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+  #10 crate::pinned outgoing(fn) forbid(crate::domain::load) @ tests/outgoing_kinds/lib.rs:77 in crate::pinned
+    op=forbid directions=[outgoing(fn)] targets=[crate::domain::load] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #11 crate::pinned::lower outgoing allow(crate::domain::load) @ tests/outgoing_kinds/lib.rs:82 in crate::pinned::lower
+    op=allow directions=[outgoing] targets=[crate::domain::load] domains=[] default_action=-
+    decisions=1 violations=0 matched=true
+  #12 crate::qualifier outgoing(struct) deny(crate::domain) @ tests/outgoing_kinds/lib.rs:45 in crate::qualifier
+    op=deny directions=[outgoing(struct)] targets=[crate::domain] domains=[] default_action=-
+    decisions=1 violations=1 matched=true
+  #13 crate::sealed outgoing(fn) allow_only() @ tests/outgoing_kinds/lib.rs:69 in crate::sealed
+    op=allow_only directions=[outgoing(fn)] targets=[] domains=[local] default_action=deny
+    decisions=1 violations=1 matched=true
+  #14 crate::ui outgoing(inherent),outgoing(fn) deny(crate::domain) @ tests/outgoing_kinds/lib.rs:12 in crate::ui
+    op=deny directions=[outgoing(inherent),outgoing(fn)] targets=[crate::domain] domains=[] default_action=-
+    reason="ドメインロジックは UseCase 経由で実行する"
+    decisions=3 violations=3 matched=true
+
+references: 29
+  tests/outgoing_kinds/lib.rs:17 crate::ui -> crate::domain::Repository target=crate::domain kind=trait
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(trait): unconstrained
+    incoming(trait): unconstrained
+  tests/outgoing_kinds/lib.rs:17 crate::ui -> crate::domain::User target=crate::domain kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/outgoing_kinds/lib.rs:18 crate::ui -> crate::domain::Repository target=crate::domain kind=trait
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(trait): unconstrained
+    incoming(trait): unconstrained
+  tests/outgoing_kinds/lib.rs:18 crate::ui -> crate::domain::User target=crate::domain kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/outgoing_kinds/lib.rs:19 crate::ui -> crate::domain::User target=crate::domain kind=struct
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/outgoing_kinds/lib.rs:20 crate::ui -> crate::domain::User target=crate::domain kind=struct qualifier
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/outgoing_kinds/lib.rs:20 crate::ui -> crate::domain::User::new target=crate::domain kind=inherent VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): denied #14
+    incoming(inherent): unconstrained
+  tests/outgoing_kinds/lib.rs:21 crate::ui -> crate::domain::User::save target=crate::domain kind=inherent VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): denied #14
+    incoming(inherent): unconstrained
+  tests/outgoing_kinds/lib.rs:22 crate::ui -> crate::domain::load target=crate::domain kind=fn VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): denied #14
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:30 crate::both -> crate::domain::User target=crate::domain kind=struct
+    outgoing: allowed #0
+    incoming: unconstrained
+    outgoing(struct): unconstrained
+    incoming(struct): unconstrained
+  tests/outgoing_kinds/lib.rs:30 crate::both -> crate::domain::load target=crate::domain kind=fn VIOLATES
+    outgoing: allowed #0
+    incoming: unconstrained
+    outgoing(fn): denied #1
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:34 crate::parent -> crate::domain::load target=crate::domain kind=fn VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): denied #7
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:37 crate::parent::child -> crate::domain::load target=crate::domain kind=fn
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): allowed #8
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:37 crate::parent::child -> crate::domain::store target=crate::domain kind=fn VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): denied #7
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:41 crate::parent::plain -> crate::domain::load target=crate::domain kind=fn VIOLATES
+    outgoing: allowed #9
+    incoming: unconstrained
+    outgoing(fn): denied #7
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:46 crate::qualifier -> crate::domain::User target=crate::domain kind=struct qualifier VIOLATES
+    outgoing(struct): denied #12
+    incoming(struct): unconstrained
+  tests/outgoing_kinds/lib.rs:46 crate::qualifier -> crate::domain::User::new target=crate::domain kind=inherent
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(inherent): unconstrained
+    incoming(inherent): unconstrained
+  tests/outgoing_kinds/lib.rs:56 crate::external -> ::std::fs::read target=<external> kind=-
+    outgoing: unconstrained
+  tests/outgoing_kinds/lib.rs:56 crate::external -> crate::domain::load target=crate::domain kind=fn
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): unconstrained
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:56 crate::external -> crate::domain::store target=crate::domain kind=fn VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): denied #6
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:60 crate::closed -> crate::domain::User target=crate::domain kind=struct VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(struct): denied #3
+    incoming(struct): unconstrained
+  tests/outgoing_kinds/lib.rs:61 crate::closed -> ::std::fs::read target=<external> kind=-
+    outgoing: unconstrained
+  tests/outgoing_kinds/lib.rs:62 crate::closed -> crate::domain::load target=crate::domain kind=fn VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): denied #3
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:63 crate::closed -> crate::open::free target=crate::open kind=fn
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): allowed #2
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:64 crate::closed -> crate::open::inner::deep target=crate::open::inner kind=fn VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): denied #3
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:66 crate::closed -> crate::domain::Repository target=crate::domain kind=trait
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(trait): unconstrained
+    incoming(trait): unconstrained
+  tests/outgoing_kinds/lib.rs:70 crate::sealed -> ::std::fs::read target=<external> kind=-
+    outgoing: unconstrained
+  tests/outgoing_kinds/lib.rs:70 crate::sealed -> crate::domain::load target=crate::domain kind=fn VIOLATES
+    outgoing: unconstrained
+    incoming: unconstrained
+    outgoing(fn): denied #13
+    incoming(fn): unconstrained
+  tests/outgoing_kinds/lib.rs:83 crate::pinned::lower -> crate::domain::load target=crate::domain kind=fn VIOLATES
+    outgoing: allowed #11
+    incoming: unconstrained
+    outgoing(fn): denied #10
+    incoming(fn): unconstrained
+
+path violations: 0
+
+external groups: 1
+  ::std::fs::read => ::std::fs
+
+effective(all kinds): 240
+  crate -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::domain: unconstrained items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::both -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::both -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::both -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::domain: mixed items=8 out=allowed [#0] in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=denied [#1] out(struct)=unconstrained
+  crate::both -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::both -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::closed -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::closed -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::closed -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::closed -> crate::both: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::domain: mixed items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=denied [#3] out(struct)=denied [#3]
+  crate::closed -> crate::external: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::open: partly-allowed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=allowed [#2]
+  crate::closed -> crate::open::inner: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::parent: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::parent::child: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::parent::plain: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::closed -> crate::pinned::lower: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::qualifier: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::sealed: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::ui: mixed items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::domain -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::domain -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::domain -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::domain -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::domain -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::external -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::external -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::external -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::domain: mixed items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=mixed [#6] out(struct)=unconstrained
+  crate::external -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::external -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::open -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::open -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::open -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::domain: unconstrained items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::open -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::open -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::open::inner -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::open::inner -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::open::inner -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::domain: unconstrained items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::open::inner -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::open::inner -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::parent -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::parent -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::domain: mixed items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=denied [#7] out(struct)=unconstrained
+  crate::parent -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::parent::child -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::parent::child -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::child -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::domain: mixed items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=mixed [#7, #8] out(struct)=unconstrained
+  crate::parent::child -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::child -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::parent::plain -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::parent::plain -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::plain -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::domain: mixed items=8 out=partly-allowed [#9] in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=denied [#7] out(struct)=unconstrained
+  crate::parent::plain -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::parent::plain -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::pinned -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::pinned -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::pinned -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::domain: mixed items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=mixed [#10] out(struct)=unconstrained
+  crate::pinned -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::pinned::lower -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::pinned::lower -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::pinned::lower -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::domain: mixed items=8 out=partly-allowed [#11] in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=mixed [#10] out(struct)=unconstrained
+  crate::pinned::lower -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::pinned::lower -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::qualifier -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::qualifier -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::qualifier -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::domain: mixed items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=denied [#12]
+  crate::qualifier -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::qualifier -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::sealed -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::sealed -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::sealed -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::sealed -> crate::both: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::closed: mixed items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::domain: mixed items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=denied [#13] out(struct)=unconstrained
+  crate::sealed -> crate::external: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::open: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::open::inner: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::parent: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::parent::child: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::parent::plain: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::sealed -> crate::pinned::lower: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::qualifier: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::ui: mixed items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::ui -> ::std (external): unconstrained items=2 out=unconstrained in=unconstrained
+  crate::ui -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
+  crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::both: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::closed: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::domain: mixed items=8 out=unconstrained in=unconstrained trait=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained out(trait)=unconstrained out(inherent)=denied [#14] out(fn)=denied [#14] out(struct)=unconstrained
+  crate::ui -> crate::external: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::open: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::open::inner: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::parent: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::parent::child: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::parent::plain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::pinned: unconstrained items=1 out=unconstrained in=unconstrained
+  crate::ui -> crate::pinned::lower: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::qualifier: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::sealed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+
+effective(trait): 210 pairs, 14 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
+  crate -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::both -> crate::domain: allowed items=2 out=allowed [#0] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::closed -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::external -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::open -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::open::inner -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::parent -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::parent::child -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::parent::plain -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::pinned -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::pinned::lower -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::qualifier -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::sealed -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::ui -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+
+effective(inherent): 210 pairs, 14 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
+  crate -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::both -> crate::domain: allowed items=2 out=allowed [#0] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::closed -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::external -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::open -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::open::inner -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::parent -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::parent::child -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::parent::plain -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::pinned -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::pinned::lower -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::qualifier -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::sealed -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::ui -> crate::domain: denied items=2 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=denied [#14]
+
+effective(fn): 210 pairs, 65 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
+  crate -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::both -> crate::domain: denied items=2 out=allowed [#0] in=unconstrained fn=unconstrained out(fn)=denied [#1]
+  crate::both -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::closed -> crate: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::both: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::domain: denied items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::external: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::open: allowed items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=allowed [#2]
+  crate::closed -> crate::open::inner: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::parent: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::parent::child: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::parent::plain: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::pinned: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::pinned::lower: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::qualifier: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::sealed: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::closed -> crate::ui: denied items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#3]
+  crate::domain -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::external -> crate::domain: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=mixed [#6]
+  crate::external -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::open::inner -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent -> crate::domain: denied items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#7]
+  crate::parent -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::child -> crate::domain: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=mixed [#7, #8]
+  crate::parent::child -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::parent::plain -> crate::domain: denied items=2 out=partly-allowed [#9] in=unconstrained fn=unconstrained out(fn)=denied [#7]
+  crate::parent::plain -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned -> crate::domain: mixed items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=mixed [#10]
+  crate::pinned -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::pinned::lower -> crate::domain: mixed items=2 out=partly-allowed [#11] in=unconstrained fn=unconstrained out(fn)=mixed [#10]
+  crate::pinned::lower -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::qualifier -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::sealed -> crate: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::both: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::closed: denied items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::domain: denied items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::external: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::open: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::open::inner: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::parent: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::parent::child: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::parent::plain: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::pinned: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::pinned::lower: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::qualifier: denied items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::sealed -> crate::ui: denied items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#13]
+  crate::ui -> crate::closed: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::domain: denied items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=denied [#14]
+
+effective(struct): 210 pairs, 16 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
+  crate::both -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::closed -> crate: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::both: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::domain: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::external: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::open: allowed items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=allowed [#2]
+  crate::closed -> crate::open::inner: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::parent: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::parent::child: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::parent::plain: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::pinned: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::pinned::lower: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::qualifier: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::sealed: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::closed -> crate::ui: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#3]
+  crate::qualifier -> crate::domain: denied items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=denied [#12]
+
+effective(enum): 210 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
+  crate::both -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained
+
+effective(union): 210 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
+  crate::both -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained union=unconstrained out(union)=unconstrained
+
+effective(type): 210 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
+  crate::both -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained type=unconstrained out(type)=unconstrained
+
+effective(const): 210 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
+  crate::both -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained const=unconstrained out(const)=unconstrained
+
+effective(static): 210 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
+  crate::both -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained static=unconstrained out(static)=unconstrained
+
+effective(macro): 210 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:
+  crate::both -> crate::domain: allowed items=1 out=allowed [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained

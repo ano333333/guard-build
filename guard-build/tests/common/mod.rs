@@ -96,6 +96,12 @@ pub const VARIANTS: &[Variant] = &[
     ),
     ("lints", "extra", &[("CARGO_CFG_FEATURE", "extra")], None),
     (
+        "outgoing_kinds",
+        "conflict",
+        &[("CARGO_CFG_FEATURE", "conflict")],
+        None,
+    ),
+    (
         "positions",
         "broken",
         &[("CARGO_CFG_FEATURE", "broken")],
@@ -362,6 +368,11 @@ fn effective(names: &Names, mut pairs: Vec<EffectivePair>) -> Vec<String> {
             for (kind, facet) in &kinds {
                 write!(line, " {}={}", kind.keyword(), names.facet(facet)).unwrap();
             }
+            let mut kinds = p.outgoing_kinds.clone();
+            kinds.sort_by_key(|(k, _)| *k);
+            for (kind, facet) in &kinds {
+                write!(line, " out({})={}", kind.keyword(), names.facet(facet)).unwrap();
+            }
             if !p.transitive.is_empty() {
                 write!(line, " transitive={}", names.rules(&p.transitive)).unwrap();
             }
@@ -512,7 +523,8 @@ pub fn structured(analysis: &Analysis) -> String {
     for kind in Kind::ALL {
         let lines = effective(&names, analysis.effective(&[kind]));
         let trivial = format!(
-            ": unconstrained items=1 out=unconstrained in=unconstrained {}=unconstrained",
+            ": unconstrained items=1 out=unconstrained in=unconstrained {0}=unconstrained \
+             out({0})=unconstrained",
             kind.keyword()
         );
         let shown: Vec<_> = lines.iter().filter(|l| !l.ends_with(&trivial)).collect();

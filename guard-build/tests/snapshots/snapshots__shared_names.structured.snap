@@ -41,50 +41,62 @@ references: 15
   tests/shared_names/lib.rs:49 crate::ui -> crate::defs::f target=crate::defs kind=macro VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(macro): unconstrained
     incoming(macro): denied #2
   tests/shared_names/lib.rs:50 crate::ui -> crate::defs::f target=crate::defs kind=fn
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(fn): unconstrained
     incoming(fn): unconstrained
   tests/shared_names/lib.rs:51 crate::ui -> crate::defs::S target=crate::defs kind=type qualifier VIOLATES
+    outgoing(type): unconstrained
     incoming(type): denied #3
   tests/shared_names/lib.rs:51 crate::ui -> crate::defs::Status::Ready target=crate::defs kind=enum
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(enum): unconstrained
     incoming(enum): unconstrained
   tests/shared_names/lib.rs:52 crate::ui -> crate::defs::S target=crate::defs kind=type qualifier VIOLATES
+    outgoing(type): unconstrained
     incoming(type): denied #3
   tests/shared_names/lib.rs:52 crate::ui -> crate::defs::Status::Named target=crate::defs kind=enum
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(enum): unconstrained
     incoming(enum): unconstrained
   tests/shared_names/lib.rs:53 crate::ui -> crate::defs::generated target=crate::defs kind=macro VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(macro): unconstrained
     incoming(macro): denied #2
   tests/shared_names/lib.rs:57 crate::importer -> crate::defs::dual target=crate::defs kind=fn
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(fn): unconstrained
     incoming(fn): unconstrained
   tests/shared_names/lib.rs:57 crate::importer -> crate::defs::dual target=crate::defs kind=macro VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(macro): unconstrained
     incoming(macro): denied #2
   tests/shared_names/lib.rs:61 crate::tokens -> ::std::vec target=<external> kind=-
     outgoing: unconstrained
   tests/shared_names/lib.rs:61 crate::tokens -> crate::defs::dual target=crate::defs kind=fn VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(fn): unconstrained
     incoming(fn): denied #1
   tests/shared_names/lib.rs:62 crate::tokens -> ::std::vec target=<external> kind=-
     outgoing: unconstrained
   tests/shared_names/lib.rs:62 crate::tokens -> crate::defs::dual target=crate::defs kind=macro VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(macro): unconstrained
     incoming(macro): denied #2
   tests/shared_names/lib.rs:68 crate::caller -> crate::defs::generated target=crate::defs kind=macro VIOLATES
     outgoing: denied #0
     incoming: unconstrained
+    outgoing(macro): unconstrained
     incoming(macro): unconstrained
 
 path violations: 0
@@ -94,95 +106,95 @@ external groups: 1
 
 effective(all kinds): 49
   crate -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate -> crate::defs: unconstrained items=12 out=unconstrained in=unconstrained fn=unconstrained enum=unconstrained type=unconstrained macro=unconstrained
+  crate -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::defs: unconstrained items=12 out=unconstrained in=unconstrained fn=unconstrained enum=unconstrained type=unconstrained macro=unconstrained out(fn)=unconstrained out(enum)=unconstrained out(type)=unconstrained out(macro)=unconstrained
   crate -> crate::defs::m: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::importer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::caller -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::caller -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::caller -> crate::defs: mixed items=12 out=mixed [#0] in=unconstrained fn=unconstrained enum=unconstrained type=unconstrained macro=unconstrained
+  crate::caller -> crate::defs: mixed items=12 out=mixed [#0] in=unconstrained fn=unconstrained enum=unconstrained type=unconstrained macro=unconstrained out(fn)=unconstrained out(enum)=unconstrained out(type)=unconstrained out(macro)=unconstrained
   crate::caller -> crate::defs::m: unconstrained items=1 out=unconstrained in=unconstrained
   crate::caller -> crate::importer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::caller -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::caller -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::caller -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::caller -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::defs -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::defs -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::defs -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::defs -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::defs -> crate::defs::m: unconstrained items=1 out=unconstrained in=unconstrained
   crate::defs -> crate::importer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::defs -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::defs -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::defs -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::defs -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::defs::m -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::defs::m -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::defs::m -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::defs::m -> crate::defs: unconstrained items=12 out=unconstrained in=unconstrained fn=unconstrained enum=unconstrained type=unconstrained macro=unconstrained
+  crate::defs::m -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::defs::m -> crate::defs: unconstrained items=12 out=unconstrained in=unconstrained fn=unconstrained enum=unconstrained type=unconstrained macro=unconstrained out(fn)=unconstrained out(enum)=unconstrained out(type)=unconstrained out(macro)=unconstrained
   crate::defs::m -> crate::importer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::defs::m -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::defs::m -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::defs::m -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::defs::m -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::importer -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::importer -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::importer -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::importer -> crate::defs: mixed items=12 out=unconstrained in=unconstrained fn=unconstrained enum=unconstrained type=unconstrained macro=denied [#2]
+  crate::importer -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::importer -> crate::defs: mixed items=12 out=unconstrained in=unconstrained fn=unconstrained enum=unconstrained type=unconstrained macro=denied [#2] out(fn)=unconstrained out(enum)=unconstrained out(type)=unconstrained out(macro)=unconstrained
   crate::importer -> crate::defs::m: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::importer -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::importer -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::importer -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::importer -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::tokens -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::tokens -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::tokens -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::tokens -> crate::defs: mixed items=12 out=unconstrained in=unconstrained fn=denied [#1] enum=unconstrained type=unconstrained macro=denied [#2]
+  crate::tokens -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tokens -> crate::defs: mixed items=12 out=unconstrained in=unconstrained fn=denied [#1] enum=unconstrained type=unconstrained macro=denied [#2] out(fn)=unconstrained out(enum)=unconstrained out(type)=unconstrained out(macro)=unconstrained
   crate::tokens -> crate::defs::m: unconstrained items=1 out=unconstrained in=unconstrained
   crate::tokens -> crate::importer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::tokens -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::tokens -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::ui -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui -> crate::defs: mixed items=12 out=unconstrained in=unconstrained fn=unconstrained enum=unconstrained type=denied [#3] macro=denied [#2]
+  crate::ui -> crate::caller: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::defs: mixed items=12 out=unconstrained in=unconstrained fn=unconstrained enum=unconstrained type=denied [#3] macro=denied [#2] out(fn)=unconstrained out(enum)=unconstrained out(type)=unconstrained out(macro)=unconstrained
   crate::ui -> crate::defs::m: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::importer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::ui -> crate::tokens: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
 
-effective(trait): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+effective(trait): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
 
-effective(inherent): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+effective(inherent): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
 
-effective(fn): 42 pairs, 7 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
-  crate -> crate::defs: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::caller -> crate::defs: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::defs::m -> crate::defs: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::importer -> crate::defs: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::tokens -> crate::defs: denied items=2 out=unconstrained in=unconstrained fn=denied [#1]
-  crate::tokens -> crate::defs::m: denied items=1 out=unconstrained in=unconstrained fn=denied [#1]
-  crate::ui -> crate::defs: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+effective(fn): 42 pairs, 7 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
+  crate -> crate::defs: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::caller -> crate::defs: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::defs::m -> crate::defs: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::importer -> crate::defs: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::tokens -> crate::defs: denied items=2 out=unconstrained in=unconstrained fn=denied [#1] out(fn)=unconstrained
+  crate::tokens -> crate::defs::m: denied items=1 out=unconstrained in=unconstrained fn=denied [#1] out(fn)=unconstrained
+  crate::ui -> crate::defs: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
 
-effective(struct): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+effective(struct): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
 
-effective(enum): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
-  crate -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained
-  crate::caller -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained
-  crate::defs::m -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained
-  crate::importer -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained
-  crate::tokens -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained
-  crate::ui -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained
+effective(enum): 42 pairs, 6 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
+  crate -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::caller -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::defs::m -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::importer -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::tokens -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::ui -> crate::defs: unconstrained items=3 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
 
-effective(union): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+effective(union): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
 
-effective(type): 42 pairs, 2 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
-  crate::ui -> crate::defs: denied items=1 out=unconstrained in=unconstrained type=denied [#3]
-  crate::ui -> crate::defs::m: denied items=1 out=unconstrained in=unconstrained type=denied [#3]
+effective(type): 42 pairs, 2 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
+  crate::ui -> crate::defs: denied items=1 out=unconstrained in=unconstrained type=denied [#3] out(type)=unconstrained
+  crate::ui -> crate::defs::m: denied items=1 out=unconstrained in=unconstrained type=denied [#3] out(type)=unconstrained
 
-effective(const): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+effective(const): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
 
-effective(static): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+effective(static): 42 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
 
-effective(macro): 42 pairs, 9 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
-  crate -> crate::defs: unconstrained items=5 out=unconstrained in=unconstrained macro=unconstrained
-  crate::caller -> crate::defs: mixed items=5 out=mixed [#0] in=unconstrained macro=unconstrained
-  crate::defs::m -> crate::defs: unconstrained items=5 out=unconstrained in=unconstrained macro=unconstrained
-  crate::importer -> crate::defs: denied items=5 out=unconstrained in=unconstrained macro=denied [#2]
-  crate::importer -> crate::defs::m: denied items=1 out=unconstrained in=unconstrained macro=denied [#2]
-  crate::tokens -> crate::defs: denied items=5 out=unconstrained in=unconstrained macro=denied [#2]
-  crate::tokens -> crate::defs::m: denied items=1 out=unconstrained in=unconstrained macro=denied [#2]
-  crate::ui -> crate::defs: denied items=5 out=unconstrained in=unconstrained macro=denied [#2]
-  crate::ui -> crate::defs::m: denied items=1 out=unconstrained in=unconstrained macro=denied [#2]
+effective(macro): 42 pairs, 9 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:
+  crate -> crate::defs: unconstrained items=5 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::caller -> crate::defs: mixed items=5 out=mixed [#0] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::defs::m -> crate::defs: unconstrained items=5 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::importer -> crate::defs: denied items=5 out=unconstrained in=unconstrained macro=denied [#2] out(macro)=unconstrained
+  crate::importer -> crate::defs::m: denied items=1 out=unconstrained in=unconstrained macro=denied [#2] out(macro)=unconstrained
+  crate::tokens -> crate::defs: denied items=5 out=unconstrained in=unconstrained macro=denied [#2] out(macro)=unconstrained
+  crate::tokens -> crate::defs::m: denied items=1 out=unconstrained in=unconstrained macro=denied [#2] out(macro)=unconstrained
+  crate::ui -> crate::defs: denied items=5 out=unconstrained in=unconstrained macro=denied [#2] out(macro)=unconstrained
+  crate::ui -> crate::defs::m: denied items=1 out=unconstrained in=unconstrained macro=denied [#2] out(macro)=unconstrained

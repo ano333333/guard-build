@@ -41,29 +41,29 @@ effective(all kinds): 10
   crate -> ::std::fs (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate -> ::std::fs::read (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::std::fs::write (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::ui -> ::std (external): denied items=2 out=denied [#2] in=unconstrained
   crate::ui -> ::std::fs (external): allowed items=2 out=allowed [#0] in=unconstrained
   crate::ui -> ::std::fs::read (external): allowed items=3 out=allowed [#0] in=unconstrained
   crate::ui -> ::std::fs::write (external): denied items=2 out=denied [#3] in=unconstrained
   crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
 
-effective(trait): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+effective(trait): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
 
-effective(inherent): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+effective(inherent): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
 
-effective(fn): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
+effective(fn): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
 
-effective(struct): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+effective(struct): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
 
-effective(enum): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
+effective(enum): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
 
-effective(union): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+effective(union): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
 
-effective(type): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+effective(type): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
 
-effective(const): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+effective(const): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
 
-effective(static): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+effective(static): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
 
-effective(macro): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+effective(macro): 2 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:

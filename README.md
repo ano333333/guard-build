@@ -109,22 +109,74 @@ import_guard::architecture! {
 `User::new()` のように型名も明記した場合は、型への参照と関連関数への参照をそれぞれ検査します。
 `incoming(inherent)` だけでは構造体リテラルによる生成やフィールドの読み取りは制限しません。
 
+### outgoing で定義の種類ごとに参照先を制限する
+
+`outgoing(種類)` は `incoming(種類)` の対になる書き方で、利用側から参照先の定義の種類ごとに制限します。
+例えば UI から `domain` の型やトレイトは参照してよいが、ロジックの実行は禁止できます。
+
+```rust
+// src/ui/mod.rs
+import_guard::architecture! {
+    outgoing(inherent, fn) {
+        deny(crate::domain, reason = "ドメインロジックは UseCase 経由で実行する");
+    }
+}
+```
+
+| `ui` の中の参照 | 種類 | 判定 |
+|---|---|---|
+| `fn show(user: &domain::User)`、`T: domain::Repository` | `struct`、`trait` | 許可（規則の対象外） |
+| `User::new()`、`user.save()` | `inherent` | 禁止 |
+| `domain::load()` | `fn` | 禁止 |
+
+- 種類は `incoming(種類)` と同じ10種類で、分類の決まり方も同じです。空の `outgoing()` と種類の重複は宣言エラーです。
+- 規則は、利用元が宣言元の部分木にあり、指定した種類の定義を指す参照に適用します。
+  対象の書き方と照合は分類なしの `outgoing` と同じで、定義のパスと定義元のモジュールで照合します。`exact(...)` と `direct(...)` も書けます。
+- 書ける操作は `allow`、`allow_only`、`deny`、`forbid`、`default` です。
+  経路には種類がないので、`deny_transitive` は分類なしの `outgoing` だけに書けます。
+- `outgoing(inherent, fn)` のように複数指定すると、それぞれの分類に同じ規則を置いたのと同じです。
+- 分類なしの `outgoing` と各 `outgoing(種類)` は独立して判定し、すべてで許可が必要です。
+  例えば `outgoing { allow(crate::domain); }` があっても、`outgoing(fn) { deny(crate::domain); }` は `domain::load()` を禁止し、
+  診断には `outgoing(fn) deny(crate::domain)` と表示します。
+- 親からの継承とパスの具体性は、分類ごとに判定します。親の `outgoing(fn) { deny(crate::domain); }` は、
+  子の `outgoing(fn) { allow(crate::domain::load); }` で解除できますが、子の分類なしの `outgoing` の `allow` では解除できません。
+- `User::new()` の `User` のような型名の部分（修飾子）も、その種類の `outgoing(種類)` で検査します。
+  例えば `outgoing(struct) { deny(crate::domain); }` は `User::new()` の `User` を禁止します。
+  分類なしの `outgoing` は、従来どおり修飾子を検査しません。
+
+外部クレートは読み込まないため、外部パスには種類がありません。`outgoing(種類)` は自クレート内の定義だけを判定します。
+
+- `default(deny)`、`default(allow)`、空の `allow_only()` は自クレート内のパスだけを対象にします。
+- `default(external, ...)` は宣言エラーです。
+- 外部パスを対象にした `allow`・`deny`・`forbid` と、外部パスだけを対象にした `allow_only(::std)` は何にも一致せず、
+  [`ineffective_rule`](#宣言の警告) の警告になります。
+
 ### 複数の規則があるときの判定フロー
 
-自クレート内の依存は、利用元と定義元の両方で判定します。
+1つの参照は次の4つの検査を受け、どれか1つでも禁止なら違反です。
+
+| 検査 | 階層をたどる起点 | 条件 |
+|---|---|---|
+| `outgoing` | 利用元 | 修飾子（`User::new()` の `User`）を除く |
+| `incoming` | 定義元 | 自クレート内の定義。修飾子を除く |
+| `outgoing(種類)` | 利用元 | 参照先の定義の種類が一致する |
+| `incoming(種類)` | 定義元 | 参照先の定義の種類が一致する |
 
 ```mermaid
 flowchart TD
     O{"利用元の outgoing が禁止？"} -->|はい| N["禁止"]
     O -->|いいえ| I{"定義元の incoming が禁止？"}
     I -->|はい| N
-    I -->|いいえ| K{"該当する分類の incoming が禁止？"}
+    I -->|いいえ| OK{"利用元の、該当する種類の outgoing が禁止？"}
+    OK -->|はい| N
+    OK -->|いいえ| K{"定義元の、該当する種類の incoming が禁止？"}
     K -->|はい| N
     K -->|いいえ| Y["許可"]
 ```
 
-旧版の `reexport` は廃止しました。再公開を許可するモジュールも `incoming` の許可先に含めてください。
-通常の利用と再公開を別々に制限することはできません。
+外部パスへの参照は種類がなく定義元もないので、分類なしの `outgoing` だけで判定します。
+違反は検査ごとに報告するので、1つの参照が複数の検査で禁止なら、それぞれの規則の診断が出ます。
+`Reference::checks` にはこの順で結果が入ります。
 
 各方向で、まず宣言元とその祖先の [`forbid`](#上書きできない禁止forbid) を調べ、一致すれば禁止します。
 次に子から親へ順に規則を調べ、最初に許可か禁止が決まった階層を採用します。
@@ -214,17 +266,18 @@ import_guard::architecture! {
 
 | 書き方 | 対象 |
 |---|---|
-| `default(deny)`、`default(allow)` | `outgoing` では自クレート内と外部の両方。`incoming` では利用元のモジュール |
+| `default(deny)`、`default(allow)` | `outgoing` では自クレート内と外部の両方。`outgoing(種類)` では自クレート内の定義。`incoming` では利用元のモジュール |
 | `default(local, deny)`、`default(local, allow)` | 自クレート内のパス |
-| `default(external, deny)`、`default(external, allow)` | 外部パス。`outgoing` だけに書けます |
+| `default(external, deny)`、`default(external, allow)` | 外部パス。分類なしの `outgoing` だけに書けます |
 
 `incoming` と `incoming(種別)` の利用元は常に自クレートのモジュールなので、`default(external, ...)` は宣言エラーです。
-引数は上の形だけを受け付けます。分類なしの `incoming` と各 `incoming(種別)` の既定は互いに独立です。
+`outgoing(種類)` も自クレート内の定義だけを照合するので、`default(external, ...)` は宣言エラーです。
+引数は上の形だけを受け付けます。分類なしの `incoming` と各 `incoming(種別)`、分類なしの `outgoing` と各 `outgoing(種類)` の既定は互いに独立です。
 
 既定はパスの種類（自クレート内・外部）ごとに階層を決めます。例えば子が `default(local, allow)` だけを持つ場合、
 自クレート内のパスは子の既定で許可し、外部パスは親の階層の規則と既定で判定します。
 
-同じモジュール・同じ方向（`incoming` は種別ごと）・同じパスの種類に、異なる既定を宣言すると宣言エラーです。
+同じモジュール・同じ方向（`outgoing` と `incoming` は種別ごと）・同じパスの種類に、異なる既定を宣言すると宣言エラーです。
 実際の参照がなくても、別の `architecture!` 呼び出しや `for(...)` で選ばれた規則同士でも報告します。同じ既定の重複は許します。
 
 ### allow_only は既定の省略形
@@ -236,7 +289,7 @@ import_guard::architecture! {
 | `allow_only(crate::vos)` | `default(local, deny); allow(crate::vos);` |
 | `allow_only(::std)` | `default(external, deny); allow(::std);` |
 | `allow_only(crate::vos, ::std)` | `default(deny); allow(crate::vos, ::std);` |
-| `allow_only()` | `default(deny);`（`outgoing` では外部パスも禁止。`incoming` では利用元のモジュール） |
+| `allow_only()` | `default(deny);`（`outgoing` では外部パスも禁止。`outgoing(種類)` では自クレート内の定義だけ。`incoming` では利用元のモジュール） |
 
 そのため `allow_only(a); allow_only(b);` や `allow_only(a); allow(b);` は記述順や宣言の分け方にかかわらず
 `a` と `b` の両方を許可します。同じ種類のパスに明示的な `default(..., allow)` を書くと、省略形の `deny` と競合して宣言エラーです。
@@ -322,7 +375,7 @@ flowchart LR
   M 直下の型の関連項目（`M::User::new`）とバリアントには一致します。
 - `direct` の中にも `*`・`**`・グループを書けます。`direct(crate::*)` は各トップレベルモジュールの直下の定義です。
   パターンはモジュールと照合するので、型を指す `direct(crate::domain::User)` は何にも一致しません。
-- `direct` は定義を指すので、`outgoing` の `allow`・`allow_only`・`deny`・`forbid`・`deny_transitive` にだけ書けます。
+- `direct` は定義を指すので、`outgoing` と `outgoing(種類)` の `allow`・`allow_only`・`deny`・`forbid`、および `deny_transitive` にだけ書けます。
   `incoming` の対象は利用元のモジュールなので、`incoming` の `direct(...)` は宣言エラーです。
 - 外部クレートのモジュール構造は読み込まないため、`direct(::std::fs)` のような外部パスも宣言エラーです。
 
@@ -359,12 +412,13 @@ flowchart LR
     P["plugins"] -.->|forbid で禁止| A["app（宣言元）"]
 ```
 
-- `outgoing`（自クレート内と外部）、`incoming`、`incoming(種別)` に書けます。対象の書き方は `allow` や `deny` と同じで、`exact`、`*`、`**` も使えます（`direct` は `outgoing` だけ）。
+- `outgoing`（自クレート内と外部）、`outgoing(種類)`（自クレート内の定義）、`incoming`、`incoming(種別)` に書けます。対象の書き方は `allow` や `deny` と同じで、`exact`、`*`、`**` も使えます（`direct` は `outgoing` と `outgoing(種類)` だけ）。
 - 空の `forbid()`、`default(forbid)`、推移的な版はありません。到達の禁止には `deny_transitive` を使います。
 - 判定では、宣言元と祖先の `forbid` を明示的な規則や既定より先に調べます。一致すれば、より狭い `allow`、子の `allow`、`allow_only`、`default(allow)` に関係なく禁止です。
   複数の階層の `forbid` に一致した場合は、最も近い階層の規則を判定として表示し、他も使用済みとして数えます。
 - `forbid` を宣言したモジュールの部分木の内側だけで完結する依存には、他の規則と同じく適用しません。
 - `incoming` と各 `incoming(種別)` は従来どおり独立しています。例えば `incoming(fn)` の `forbid` は、分類なしの `incoming` の `allow` と競合しません。
+  `outgoing` と各 `outgoing(種類)` も同じです。
 
 ### 宣言時の検査
 
@@ -462,7 +516,7 @@ for issue in &issues {
 | フィールド | 内容 |
 |---|---|
 | `level` | `Level::Error` または `Level::Warning` |
-| `code` | 診断の種類。`Code::name()` は `outgoing`、`incoming`、`acyclic`、`deny_transitive`、`declaration`（パースと解決の失敗）、`conflict`（規則同士の競合）、または lint 名を返します |
+| `code` | 診断の種類。`Code::name()` は `outgoing`、`incoming`、`acyclic`、`deny_transitive`、`declaration`（パースと解決の失敗）、`conflict`（規則同士の競合）、または lint 名を返します。`outgoing(種類)` の違反は `outgoing`、`incoming(種類)` の違反は `incoming` です |
 | `message` | 位置を含まない本文。競合と `redundant_rule` だけは、相手の規則を `ファイル:行` 付きで本文に含みます |
 | `location` | 主位置。違反では参照、経路の違反では最初の段の参照、宣言エラーではエラーのあるトークン、競合では本文で先に挙げた規則、警告では規則です |
 | `rule` | 対応する規則の `Analysis::rules` の添字 |
@@ -491,7 +545,7 @@ build.rs の `check` は警告を1行ごとに `cargo:warning=` として出力�
 | 競合 | `本文` |
 | 警告 | `lint名: 規則位置: 本文` |
 
-規則の宣言は `outgoing deny(crate::stores)`、`incoming(struct, enum) allow_only(crate::a)`、`outgoing default(local, deny)`、
+規則の宣言は `outgoing deny(crate::stores)`、`outgoing(inherent, fn) deny(crate::domain)`、`incoming(struct, enum) allow_only(crate::a)`、`outgoing default(local, deny)`、
 `acyclic()` のように、方向と操作と対象を宣言どおりに示します。
 `deny_transitive` の経路は、最後の要素をモジュールではなく規則に一致した定義にします
 （例 `crate::entities -> crate::vos -> crate::clients::Client violates outgoing deny_transitive(crate::clients) at src/lib.rs:4`）。
@@ -665,6 +719,8 @@ cfg で無効なモジュールや定義は存在しないものとして扱う�
   （例えばクレートルートの `outgoing { deny(crate::domain); }` や `deny(self::inner)`）は効果がありません。
   `direct(P)` が部分木の内側かどうかは、P の部分木全体で判定します。
 - `incoming` の利用元は常に自クレートのモジュールなので、外部パスを対象にしても効果がありません。
+- `outgoing(種類)` は自クレート内の定義だけを照合するので、外部パスを対象にしても効果がありません
+  （例 `outgoing(fn) { deny(::std::fs); }`、`outgoing(fn) { allow_only(::std); }`）。
 - `default` と `allow_only` は対象外のパスも判定するため、対象が部分木の内側でも境界外への依存を制限します。
   効果がないと判定するのは、既定を持つパスの種類が全くない場合だけです（例 クレートルートの `default(local, deny)`、
   `incoming { default(deny); }`、自クレート内だけを対象にした `allow_only`、`incoming` で外部パスだけを対象にした `allow_only`）。
@@ -730,9 +786,9 @@ serde 属性の `with`、`serialize_with`、`deserialize_with`、`default`、
 混在する場合は誤検出や見落としがあり得ます。
 
 マクロ引数の中の自クレートのパスは解決せず、書いたとおりのパスで照合します。定義の一覧にあるパスと一致すれば、
-その定義の種類（`incoming(種類)`）で検査します。`path!` の形ならマクロ、それ以外はマクロ以外の定義と照合します。再公開を経由したパスや、`#[macro_export]` のマクロを
+その定義の種類（`outgoing(種類)` と `incoming(種類)`）で検査します。`path!` の形ならマクロ、それ以外はマクロ以外の定義と照合します。再公開を経由したパスや、`#[macro_export]` のマクロを
 `vec![crate::m!()]` のようにクレートルートのパスで呼んだものは、定義の一覧にないため種類がなく、
-`incoming(macro)` などの対象になりません。
+`outgoing(macro)` や `incoming(macro)` などの対象になりません。
 
 ## 循環依存を禁止する
 
@@ -876,7 +932,7 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 |---|---|
 | `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は覆うパスの種類ごとに「(境界外の自クレート)」と（`outgoing` では）「(外部クレート)」への禁止の破線、`default(...)` はパスの種類ごとに「(境界外の自クレート)」または「(外部クレート)」への許可の実線か禁止の破線、`acyclic()` はノードの注記、`forbid` は暗い赤の太い破線（JSON の `style` は `forbid`）、`deny_transitive` は紫の太い破線です |
 | `dependencies` | 実際の参照。モジュールの組ごとの参照数と違反数を示します。違反を含む組は赤の太線です。`acyclic()` や `deny_transitive` の違反経路の各段にも注記を付けます |
-| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 inherent:禁止]`）も表示します。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
+| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
 
 `effective` では、定義元のモジュール自身と、そこに定義された項目（構造体、列挙型とバリアント、トレイトとその項目、型固有の関連項目、関数など）を
 1つずつ参照したとみなして判定します。例えば型は使えても `User::new()` は禁止される組は「混在」です。
@@ -901,7 +957,7 @@ JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": 
 |---|---|
 | `--depth N` | `crate` から N 段より深いモジュールをまとめます。まとめた組の判定が異なる場合は「混在」です |
 | `--focus crate::domain` | そのモジュールか子孫に接する線だけを残します |
-| `--kind trait`（`inherent`、`fn`、`struct`、`enum`、`union`、`type`、`const`、`static`、`macro`。`--kind inherent,macro` のように複数指定可） | rules は分類なしの規則と該当する `incoming(kind)` の規則、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します |
+| `--kind trait`（`inherent`、`fn`、`struct`、`enum`、`union`、`type`、`const`、`static`、`macro`。`--kind inherent,macro` のように複数指定可） | rules は分類なしの規則と該当する `incoming(kind)`・`outgoing(kind)` の規則、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します |
 | `--deny-only` | 禁止を含む規則（`allow` と `default(..., allow)` 以外）、違反のある参照、「禁止」「混在」の組と推移制約だけを示します |
 | `--violations` | 実際に違反した規則、違反を含む組、違反経路だけを示します。違反は `--kind` と `--local-only` で絞った参照から数えます。dependencies では違反を含む組の参照数は違反以外も含む総数です |
 | `--local-only` | 外部パスのノードと線を全てのビューから除きます。大きなクレートで Mermaid の線の上限（標準500本）に当たる場合に使います |

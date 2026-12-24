@@ -8,20 +8,26 @@ use syn::{
 };
 
 use crate::diagnostic::{Code, Diagnostic, Level, Location, Note};
-use crate::model::{Action, Direction, Domain, Kind, Match, Operation, Target};
+use crate::model::{Action, Direction, Domain, Kind, Match, Operation, Side, Target};
 use crate::path::{is_external, parent, within};
 use crate::prelude::Prelude;
 use crate::specificity::{Relation, Universe, compare, overlap_outside};
 
-fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
+// The directions of a section header after its `outgoing` or `incoming`: the side
+// itself, or one direction per kind listed in parentheses.
+fn directions(input: ParseStream, side: Side) -> syn::Result<Vec<Direction>> {
     if !input.peek(syn::token::Paren) {
-        return Ok(vec![Direction::Incoming]);
+        return Ok(vec![Direction {
+            side,
+            scope: crate::model::Scope::All,
+        }]);
     }
+    let name = side.keyword();
     let args;
     parenthesized!(args in input);
     let kinds = Punctuated::<Ident, Token![,]>::parse_terminated_with(&args, Ident::parse_any)?;
     if kinds.is_empty() {
-        return Err(args.error("expected at least one incoming item kind"));
+        return Err(args.error(format!("expected at least one {name} item kind")));
     }
     let mut dirs = vec![];
     for ident in kinds {
@@ -31,11 +37,11 @@ fn incoming(input: ParseStream) -> syn::Result<Vec<Direction>> {
                 format!("expected {}", Kind::expected()),
             ));
         };
-        let dir = Direction::Classified(kind);
+        let dir = Direction::kind(side, kind);
         if dirs.contains(&dir) {
             return Err(syn::Error::new(
                 ident.span(),
-                "duplicate incoming item kind",
+                format!("duplicate {name} item kind"),
             ));
         }
         dirs.push(dir);
@@ -411,8 +417,9 @@ fn target(input: ParseStream) -> syn::Result<Vec<Target>> {
 // a reason after the action.
 fn default(
     input: ParseStream,
-    outgoing: bool,
+    direction: Direction,
 ) -> syn::Result<(Action, Vec<Domain>, Option<String>)> {
+    let outgoing = direction == Direction::OUTGOING;
     const USAGE: &str = "expected default(allow|deny) or default(local|external, allow|deny), \
                          each with an optional reason = \"...\" at the end";
     if input.is_empty() || at_reason(input) {
@@ -447,6 +454,13 @@ fn default(
         None => vec![Domain::Local],
         Some((_, d)) if d == "local" => vec![Domain::Local],
         Some((_, d)) if d == "external" && outgoing => vec![Domain::External],
+        Some((span, d)) if d == "external" && direction.side == Side::Outgoing => {
+            return Err(syn::Error::new(
+                span.span(),
+                "default(external, ...) requires outgoing without kinds; outgoing(kind) rules \
+                 match only definitions of this crate",
+            ));
+        }
         Some((span, d)) if d == "external" => {
             return Err(syn::Error::new(
                 span.span(),
@@ -662,8 +676,8 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
             continue;
         }
         let directions = match name.to_string().as_str() {
-            "outgoing" => vec![Direction::Outgoing],
-            "incoming" => incoming(input)?,
+            "outgoing" => directions(input, Side::Outgoing)?,
+            "incoming" => directions(input, Side::Incoming)?,
             "reexport" => {
                 return Err(syn::Error::new(
                     name.span(),
@@ -678,7 +692,12 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
                 ));
             }
         };
-        let outgoing = directions == [Direction::Outgoing];
+        // Every direction of a section has the side and the kind of scope of the first.
+        let first = directions[0];
+        let outgoing = first.side == Side::Outgoing;
+        // External paths have no kind, item or usage: only the unscoped outgoing
+        // direction matches them and has an external domain.
+        let external = first == Direction::OUTGOING;
         let body;
         braced!(body in input);
         while !body.is_empty() {
@@ -687,7 +706,7 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
             if operation == "default" {
                 let args;
                 parenthesized!(args in body);
-                let (action, domains, reason) = default(&args, outgoing)?;
+                let (action, domains, reason) = default(&args, first)?;
                 body.parse::<Token![;]>()?;
                 rules.push(Rule {
                     directions: directions.clone(),
@@ -705,8 +724,13 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
                 "allow" => Operation::Allow,
                 "deny" => Operation::Deny,
                 "forbid" => Operation::Forbid,
-                "deny_transitive" if directions == [Direction::Outgoing] => {
-                    Operation::DenyTransitive
+                "deny_transitive" if first == Direction::OUTGOING => Operation::DenyTransitive,
+                "deny_transitive" if outgoing => {
+                    return Err(syn::Error::new(
+                        operation.span(),
+                        "deny_transitive requires outgoing without kinds; a path through \
+                         modules has no kind",
+                    ));
                 }
                 "deny_transitive" => {
                     return Err(syn::Error::new(
@@ -757,14 +781,14 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
             }
             body.parse::<Token![;]>()?;
             // allow_only denies by default in each domain its targets name, and
-            // allow_only() in every domain, like default(deny). incoming has no
-            // external domain.
+            // allow_only() in every domain, like default(deny). incoming and
+            // outgoing(kind) have no external domain.
             let mut domains = vec![];
             if operation == Operation::AllowOnly {
                 if targets.is_empty() || targets.iter().any(|t| !t.external()) {
                     domains.push(Domain::Local);
                 }
-                if outgoing && (targets.is_empty() || targets.iter().any(Target::external)) {
+                if external && (targets.is_empty() || targets.iter().any(Target::external)) {
                     domains.push(Domain::External);
                 }
             }
@@ -877,7 +901,7 @@ fn spelling_of(rule: &Rule, target: &Target) -> String {
 }
 
 /// One of the two rules of a conflict, as the message spells it.
-struct Side<'a> {
+struct Party<'a> {
     rule: usize,
     spelling: String,
     location: &'a Location,
@@ -885,8 +909,8 @@ struct Side<'a> {
 
 // `message` names both rules with their `file:line`. The diagnostic is located at the
 // first and has a note for each.
-fn conflict(dir: Direction, message: String, first: Side, second: Side) -> Diagnostic {
-    let note = |side: &Side| {
+fn conflict(dir: Direction, message: String, first: Party, second: Party) -> Diagnostic {
+    let note = |side: &Party| {
         Note::rule(
             format!("{} {}", dir.keyword(), side.spelling),
             side.location,
@@ -921,7 +945,7 @@ impl Layer {
                         match layer.defaults.iter_mut().find(|d| d.0 == domain) {
                             Some((_, other, first, _)) if *other != action => {
                                 let first = &*first;
-                                let sides = [first, rule].map(|r| Side {
+                                let sides = [first, rule].map(|r| Party {
                                     rule: r.id,
                                     spelling: spelling(r),
                                     location: &r.location,
@@ -995,12 +1019,12 @@ impl Layer {
                             } else {
                                 "incomparable"
                             };
-                            let first = Side {
+                            let first = Party {
                                 rule: rule.id,
                                 spelling: spelling_of(rule, allow),
                                 location: &rule.location,
                             };
-                            let second = Side {
+                            let second = Party {
                                 rule: deny.rule,
                                 spelling: format!("deny({})", deny.target),
                                 location: &deny.location,
@@ -1046,12 +1070,12 @@ impl Layer {
             for allow in &rule.targets {
                 for (forbid, forbid_rule, forbid_location) in &other.forbidden {
                     if let Some(path) = overlap_outside(allow, forbid, at, universe) {
-                        let first = Side {
+                        let first = Party {
                             rule: rule.id,
                             spelling: spelling_of(rule, allow),
                             location: &rule.location,
                         };
-                        let second = Side {
+                        let second = Party {
                             rule: *forbid_rule,
                             spelling: format!("forbid({forbid})"),
                             location: forbid_location,
@@ -1157,11 +1181,93 @@ mod tests {
         for declaration in [
             "incoming() {}",
             "incoming(foo) {}",
-            "outgoing(fn) {}",
             "incoming(trait,trait) {}",
             "incoming(fn) { deny_transitive(crate::foo); }",
+            "outgoing() {}",
+            "outgoing(foo) {}",
+            "outgoing(fn, fn) {}",
+            "outgoing(fn) { deny_transitive(crate::a); }",
+            "outgoing(fn) { default(external, deny); }",
+            "outgoing(fn) { default(external, allow); }",
         ] {
             assert!(parse(declaration).is_err(), "{declaration}");
+        }
+    }
+
+    #[test]
+    fn accept_outgoing_kinds_with_every_direct_operation() {
+        use crate::model::{Action, Direction, Domain, Kind, Operation, Side};
+        assert!(parse("outgoing(fn) {}").is_ok());
+        let declaration = parse(
+            "outgoing(inherent, fn) {
+                allow(crate::a); allow_only(crate::b); deny(direct(crate::c));
+                forbid(crate::d); default(deny); default(local, allow);
+            }",
+        )
+        .unwrap();
+        let rules = &declaration.0[0].policy.rules;
+        assert_eq!(
+            rules.iter().map(|r| r.operation).collect::<Vec<_>>(),
+            [
+                Operation::Allow,
+                Operation::AllowOnly,
+                Operation::Deny,
+                Operation::Forbid,
+                Operation::Default(Action::Deny),
+                Operation::Default(Action::Allow),
+            ]
+        );
+        for rule in rules {
+            assert_eq!(
+                rule.directions,
+                [Kind::Inherent, Kind::Function].map(|k| Direction::kind(Side::Outgoing, k))
+            );
+        }
+        // No external domain: default(deny) and allow_only cover local paths only, and
+        // an allow_only of external paths alone sets no default.
+        assert_eq!(rules[1].domains, [Domain::Local]);
+        assert_eq!(rules[4].domains, [Domain::Local]);
+        let declaration = parse("outgoing(fn) { allow_only(); allow_only(::std); }").unwrap();
+        let rules = &declaration.0[0].policy.rules;
+        assert_eq!(rules[0].domains, [Domain::Local]);
+        assert_eq!(rules[1].domains, []);
+    }
+
+    #[test]
+    fn outgoing_kind_errors_say_what_is_wrong_where() {
+        for (declaration, message, column) in [
+            (
+                "outgoing(fn) { default(external, deny); }",
+                "default(external, ...) requires outgoing without kinds; outgoing(kind) rules \
+                 match only definitions of this crate",
+                43,
+            ),
+            (
+                "outgoing(fn) { deny_transitive(crate::a); }",
+                "deny_transitive requires outgoing without kinds; a path through modules has \
+                 no kind",
+                35,
+            ),
+            (
+                "outgoing() {}",
+                "unexpected end of input, expected at least one outgoing item kind",
+                29,
+            ),
+            ("outgoing(fn, fn) {}", "duplicate outgoing item kind", 33),
+            (
+                "incoming { deny(direct(crate::a)); }",
+                "direct(...) requires outgoing; an incoming target is the using module, not a \
+                 definition",
+                36,
+            ),
+        ] {
+            let (location, text) = parse(declaration).err().unwrap();
+            assert_eq!(text, message, "{declaration}");
+            assert_eq!(
+                (location.line, location.column),
+                (3, column),
+                "{declaration}"
+            );
         }
     }
 
@@ -1176,7 +1282,7 @@ mod tests {
         let declaration = parse(&format!("incoming({all}) {{ deny(crate::ui); }}")).unwrap();
         assert_eq!(
             declaration.0[0].policy.rules[0].directions,
-            Kind::ALL.map(Direction::Classified)
+            Kind::ALL.map(|k| Direction::kind(crate::model::Side::Incoming, k))
         );
         // The old name of `inherent`, reported at the keyword.
         let (location, message) = parse("incoming(impl) {}").err().unwrap();

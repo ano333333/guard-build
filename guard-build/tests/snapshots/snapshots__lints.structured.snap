@@ -116,7 +116,7 @@ effective(all kinds): 72
   crate -> ::std::env (external): allowed items=2 out=allowed [#2] in=unconstrained
   crate -> ::std::fs (external): denied items=2 out=denied [#5] in=unconstrained
   crate -> crate::app: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate -> crate::domain::inner: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::ui::leaf: unconstrained items=1 out=unconstrained in=unconstrained
@@ -128,7 +128,7 @@ effective(all kinds): 72
   crate::app -> ::std::env (external): allowed items=2 out=allowed [#2] in=unconstrained
   crate::app -> ::std::fs (external): denied items=2 out=denied [#5] in=unconstrained
   crate::app -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::app -> crate::domain: mixed items=2 out=unconstrained in=unconstrained struct=denied [#10]
+  crate::app -> crate::domain: mixed items=2 out=unconstrained in=unconstrained struct=denied [#10] out(struct)=unconstrained
   crate::app -> crate::domain::inner: unconstrained items=1 out=unconstrained in=unconstrained
   crate::app -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
   crate::app -> crate::ui::leaf: unconstrained items=1 out=unconstrained in=unconstrained
@@ -153,7 +153,7 @@ effective(all kinds): 72
   crate::domain::inner -> ::std::fs (external): allowed items=2 out=allowed [#12] in=unconstrained
   crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained
   crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained
-  crate::domain::inner -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained
+  crate::domain::inner -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained
   crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained
   crate::ui -> ::* (external): denied items=2 out=denied [#2] in=unconstrained
@@ -165,7 +165,7 @@ effective(all kinds): 72
   crate::ui -> ::std::fs (external): denied items=2 out=denied [#5] in=unconstrained
   crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::app: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui -> crate::domain: mixed items=2 out=unconstrained in=unconstrained struct=denied [#10]
+  crate::ui -> crate::domain: mixed items=2 out=unconstrained in=unconstrained struct=denied [#10] out(struct)=unconstrained
   crate::ui -> crate::domain::inner: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::ui::leaf: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::leaf -> ::* (external): denied items=2 out=denied [#2] in=unconstrained
@@ -177,118 +177,118 @@ effective(all kinds): 72
   crate::ui::leaf -> ::std::fs (external): denied items=2 out=denied [#5] in=unconstrained
   crate::ui::leaf -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::leaf -> crate::app: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui::leaf -> crate::domain: mixed items=2 out=unconstrained in=unconstrained struct=denied [#10]
+  crate::ui::leaf -> crate::domain: mixed items=2 out=unconstrained in=unconstrained struct=denied [#10] out(struct)=unconstrained
   crate::ui::leaf -> crate::domain::inner: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui::leaf -> crate::ui: unconstrained items=1 out=unconstrained in=unconstrained
 
-effective(trait): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
-  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained trait=unconstrained
-  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained trait=unconstrained
-  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained trait=unconstrained
-  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained trait=unconstrained
-  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained trait=unconstrained
-  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained trait=unconstrained
-  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained trait=unconstrained
-  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained trait=unconstrained
+effective(trait): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
+  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained trait=unconstrained out(trait)=unconstrained
 
-effective(inherent): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
-  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained inherent=unconstrained
-  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained inherent=unconstrained
-  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained inherent=unconstrained
-  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained inherent=unconstrained
-  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained inherent=unconstrained
-  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained inherent=unconstrained
-  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained inherent=unconstrained
-  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained inherent=unconstrained
+effective(inherent): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
+  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
+  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained inherent=unconstrained out(inherent)=unconstrained
 
-effective(fn): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
-  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained fn=unconstrained
-  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained fn=unconstrained
-  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained fn=unconstrained
-  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained fn=unconstrained
-  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained fn=unconstrained
-  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained fn=unconstrained
-  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained fn=unconstrained
-  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained fn=unconstrained
+effective(fn): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
+  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained fn=unconstrained out(fn)=unconstrained
 
-effective(struct): 30 pairs, 14 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
-  crate::app -> crate::domain: denied items=1 out=unconstrained in=unconstrained struct=denied [#10]
-  crate::app -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained struct=denied [#10]
-  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained struct=unconstrained
-  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained struct=unconstrained
-  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained struct=unconstrained
-  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained struct=unconstrained
-  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained struct=unconstrained
-  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained struct=unconstrained
-  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained struct=unconstrained
-  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained struct=unconstrained
-  crate::ui -> crate::domain: denied items=1 out=unconstrained in=unconstrained struct=denied [#10]
-  crate::ui -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained struct=denied [#10]
-  crate::ui::leaf -> crate::domain: denied items=1 out=unconstrained in=unconstrained struct=denied [#10]
-  crate::ui::leaf -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained struct=denied [#10]
+effective(struct): 30 pairs, 14 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
+  crate::app -> crate::domain: denied items=1 out=unconstrained in=unconstrained struct=denied [#10] out(struct)=unconstrained
+  crate::app -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained struct=denied [#10] out(struct)=unconstrained
+  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::ui -> crate::domain: denied items=1 out=unconstrained in=unconstrained struct=denied [#10] out(struct)=unconstrained
+  crate::ui -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained struct=denied [#10] out(struct)=unconstrained
+  crate::ui::leaf -> crate::domain: denied items=1 out=unconstrained in=unconstrained struct=denied [#10] out(struct)=unconstrained
+  crate::ui::leaf -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained struct=denied [#10] out(struct)=unconstrained
 
-effective(enum): 30 pairs, 14 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
-  crate::app -> crate::domain: denied items=1 out=unconstrained in=unconstrained enum=denied [#10]
-  crate::app -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained enum=denied [#10]
-  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained enum=unconstrained
-  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained enum=unconstrained
-  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained enum=unconstrained
-  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained enum=unconstrained
-  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained enum=unconstrained
-  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained enum=unconstrained
-  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained enum=unconstrained
-  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained enum=unconstrained
-  crate::ui -> crate::domain: denied items=1 out=unconstrained in=unconstrained enum=denied [#10]
-  crate::ui -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained enum=denied [#10]
-  crate::ui::leaf -> crate::domain: denied items=1 out=unconstrained in=unconstrained enum=denied [#10]
-  crate::ui::leaf -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained enum=denied [#10]
+effective(enum): 30 pairs, 14 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
+  crate::app -> crate::domain: denied items=1 out=unconstrained in=unconstrained enum=denied [#10] out(enum)=unconstrained
+  crate::app -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained enum=denied [#10] out(enum)=unconstrained
+  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::ui -> crate::domain: denied items=1 out=unconstrained in=unconstrained enum=denied [#10] out(enum)=unconstrained
+  crate::ui -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained enum=denied [#10] out(enum)=unconstrained
+  crate::ui::leaf -> crate::domain: denied items=1 out=unconstrained in=unconstrained enum=denied [#10] out(enum)=unconstrained
+  crate::ui::leaf -> crate::domain::inner: denied items=1 out=unconstrained in=unconstrained enum=denied [#10] out(enum)=unconstrained
 
-effective(union): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
-  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained union=unconstrained
-  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained union=unconstrained
-  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained union=unconstrained
-  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained union=unconstrained
-  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained union=unconstrained
-  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained union=unconstrained
-  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained union=unconstrained
-  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained union=unconstrained
+effective(union): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
+  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained union=unconstrained out(union)=unconstrained
+  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained union=unconstrained out(union)=unconstrained
 
-effective(type): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
-  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained type=unconstrained
-  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained type=unconstrained
-  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained type=unconstrained
-  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained type=unconstrained
-  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained type=unconstrained
-  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained type=unconstrained
-  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained type=unconstrained
-  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained type=unconstrained
+effective(type): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
+  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained type=unconstrained out(type)=unconstrained
+  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained type=unconstrained out(type)=unconstrained
 
-effective(const): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
-  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained const=unconstrained
-  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained const=unconstrained
-  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained const=unconstrained
-  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained const=unconstrained
-  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained const=unconstrained
-  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained const=unconstrained
-  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained const=unconstrained
-  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained const=unconstrained
+effective(const): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
+  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained const=unconstrained out(const)=unconstrained
+  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained const=unconstrained out(const)=unconstrained
 
-effective(static): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
-  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained static=unconstrained
-  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained static=unconstrained
-  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained static=unconstrained
-  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained static=unconstrained
-  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained static=unconstrained
-  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained static=unconstrained
-  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained static=unconstrained
-  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained static=unconstrained
+effective(static): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
+  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained static=unconstrained out(static)=unconstrained
+  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained static=unconstrained out(static)=unconstrained
 
-effective(macro): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
-  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained macro=unconstrained
-  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained macro=unconstrained
-  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained macro=unconstrained
-  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained macro=unconstrained
-  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained macro=unconstrained
-  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained macro=unconstrained
-  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained macro=unconstrained
-  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained macro=unconstrained
+effective(macro): 30 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:
+  crate::domain -> crate: denied items=1 out=denied [#12] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::domain -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::domain -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::domain -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::domain::inner -> crate: denied items=1 out=denied [#12] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::domain::inner -> crate::app: allowed items=1 out=allowed [#11] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::domain::inner -> crate::ui: allowed items=1 out=allowed [#12] in=unconstrained macro=unconstrained out(macro)=unconstrained
+  crate::domain::inner -> crate::ui::leaf: allowed items=1 out=allowed [#12] in=unconstrained macro=unconstrained out(macro)=unconstrained

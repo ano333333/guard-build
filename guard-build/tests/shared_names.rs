@@ -1,6 +1,6 @@
 //! A reference has the kind of the definition it names, also when a macro shares its
 //! name with something else.
-use import_guard_build::{Analysis, Direction, Kind, Verdict, inspect};
+use import_guard_build::{Analysis, Kind, Side, Verdict, inspect};
 use std::path::Path;
 
 fn analysis() -> Analysis {
@@ -18,7 +18,8 @@ fn at(analysis: &Analysis, source: &str, line: usize) -> Vec<(String, Option<Kin
         .filter(|r| r.source == source && r.location.line == line && r.target.is_some())
         .map(|r| {
             let denied = r.checks.iter().any(|c| {
-                matches!(c.direction, Direction::Classified(_))
+                c.direction.side == Side::Incoming
+                    && c.direction.scoped()
                     && matches!(c.verdict, Verdict::Denied(_))
             });
             (r.item.clone(), r.kind, r.qualifier, denied)

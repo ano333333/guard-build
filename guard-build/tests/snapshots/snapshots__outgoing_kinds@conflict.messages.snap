@@ -1,0 +1,7 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/outgoing_kinds/lib.rs) with cfg variant conflict
+---
+errors: 1
+  crate::pinned::lower outgoing(fn): allow(crate::domain::load) at tests/outgoing_kinds/lib.rs:80 overlaps forbid(crate::domain::load) of crate::pinned at tests/outgoing_kinds/lib.rs:77, which cannot be overridden; forbidden path: crate::domain::load
+warnings: 0

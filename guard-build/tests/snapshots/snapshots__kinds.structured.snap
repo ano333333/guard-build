@@ -59,116 +59,146 @@ references: 31
   tests/kinds/lib.rs:19 crate::api -> crate::domain::Repository target=crate::domain kind=trait
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(trait): unconstrained
     incoming(trait): unconstrained
   tests/kinds/lib.rs:19 crate::api -> crate::domain::User target=crate::domain kind=struct
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/kinds/lib.rs:21 crate::service -> crate::domain::Repository target=crate::domain kind=trait
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(trait): unconstrained
     incoming(trait): unconstrained
   tests/kinds/lib.rs:21 crate::service -> crate::domain::User target=crate::domain kind=struct
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/kinds/lib.rs:22 crate::service -> crate::domain::Repository::get target=crate::domain kind=trait
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(trait): unconstrained
     incoming(trait): unconstrained
   tests/kinds/lib.rs:22 crate::service -> crate::domain::User target=crate::domain kind=struct qualifier
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/kinds/lib.rs:22 crate::service -> crate::domain::User::new target=crate::domain kind=inherent
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(inherent): unconstrained
     incoming(inherent): allowed #2
   tests/kinds/lib.rs:22 crate::service -> crate::domain::User::save target=crate::domain kind=inherent
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(inherent): unconstrained
     incoming(inherent): allowed #2
   tests/kinds/lib.rs:25 crate::ui -> crate::domain::Repository target=crate::domain kind=trait VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(trait): unconstrained
     incoming(trait): denied #4
   tests/kinds/lib.rs:25 crate::ui -> crate::domain::User target=crate::domain kind=struct
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/kinds/lib.rs:26 crate::ui -> crate::domain::User target=crate::domain kind=struct
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/kinds/lib.rs:27 crate::ui -> crate::domain::User target=crate::domain kind=struct qualifier
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/kinds/lib.rs:27 crate::ui -> crate::domain::User::new target=crate::domain kind=inherent VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(inherent): unconstrained
     incoming(inherent): denied #2
   tests/kinds/lib.rs:28 crate::ui -> crate::domain::User::save target=crate::domain kind=inherent VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(inherent): unconstrained
     incoming(inherent): denied #2
   tests/kinds/lib.rs:29 crate::ui -> crate::domain::User target=crate::domain kind=struct qualifier
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/kinds/lib.rs:29 crate::ui -> crate::domain::User::LIMIT target=crate::domain kind=inherent VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(inherent): unconstrained
     incoming(inherent): denied #2
   tests/kinds/lib.rs:30 crate::ui -> crate::domain::load target=crate::domain kind=fn VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(fn): unconstrained
     incoming(fn): denied #1
   tests/kinds/lib.rs:31 crate::ui -> crate::domain::Repository::get target=crate::domain kind=trait VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(trait): unconstrained
     incoming(trait): denied #4
   tests/kinds/lib.rs:33 crate::ui -> crate::domain::Repository target=crate::domain kind=trait VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(trait): unconstrained
     incoming(trait): denied #4
   tests/kinds/lib.rs:36 crate::adapter -> crate::domain::User target=crate::domain kind=struct VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): denied #3
   tests/kinds/lib.rs:37 crate::adapter -> crate::domain::User target=crate::domain kind=struct qualifier VIOLATES
+    outgoing(struct): unconstrained
     incoming(struct): denied #3
   tests/kinds/lib.rs:37 crate::adapter -> crate::domain::User::new target=crate::domain kind=inherent VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(inherent): unconstrained
     incoming(inherent): denied #2
   tests/kinds/lib.rs:38 crate::adapter -> crate::domain::Status::Ready target=crate::domain kind=enum VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(enum): unconstrained
     incoming(enum): denied #3
   tests/kinds/lib.rs:39 crate::adapter -> crate::domain::Repository target=crate::domain kind=trait
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(trait): unconstrained
     incoming(trait): unconstrained
   tests/kinds/lib.rs:39 crate::adapter -> crate::domain::Repository::get target=crate::domain kind=trait
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(trait): unconstrained
     incoming(trait): unconstrained
   tests/kinds/lib.rs:48 crate::blocked -> crate::gated::run target=crate::gated kind=fn VIOLATES
     outgoing: unconstrained
     incoming: denied #6
+    outgoing(fn): unconstrained
     incoming(fn): allowed #7
   tests/kinds/lib.rs:55 crate -> crate::contracts::ports::Save target=crate::contracts::ports kind=trait VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(trait): unconstrained
     incoming(trait): denied #0
   tests/kinds/lib.rs:55 crate -> crate::domain::User target=crate::domain kind=struct
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(struct): unconstrained
     incoming(struct): unconstrained
   tests/kinds/lib.rs:63 crate::caller -> crate::embedded::default_id target=crate::embedded kind=fn VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(fn): unconstrained
     incoming(fn): denied #5
   tests/kinds/lib.rs:64 crate::caller -> ::std::dbg target=<external> kind=-
     outgoing: unconstrained
   tests/kinds/lib.rs:64 crate::caller -> crate::embedded::Id::new target=crate::embedded kind=inherent VIOLATES
     outgoing: unconstrained
     incoming: unconstrained
+    outgoing(inherent): unconstrained
     incoming(inherent): denied #5
 
 path violations: 0
@@ -178,266 +208,266 @@ external groups: 1
 
 effective(all kinds): 144
   crate -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
-  crate -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
   crate -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0]
-  crate -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained
-  crate -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained
-  crate -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::adapter -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::adapter -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::adapter -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate::adapter -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::adapter -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::adapter -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
   crate::adapter -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::adapter -> crate::contracts::ports: partly-allowed items=2 out=unconstrained in=unconstrained trait=allowed [#0]
-  crate::adapter -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=denied [#3] enum=denied [#3]
-  crate::adapter -> crate::embedded: partly-allowed items=4 out=unconstrained in=unconstrained inherent=allowed [#5] fn=allowed [#5] struct=unconstrained
-  crate::adapter -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::adapter -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::adapter -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::adapter -> crate::contracts::ports: partly-allowed items=2 out=unconstrained in=unconstrained trait=allowed [#0] out(trait)=unconstrained
+  crate::adapter -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=denied [#3] enum=denied [#3] out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate::adapter -> crate::embedded: partly-allowed items=4 out=unconstrained in=unconstrained inherent=allowed [#5] fn=allowed [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::adapter -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::adapter -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::adapter -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::api -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::api -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::api -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::api -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::api -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::api -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::api -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
   crate::api -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::api -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::api -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::api -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained
-  crate::api -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::api -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::api -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::api -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::api -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate::api -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::api -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::api -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::api -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::blocked -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::blocked -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::blocked -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::blocked -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::blocked -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::blocked -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::blocked -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
   crate::blocked -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::blocked -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::blocked -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::blocked -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained
-  crate::blocked -> crate::gated: denied items=2 out=unconstrained in=denied [#6] fn=allowed [#7]
-  crate::blocked -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::blocked -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::blocked -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::blocked -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate::blocked -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::blocked -> crate::gated: denied items=2 out=unconstrained in=denied [#6] fn=allowed [#7] out(fn)=unconstrained
+  crate::blocked -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::blocked -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::caller -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::caller -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::caller -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::caller -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::caller -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate::caller -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
   crate::caller -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::caller -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::caller -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::caller -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained
-  crate::caller -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::caller -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::caller -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::caller -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::caller -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate::caller -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::caller -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::caller -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::caller -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::contracts -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::contracts -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::contracts -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::contracts -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::contracts -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate::contracts -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::contracts -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::contracts -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::contracts -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::contracts -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained
-  crate::contracts -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::contracts -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::contracts -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::contracts -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::contracts -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::contracts -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate::contracts -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::contracts -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::contracts -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::contracts -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::contracts::ports -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::contracts::ports -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::contracts::ports -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::contracts::ports -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::contracts::ports -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate::contracts::ports -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::contracts::ports -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::contracts::ports -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
   crate::contracts::ports -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::contracts::ports -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::contracts::ports -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained
-  crate::contracts::ports -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::contracts::ports -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::contracts::ports -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::contracts::ports -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate::contracts::ports -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::contracts::ports -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::contracts::ports -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::contracts::ports -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::domain -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::domain -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::domain -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::domain -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::domain -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate::domain -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::domain -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::domain -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
   crate::domain -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::domain -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::domain -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained
-  crate::domain -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::domain -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::domain -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::domain -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::domain -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::domain -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::embedded -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::embedded -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::embedded -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::embedded -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::embedded -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate::embedded -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::embedded -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::embedded -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
   crate::embedded -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::embedded -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::embedded -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::embedded -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::embedded -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::embedded -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::embedded -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::embedded -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate::embedded -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::embedded -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::embedded -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::gated -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::gated -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::gated -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::gated -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::gated -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate::gated -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::gated -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::gated -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
   crate::gated -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::gated -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::gated -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::gated -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained
-  crate::gated -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::gated -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::gated -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::gated -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=denied [#2] fn=unconstrained struct=unconstrained enum=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate::gated -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::gated -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::gated -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::service -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::service -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::service -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::service -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::service -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate::service -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::service -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::service -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
   crate::service -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::service -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::service -> crate::domain: partly-allowed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=allowed [#2] fn=unconstrained struct=unconstrained enum=unconstrained
-  crate::service -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained
-  crate::service -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::service -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::service -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::service -> crate::domain: partly-allowed items=10 out=unconstrained in=unconstrained trait=unconstrained inherent=allowed [#2] fn=unconstrained struct=unconstrained enum=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate::service -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::service -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::service -> crate::ui: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::ui -> ::std (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained
+  crate::ui -> crate::adapter: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::ui -> crate::api: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::blocked: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::ui -> crate::caller: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
   crate::ui -> crate::contracts: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::ui -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=denied [#4] inherent=denied [#2] fn=denied [#1] struct=unconstrained enum=unconstrained
-  crate::ui -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained
-  crate::ui -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::ui -> crate::contracts::ports: mixed items=2 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::ui -> crate::domain: mixed items=10 out=unconstrained in=unconstrained trait=denied [#4] inherent=denied [#2] fn=denied [#1] struct=unconstrained enum=unconstrained out(trait)=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(enum)=unconstrained
+  crate::ui -> crate::embedded: mixed items=4 out=unconstrained in=unconstrained inherent=denied [#5] fn=denied [#5] struct=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::ui -> crate::gated: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::service: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
 
-effective(trait): 132 pairs, 23 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
-  crate -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0]
-  crate -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained
-  crate::adapter -> crate::contracts::ports: allowed items=1 out=unconstrained in=unconstrained trait=allowed [#0]
-  crate::adapter -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained
-  crate::api -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::api -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained
-  crate::blocked -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::blocked -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained
-  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] trait=unconstrained
-  crate::caller -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::caller -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained
-  crate::contracts -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::contracts -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained
-  crate::contracts::ports -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained
-  crate::domain -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::embedded -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::embedded -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained
-  crate::gated -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::gated -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained
-  crate::service -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::service -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained
-  crate::ui -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0]
-  crate::ui -> crate::domain: denied items=2 out=unconstrained in=unconstrained trait=denied [#4]
+effective(trait): 132 pairs, 23 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
+  crate -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::adapter -> crate::contracts::ports: allowed items=1 out=unconstrained in=unconstrained trait=allowed [#0] out(trait)=unconstrained
+  crate::adapter -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::api -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::api -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::blocked -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::blocked -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] trait=unconstrained out(trait)=unconstrained
+  crate::caller -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::caller -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::contracts -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::contracts -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::contracts::ports -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::domain -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::embedded -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::embedded -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::gated -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::gated -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::service -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::service -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained
+  crate::ui -> crate::contracts::ports: denied items=1 out=unconstrained in=unconstrained trait=denied [#0] out(trait)=unconstrained
+  crate::ui -> crate::domain: denied items=2 out=unconstrained in=unconstrained trait=denied [#4] out(trait)=unconstrained
 
-effective(inherent): 132 pairs, 23 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
-  crate -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2]
-  crate -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5]
-  crate::adapter -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2]
-  crate::adapter -> crate::embedded: allowed items=1 out=unconstrained in=unconstrained inherent=allowed [#5]
-  crate::api -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2]
-  crate::api -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5]
-  crate::blocked -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2]
-  crate::blocked -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5]
-  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] inherent=unconstrained
-  crate::caller -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2]
-  crate::caller -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5]
-  crate::contracts -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2]
-  crate::contracts -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5]
-  crate::contracts::ports -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2]
-  crate::contracts::ports -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5]
-  crate::domain -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5]
-  crate::embedded -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2]
-  crate::gated -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2]
-  crate::gated -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5]
-  crate::service -> crate::domain: allowed items=3 out=unconstrained in=unconstrained inherent=allowed [#2]
-  crate::service -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5]
-  crate::ui -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2]
-  crate::ui -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5]
+effective(inherent): 132 pairs, 23 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
+  crate -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2] out(inherent)=unconstrained
+  crate -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5] out(inherent)=unconstrained
+  crate::adapter -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2] out(inherent)=unconstrained
+  crate::adapter -> crate::embedded: allowed items=1 out=unconstrained in=unconstrained inherent=allowed [#5] out(inherent)=unconstrained
+  crate::api -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2] out(inherent)=unconstrained
+  crate::api -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5] out(inherent)=unconstrained
+  crate::blocked -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2] out(inherent)=unconstrained
+  crate::blocked -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5] out(inherent)=unconstrained
+  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] inherent=unconstrained out(inherent)=unconstrained
+  crate::caller -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2] out(inherent)=unconstrained
+  crate::caller -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5] out(inherent)=unconstrained
+  crate::contracts -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2] out(inherent)=unconstrained
+  crate::contracts -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5] out(inherent)=unconstrained
+  crate::contracts::ports -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2] out(inherent)=unconstrained
+  crate::contracts::ports -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5] out(inherent)=unconstrained
+  crate::domain -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5] out(inherent)=unconstrained
+  crate::embedded -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2] out(inherent)=unconstrained
+  crate::gated -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2] out(inherent)=unconstrained
+  crate::gated -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5] out(inherent)=unconstrained
+  crate::service -> crate::domain: allowed items=3 out=unconstrained in=unconstrained inherent=allowed [#2] out(inherent)=unconstrained
+  crate::service -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5] out(inherent)=unconstrained
+  crate::ui -> crate::domain: denied items=3 out=unconstrained in=unconstrained inherent=denied [#2] out(inherent)=unconstrained
+  crate::ui -> crate::embedded: denied items=1 out=unconstrained in=unconstrained inherent=denied [#5] out(inherent)=unconstrained
 
-effective(fn): 132 pairs, 35 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
-  crate -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5]
-  crate -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::adapter -> crate::embedded: allowed items=1 out=unconstrained in=unconstrained fn=allowed [#5]
-  crate::adapter -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::api -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::api -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5]
-  crate::api -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::blocked -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::blocked -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5]
-  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] fn=allowed [#7]
-  crate::blocked -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::caller -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::caller -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5]
-  crate::caller -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::contracts -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::contracts -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5]
-  crate::contracts -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::contracts::ports -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::contracts::ports -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5]
-  crate::contracts::ports -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::domain -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::domain -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5]
-  crate::domain -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::embedded -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::embedded -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::gated -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::gated -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5]
-  crate::gated -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::service -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::service -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5]
-  crate::service -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::ui -> crate::domain: denied items=1 out=unconstrained in=unconstrained fn=denied [#1]
-  crate::ui -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5]
+effective(fn): 132 pairs, 35 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
+  crate -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5] out(fn)=unconstrained
+  crate -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::adapter -> crate::embedded: allowed items=1 out=unconstrained in=unconstrained fn=allowed [#5] out(fn)=unconstrained
+  crate::adapter -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::api -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::api -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5] out(fn)=unconstrained
+  crate::api -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::blocked -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::blocked -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5] out(fn)=unconstrained
+  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] fn=allowed [#7] out(fn)=unconstrained
+  crate::blocked -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::caller -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::caller -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5] out(fn)=unconstrained
+  crate::caller -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::contracts -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::contracts -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5] out(fn)=unconstrained
+  crate::contracts -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::contracts::ports -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::contracts::ports -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5] out(fn)=unconstrained
+  crate::contracts::ports -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::domain -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5] out(fn)=unconstrained
+  crate::domain -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::embedded -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::embedded -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::gated -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::gated -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5] out(fn)=unconstrained
+  crate::gated -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::service -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::service -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5] out(fn)=unconstrained
+  crate::service -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::adapter: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::ui -> crate::domain: denied items=1 out=unconstrained in=unconstrained fn=denied [#1] out(fn)=unconstrained
+  crate::ui -> crate::embedded: denied items=1 out=unconstrained in=unconstrained fn=denied [#5] out(fn)=unconstrained
 
-effective(struct): 132 pairs, 2 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
-  crate::adapter -> crate::domain: denied items=1 out=unconstrained in=unconstrained struct=denied [#3]
-  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] struct=unconstrained
+effective(struct): 132 pairs, 2 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
+  crate::adapter -> crate::domain: denied items=1 out=unconstrained in=unconstrained struct=denied [#3] out(struct)=unconstrained
+  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] struct=unconstrained out(struct)=unconstrained
 
-effective(enum): 132 pairs, 12 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
-  crate -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
-  crate::adapter -> crate::domain: denied items=2 out=unconstrained in=unconstrained enum=denied [#3]
-  crate::api -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
-  crate::blocked -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
-  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] enum=unconstrained
-  crate::caller -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
-  crate::contracts -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
-  crate::contracts::ports -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
-  crate::embedded -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
-  crate::gated -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
-  crate::service -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
-  crate::ui -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained
+effective(enum): 132 pairs, 12 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
+  crate -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::adapter -> crate::domain: denied items=2 out=unconstrained in=unconstrained enum=denied [#3] out(enum)=unconstrained
+  crate::api -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::blocked -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] enum=unconstrained out(enum)=unconstrained
+  crate::caller -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::contracts -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::contracts::ports -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::embedded -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::gated -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::service -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
+  crate::ui -> crate::domain: unconstrained items=2 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained
 
-effective(union): 132 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
-  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] union=unconstrained
+effective(union): 132 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
+  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] union=unconstrained out(union)=unconstrained
 
-effective(type): 132 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
-  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] type=unconstrained
+effective(type): 132 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
+  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] type=unconstrained out(type)=unconstrained
 
-effective(const): 132 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
-  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] const=unconstrained
+effective(const): 132 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
+  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] const=unconstrained out(const)=unconstrained
 
-effective(static): 132 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
-  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] static=unconstrained
+effective(static): 132 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
+  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] static=unconstrained out(static)=unconstrained
 
-effective(macro): 132 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
-  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] macro=unconstrained
+effective(macro): 132 pairs, 1 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:
+  crate::blocked -> crate::gated: denied items=1 out=unconstrained in=denied [#6] macro=unconstrained out(macro)=unconstrained

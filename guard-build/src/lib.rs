@@ -19,7 +19,7 @@ mod policy;
 mod prelude;
 mod specificity;
 pub use effective::{EffectivePair, Facet, OTHER_CRATES, Status};
-pub use model::{Action, Direction, Domain, Kind, Match, Operation, Target};
+pub use model::{Action, Direction, Domain, Kind, Match, Operation, Scope, Side, Target};
 use policy::Policy;
 use std::{
     collections::{BTreeSet, HashMap},
@@ -171,9 +171,10 @@ pub struct Reference {
     /// From the first token of the referring syntax to its end.
     pub location: Location,
     pub kind: Option<Kind>,
-    /// The type in `Type::member`, checked only by `incoming(kind)`.
+    /// The type in `Type::member`, checked only by `outgoing(kind)` and `incoming(kind)`.
     pub qualifier: bool,
-    /// Empty when the declarations are invalid.
+    /// One per direction that applies, in the order outgoing, incoming, outgoing(kind),
+    /// incoming(kind). Empty when the declarations are invalid.
     pub checks: Vec<Check>,
 }
 

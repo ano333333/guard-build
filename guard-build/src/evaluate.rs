@@ -5,8 +5,8 @@
 //! matched here only when the declarations are valid and one of these happens:
 //!
 //! - a direct check of an extracted reference (outgoing and incoming of each edge,
-//!   incoming(kind) of each edge and qualifier) walks the layers from the owner up to,
-//!   but not into, the referenced subtree, and
+//!   outgoing(kind) and incoming(kind) of each edge and qualifier) walks the layers from
+//!   the owner up to, but not into, the referenced subtree, and
 //!   - a forbid target of any visited layer matches the path, even above the nearest
 //!     matching forbid or a layer that already decided, or
 //!   - an allow, allow_only or deny target of a visited layer matches the path, in every
@@ -20,7 +20,8 @@
 //! pairs, lints and the forbid overlap check never count.
 use super::{
     Check, Code, Diagnostic, Direction, Layers, Level, Note, Operation, PathViolation, Policies,
-    Reference, RuleInfo, Verdict, diagnostic, extract::Edge, graph, path, policy, specificity,
+    Reference, RuleInfo, Side, Verdict, diagnostic, extract::Edge, graph, path, policy,
+    specificity,
 };
 use policy::{Decision, Hit};
 use specificity::Universe;
@@ -128,30 +129,26 @@ pub(crate) fn evaluate(
             kind,
         } = edge;
         let mut reference = unchecked(edge, qualifier);
+        // In this order: outgoing and incoming, which leave qualifiers alone, then
+        // outgoing(kind) and incoming(kind). The outgoing side walks up from the using
+        // module and matches the item; the incoming side walks up from the defining
+        // module and matches the using module.
         let mut checks = vec![];
         if !qualifier {
-            checks.push((
-                Direction::Outgoing,
-                verdict(
-                    &layers,
-                    source,
-                    Direction::Outgoing,
-                    target.as_deref(),
-                    item,
-                ),
-            ));
+            let dir = Direction::OUTGOING;
+            checks.push((dir, verdict(&layers, source, dir, target.as_deref(), item)));
             if let Some(target) = target {
-                checks.push((
-                    Direction::Incoming,
-                    verdict(&layers, target, Direction::Incoming, Some(source), source),
-                ));
+                let dir = Direction::INCOMING;
+                checks.push((dir, verdict(&layers, target, dir, Some(source), source)));
             }
         }
         // Only local definitions have a kind.
         if let Some(kind) = kind
             && let Some(target) = target
         {
-            let dir = Direction::Classified(*kind);
+            let dir = Direction::kind(Side::Outgoing, *kind);
+            checks.push((dir, verdict(&layers, source, dir, Some(target), item)));
+            let dir = Direction::kind(Side::Incoming, *kind);
             checks.push((dir, verdict(&layers, target, dir, Some(source), source)));
         }
         for (dir, decision) in checks {
@@ -165,9 +162,9 @@ pub(crate) fn evaluate(
                 let reason = rules[explained_by].reason.as_deref();
                 errors.push(Diagnostic {
                     level: Level::Error,
-                    code: match dir {
-                        Direction::Outgoing => Code::Outgoing,
-                        _ => Code::Incoming,
+                    code: match dir.side {
+                        Side::Outgoing => Code::Outgoing,
+                        Side::Incoming => Code::Incoming,
                     },
                     message: format!("{source} -> {item} violates {declaration}"),
                     location: Some(loc.clone()),

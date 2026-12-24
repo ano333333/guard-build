@@ -116,9 +116,9 @@ effective(all kinds): 64
   crate -> ::serde (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> ::std (external): allowed items=4 out=allowed [#0] in=unconstrained
   crate -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
-  crate -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::a -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::a -> ::ConfigBuilder (external): denied items=4 out=denied [#0] in=unconstrained
   crate::a -> ::Fast (external): denied items=3 out=denied [#0] in=unconstrained
@@ -133,8 +133,8 @@ effective(all kinds): 64
   crate::a -> ::std (external): allowed items=4 out=allowed [#0] in=unconstrained
   crate::a -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::a -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
-  crate::a -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::a -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::a -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::b -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::b -> ::ConfigBuilder (external): denied items=4 out=denied [#0] in=unconstrained
   crate::b -> ::Fast (external): denied items=3 out=denied [#0] in=unconstrained
@@ -149,8 +149,8 @@ effective(all kinds): 64
   crate::b -> ::std (external): allowed items=4 out=allowed [#0] in=unconstrained
   crate::b -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
   crate::b -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::b -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::b -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
+  crate::b -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::b -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::c -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::c -> ::ConfigBuilder (external): denied items=4 out=denied [#0] in=unconstrained
   crate::c -> ::Fast (external): denied items=3 out=denied [#0] in=unconstrained
@@ -165,25 +165,25 @@ effective(all kinds): 64
   crate::c -> ::std (external): allowed items=4 out=allowed [#0] in=unconstrained
   crate::c -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::c -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained
-  crate::c -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained
+  crate::c -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
+  crate::c -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
 
-effective(trait): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained`:
+effective(trait): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
 
-effective(inherent): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained`:
+effective(inherent): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained inherent=unconstrained out(inherent)=unconstrained`:
 
-effective(fn): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained`:
+effective(fn): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained`:
 
-effective(struct): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained`:
+effective(struct): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
 
-effective(enum): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained`:
+effective(enum): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
 
-effective(union): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained`:
+effective(union): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained union=unconstrained out(union)=unconstrained`:
 
-effective(type): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained`:
+effective(type): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained type=unconstrained out(type)=unconstrained`:
 
-effective(const): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained`:
+effective(const): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained const=unconstrained out(const)=unconstrained`:
 
-effective(static): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained`:
+effective(static): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained static=unconstrained out(static)=unconstrained`:
 
-effective(macro): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained`:
+effective(macro): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained macro=unconstrained out(macro)=unconstrained`:

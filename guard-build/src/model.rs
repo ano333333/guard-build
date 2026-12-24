@@ -1,42 +1,105 @@
 //! The rule vocabulary shared by the parser, the layers, the lints and the public API:
-//! what a rule checks ([`Direction`], [`Kind`], [`Domain`]), what it does ([`Operation`],
+//! what a rule checks ([`Direction`] with its [`Side`] and [`Scope`], [`Kind`], [`Domain`]), what it does ([`Operation`],
 //! [`Action`]), what it names ([`Target`]), and how each is spelled in a declaration.
 
-/// Which references a rule checks: those leaving the owner, those entering it, or those
-/// entering it through one kind of definition (`incoming(trait)`).
+/// Which way a rule looks from its owner: at the references leaving the owner's subtree
+/// or at those entering the owner.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
-pub enum Direction {
+pub enum Side {
     Outgoing,
     Incoming,
-    Classified(Kind),
+}
+
+impl Side {
+    pub fn keyword(self) -> &'static str {
+        match self {
+            Self::Outgoing => "outgoing",
+            Self::Incoming => "incoming",
+        }
+    }
+}
+
+/// Which of the references of a [`Side`] a rule checks.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub enum Scope {
+    /// Every reference: `outgoing { ... }` or `incoming { ... }`.
+    All,
+    /// The references to one kind of definition: `outgoing(fn)` or `incoming(trait)`.
+    Kind(Kind),
+}
+
+/// Which references a rule checks: a side and a scope. Each direction is judged by
+/// itself, with its own layers, inheritance and specificity; a reference must pass every
+/// direction that applies to it.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub struct Direction {
+    pub side: Side,
+    pub scope: Scope,
 }
 
 impl Direction {
-    /// Spelling used in declarations, such as `incoming(trait)`.
-    pub fn keyword(self) -> String {
-        match self {
-            Self::Outgoing => "outgoing".into(),
-            Self::Incoming => "incoming".into(),
-            Self::Classified(kind) => format!("incoming({})", kind.keyword()),
+    /// `outgoing { ... }`.
+    pub const OUTGOING: Self = Self {
+        side: Side::Outgoing,
+        scope: Scope::All,
+    };
+    /// `incoming { ... }`.
+    pub const INCOMING: Self = Self {
+        side: Side::Incoming,
+        scope: Scope::All,
+    };
+
+    /// `outgoing(kind) { ... }` or `incoming(kind) { ... }`.
+    pub fn kind(side: Side, kind: Kind) -> Self {
+        Self {
+            side,
+            scope: Scope::Kind(kind),
         }
     }
 
-    /// The directions of one rule as declared: `outgoing`, `incoming` or
-    /// `incoming(struct, enum)`. Empty for `acyclic()`.
-    pub fn spelling(directions: &[Direction]) -> String {
-        let kinds: Vec<_> = directions
-            .iter()
-            .filter_map(|d| match d {
-                Direction::Classified(k) => Some(k.keyword()),
-                _ => None,
-            })
-            .collect();
-        if !kinds.is_empty() {
-            return format!("incoming({})", kinds.join(", "));
+    /// Whether the direction has a scope narrower than [`Scope::All`].
+    pub fn scoped(self) -> bool {
+        self.scope != Scope::All
+    }
+
+    // What the scope adds in parentheses, if anything.
+    fn argument(self) -> Option<&'static str> {
+        match self.scope {
+            Scope::All => None,
+            Scope::Kind(kind) => Some(kind.keyword()),
         }
-        directions
-            .iter()
-            .map(|d| d.keyword())
+    }
+
+    /// Spelling used in declarations: `outgoing`, `incoming`, `outgoing(fn)` or
+    /// `incoming(trait)`.
+    pub fn keyword(self) -> String {
+        Self::spelling(&[self])
+    }
+
+    /// The directions of one rule as declared: `outgoing`, `incoming`,
+    /// `outgoing(inherent, fn)` or `incoming(struct, enum)`. Empty for `acyclic()`.
+    /// Directions of one side are spelled together, in the order given.
+    pub fn spelling(directions: &[Direction]) -> String {
+        let mut sides: Vec<Side> = vec![];
+        for direction in directions {
+            if !sides.contains(&direction.side) {
+                sides.push(direction.side);
+            }
+        }
+        sides
+            .into_iter()
+            .map(|side| {
+                let arguments: Vec<_> = directions
+                    .iter()
+                    .filter(|d| d.side == side)
+                    .filter_map(|d| d.argument())
+                    .collect();
+                if arguments.is_empty() {
+                    side.keyword().to_owned()
+                } else {
+                    format!("{}({})", side.keyword(), arguments.join(", "))
+                }
+            })
             .collect::<Vec<_>>()
             .join(", ")
     }
@@ -101,13 +164,14 @@ impl Kind {
         format!("{} or {}", rest.join(", "), last.keyword())
     }
 
-    /// Parse the keyword accepted by `incoming(...)`.
+    /// Parse the keyword accepted by `outgoing(...)` and `incoming(...)`.
     pub fn parse(keyword: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|k| k.keyword() == keyword)
     }
 }
 
-/// The kind of path a `default(...)` covers. Incoming rules only have local paths.
+/// The kind of path a `default(...)` covers. Incoming rules and `outgoing(kind)` rules
+/// only have local paths.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum Domain {
     Local,
@@ -303,7 +367,7 @@ mod tests {
         ];
         assert_eq!(
             declaration(
-                &[Direction::Outgoing],
+                &[Direction::OUTGOING],
                 Operation::AllowOnly,
                 &[Domain::Local, Domain::External],
                 &targets
@@ -313,8 +377,8 @@ mod tests {
         assert_eq!(
             declaration(
                 &[
-                    Direction::Classified(Kind::Struct),
-                    Direction::Classified(Kind::Enum)
+                    Direction::kind(Side::Incoming, Kind::Struct),
+                    Direction::kind(Side::Incoming, Kind::Enum)
                 ],
                 Operation::Default(Action::Deny),
                 &[Domain::Local],
@@ -324,7 +388,7 @@ mod tests {
         );
         assert_eq!(
             declaration(
-                &[Direction::Incoming],
+                &[Direction::INCOMING],
                 Operation::Default(Action::Allow),
                 &[Domain::Local, Domain::External],
                 &[]
@@ -332,6 +396,27 @@ mod tests {
             "incoming default(allow)"
         );
         assert_eq!(declaration(&[], Operation::Acyclic, &[], &[]), "acyclic()");
+    }
+
+    #[test]
+    fn spell_directions_by_side_and_scope() {
+        let outgoing = |kind| Direction::kind(Side::Outgoing, kind);
+        let incoming = |kind| Direction::kind(Side::Incoming, kind);
+        assert_eq!(Direction::OUTGOING.keyword(), "outgoing");
+        assert_eq!(Direction::INCOMING.keyword(), "incoming");
+        assert_eq!(outgoing(Kind::Function).keyword(), "outgoing(fn)");
+        assert_eq!(incoming(Kind::Trait).keyword(), "incoming(trait)");
+        assert_eq!(
+            Direction::spelling(&[outgoing(Kind::Inherent), outgoing(Kind::Function)]),
+            "outgoing(inherent, fn)"
+        );
+        assert_eq!(
+            Direction::spelling(&[incoming(Kind::Struct), incoming(Kind::Enum)]),
+            "incoming(struct, enum)"
+        );
+        assert_eq!(Direction::spelling(&[]), "");
+        assert!(outgoing(Kind::Function).scoped());
+        assert!(!Direction::OUTGOING.scoped());
     }
 
     #[test]

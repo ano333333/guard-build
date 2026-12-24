@@ -3,8 +3,8 @@
 //! (The universe handed to the target comparisons also lists referenced items, but no
 //! comparison a lint makes involves a `direct` target and reads them.)
 use super::{
-    Analysis, Code, Diagnostic, Direction, Domain, Level, Location, Match, Operation, RuleInfo,
-    Target, model,
+    Analysis, Code, Diagnostic, Domain, Level, Location, Match, Operation, RuleInfo, Side, Target,
+    model,
 };
 use crate::path::within;
 use crate::policy::matches_path;
@@ -19,7 +19,15 @@ fn local(target: &Target) -> bool {
 fn incoming(rule: &RuleInfo) -> bool {
     rule.directions
         .first()
-        .is_some_and(|d| *d != Direction::Outgoing)
+        .is_some_and(|d| d.side == Side::Incoming)
+}
+
+// outgoing(kind) rules match definitions of the crate, never an external path, which has
+// no kind.
+fn local_outgoing(rule: &RuleInfo) -> bool {
+    rule.directions
+        .first()
+        .is_some_and(|d| d.side == Side::Outgoing && d.scoped())
 }
 
 fn text<'a>(rule: &RuleInfo, targets: impl IntoIterator<Item = &'a Target>) -> String {
@@ -165,6 +173,7 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
         }
         let owner = rule.owner.as_str();
         let incoming = incoming(rule);
+        let local_outgoing = local_outgoing(rule);
         let (dead, has_local, has_external) = match rule.operation {
             Operation::Allow | Operation::Deny | Operation::Forbid => {
                 let dead = rule
@@ -174,7 +183,7 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
                         if local(t) {
                             inside(t, owner, universe)
                         } else {
-                            incoming
+                            incoming || local_outgoing
                         }
                     })
                     .collect::<Vec<_>>();
@@ -193,7 +202,7 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
                 if rule.domains.contains(&Domain::External) || (has_local && owner != "crate") {
                     continue;
                 }
-                // allow_only(::x) in incoming sets no default at all.
+                // allow_only(::x) in incoming or outgoing(kind) sets no default at all.
                 let has_external = rule.targets.iter().any(|t| !local(t));
                 (text(rule, &rule.targets), has_local, has_external)
             }
@@ -223,7 +232,11 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
                 "{owner} does not check references within its own subtree"
             ));
         }
-        if has_external {
+        if has_external && local_outgoing {
+            reasons.push(
+                "outgoing(kind) rules match definitions of this crate, never external paths".into(),
+            );
+        } else if has_external {
             reasons.push("incoming rules match local modules, never external paths".into());
         }
         flagged.insert(rule.id);
