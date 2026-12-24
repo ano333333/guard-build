@@ -68,6 +68,7 @@ fn rule(analysis: &Analysis, r: &RuleInfo) -> Value {
         "declared_in": block.module,
         "site": block.site,
         "selector": block.selector,
+        "reason": r.reason,
         "decisions": r.decisions,
         "violations": r.violations,
     })

@@ -53,6 +53,8 @@ pub struct Rule {
     pub domains: Vec<Domain>,
     /// The operation name, such as `deny` or `default`.
     pub location: Location,
+    /// The text of `reason = "..."`, shared by every target. Never decides anything.
+    pub reason: Option<String>,
     /// Index into the analysis rule list, assigned after selector expansion.
     pub id: usize,
 }
@@ -68,11 +70,18 @@ impl Rule {
 #[derive(Clone)]
 pub struct Policy {
     pub rules: Vec<Rule>,
-    /// The `acyclic` name, when the section has `acyclic()`.
-    pub acyclic: Option<Location>,
+    /// The `acyclic()` of the section, if any.
+    pub acyclic: Option<Acyclic>,
     pub transitive: Vec<Rule>,
     /// Rule id of acyclic(), when present.
     pub id: usize,
+}
+
+#[derive(Clone)]
+pub struct Acyclic {
+    /// The `acyclic` name.
+    pub location: Location,
+    pub reason: Option<String>,
 }
 
 /// The opening delimiter of a token tree, to turn positions in the text between the
@@ -189,6 +198,52 @@ fn pattern(input: ParseStream, relative: bool) -> syn::Result<String> {
     Ok(parts.join("::"))
 }
 
+fn at_reason(input: ParseStream) -> bool {
+    input.peek(Ident)
+        && input
+            .fork()
+            .parse::<Ident>()
+            .is_ok_and(|name| name == "reason")
+}
+
+// `reason = "..."` where an argument may start: a plain or raw string literal that is not
+// empty, as the last argument, with an optional comma after it. None, with nothing
+// consumed, when the argument is not named `reason`; no target is, since each starts
+// with `crate`, `self`, `super`, `::` or `exact(`.
+fn reason(input: ParseStream) -> syn::Result<Option<String>> {
+    if !at_reason(input) {
+        return Ok(None);
+    }
+    let name: Ident = input.parse()?;
+    input.parse::<Token![=]>()?;
+    let text: syn::LitStr = input.parse()?;
+    if !text.suffix().is_empty() {
+        return Err(syn::Error::new(text.span(), "expected string literal"));
+    }
+    // rustc reads a line break written as CR LF in the source as LF. syn does so for a
+    // plain string but keeps the CR of a raw one.
+    let mut value = text.value();
+    if text.token().to_string().starts_with('r') {
+        value = value.replace("\r\n", "\n");
+    }
+    if value.is_empty() {
+        return Err(syn::Error::new(text.span(), "reason must not be empty"));
+    }
+    if !input.is_empty() {
+        input.parse::<Token![,]>()?;
+    }
+    if at_reason(input) {
+        return Err(syn::Error::new(input.span(), "duplicate reason"));
+    }
+    if !input.is_empty() {
+        return Err(syn::Error::new(
+            name.span(),
+            "reason must be the last argument",
+        ));
+    }
+    Ok(Some(value))
+}
+
 fn target(input: ParseStream) -> syn::Result<Target> {
     if input.peek(Ident) && input.fork().parse::<Ident>()? == "exact" {
         input.parse::<Ident>()?;
@@ -208,22 +263,38 @@ fn target(input: ParseStream) -> syn::Result<Target> {
 }
 
 // default(allow|deny) covers every domain of the direction, and
-// default(local|external, allow|deny) one. incoming has no external domain.
-fn default(input: ParseStream, outgoing: bool) -> syn::Result<(Action, Vec<Domain>)> {
-    const USAGE: &str = "expected default(allow|deny) or default(local|external, allow|deny)";
-    if input.is_empty() {
+// default(local|external, allow|deny) one. incoming has no external domain. Either takes
+// a reason after the action.
+fn default(
+    input: ParseStream,
+    outgoing: bool,
+) -> syn::Result<(Action, Vec<Domain>, Option<String>)> {
+    const USAGE: &str = "expected default(allow|deny) or default(local|external, allow|deny), \
+                         each with an optional reason = \"...\" at the end";
+    if input.is_empty() || at_reason(input) {
         return Err(input.error(USAGE));
     }
     let first: Ident = input.parse()?;
-    let (domain, action) = if input.is_empty() {
-        (None, first)
-    } else {
-        input.parse::<Token![,]>()?;
-        (Some(first), input.parse::<Ident>()?)
-    };
+    let mut why = None;
+    let mut second = None;
     if !input.is_empty() {
-        return Err(input.error(USAGE));
+        input.parse::<Token![,]>()?;
+        why = reason(input)?;
+        if why.is_none() {
+            second = Some(input.parse::<Ident>()?);
+            if !input.is_empty() {
+                input.parse::<Token![,]>()?;
+                why = reason(input)?;
+                if why.is_none() {
+                    return Err(input.error(USAGE));
+                }
+            }
+        }
     }
+    let (domain, action) = match second {
+        Some(action) => (Some(first), action),
+        None => (None, first),
+    };
     let Some(action) = Action::parse(&action.to_string()) else {
         return Err(syn::Error::new(action.span(), "expected allow or deny"));
     };
@@ -242,7 +313,7 @@ fn default(input: ParseStream, outgoing: bool) -> syn::Result<(Action, Vec<Domai
             return Err(syn::Error::new(span.span(), "expected local or external"));
         }
     };
-    Ok((action, domains))
+    Ok((action, domains, why))
 }
 
 /// One plain or `for(...)` section of a declaration.
@@ -416,11 +487,19 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
         if name == "acyclic" {
             let args;
             parenthesized!(args in input);
+            let reason = reason(&args)?;
             if !args.is_empty() {
-                return Err(args.error("acyclic takes no arguments"));
+                return Err(args.error("acyclic takes only reason = \"...\""));
             }
             input.parse::<Token![;]>()?;
-            acyclic = Some(origin.locate(name.span()));
+            // A section has one acyclic(): a repeated one replaces the earlier, as it
+            // always did, but the first reason written stays, like that of a default
+            // declared twice.
+            let earlier = acyclic.take().and_then(|a: Acyclic| a.reason);
+            acyclic = Some(Acyclic {
+                location: origin.locate(name.span()),
+                reason: earlier.or(reason),
+            });
             continue;
         }
         let directions = match name.to_string().as_str() {
@@ -449,7 +528,7 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
             if operation == "default" {
                 let args;
                 parenthesized!(args in body);
-                let (action, domains) = default(&args, outgoing)?;
+                let (action, domains, reason) = default(&args, outgoing)?;
                 body.parse::<Token![;]>()?;
                 rules.push(Rule {
                     directions: directions.clone(),
@@ -457,6 +536,7 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
                     targets: vec![],
                     domains,
                     location,
+                    reason,
                     id: 0,
                 });
                 continue;
@@ -485,13 +565,20 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
             let args;
             parenthesized!(args in body);
             // Each target with the span of its first token, for errors about one target.
-            let (spans, targets): (Vec<_>, Vec<_>) =
-                Punctuated::<_, Token![,]>::parse_terminated_with(&args, |input| {
-                    let span = input.span();
-                    Ok((span, target(input)?))
-                })?
-                .into_iter()
-                .unzip();
+            // The targets end at the list's end or at the reason, which closes the list.
+            let (mut spans, mut targets) = (vec![], vec![]);
+            let mut why = None;
+            while !args.is_empty() {
+                why = reason(&args)?;
+                if why.is_some() {
+                    break;
+                }
+                spans.push(args.span());
+                targets.push(target(&args)?);
+                if !args.is_empty() {
+                    args.parse::<Token![,]>()?;
+                }
+            }
             if operation == Operation::Forbid && targets.is_empty() {
                 return Err(args.error("forbid requires at least one path"));
             }
@@ -526,6 +613,7 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
                 targets,
                 domains,
                 location,
+                reason: why,
                 id: 0,
             });
         }
@@ -577,6 +665,18 @@ struct Denial {
 #[derive(Clone, Copy, Debug)]
 pub struct Hit {
     pub rule: usize,
+    /// The rule whose reason explains the decision: `rule` itself, or, for a default
+    /// that several rules of the layer declare, the first of them with a reason.
+    pub explained_by: usize,
+}
+
+impl Hit {
+    fn of(rule: usize) -> Self {
+        Self {
+            rule,
+            explained_by: rule,
+        }
+    }
 }
 
 /// A verdict with the ids of the rules that matched the path while reaching it. A
@@ -596,7 +696,9 @@ pub struct Layer {
     /// forbid(...) targets with their rule id and location, kept apart so no allow or
     /// default can lift them.
     forbidden: Vec<(Target, usize, Location)>,
-    defaults: Vec<(Domain, Action, Rule)>,
+    /// The default of each domain with the first rule that declares it and the id for
+    /// [`Hit::explained_by`].
+    defaults: Vec<(Domain, Action, Rule, usize)>,
 }
 
 // How a rule is spelled in diagnostics, such as allow_only(crate::a) or default(local, deny).
@@ -649,8 +751,9 @@ impl Layer {
                 // Equal defaults merge, so allow_only rules form a union in any order.
                 if let Some(action) = rule.operation.default_action() {
                     for &domain in &rule.domains {
-                        match layer.defaults.iter().find(|d| d.0 == domain) {
-                            Some((_, other, first)) if *other != action => {
+                        match layer.defaults.iter_mut().find(|d| d.0 == domain) {
+                            Some((_, other, first, _)) if *other != action => {
+                                let first = &*first;
                                 let sides = [first, rule].map(|r| Side {
                                     rule: r.id,
                                     spelling: spelling(r),
@@ -673,8 +776,17 @@ impl Layer {
                                     second,
                                 ))
                             }
-                            Some(_) => {}
-                            None => layer.defaults.push((domain, action, rule.clone())),
+                            // The same default again: its reason counts when no
+                            // earlier rule gave one.
+                            Some((_, _, first, explained_by)) => {
+                                if first.reason.is_none()
+                                    && *explained_by == first.id
+                                    && rule.reason.is_some()
+                                {
+                                    *explained_by = rule.id;
+                                }
+                            }
+                            None => layer.defaults.push((domain, action, rule.clone(), rule.id)),
                         }
                     }
                 }
@@ -809,7 +921,7 @@ impl Layer {
         for (target, rule, _) in &self.forbidden {
             if hits(target, module, item) {
                 matched.push(*rule);
-                found.get_or_insert(Hit { rule: *rule });
+                found.get_or_insert(Hit::of(*rule));
             }
         }
         Decision {
@@ -827,7 +939,7 @@ impl Layer {
         for rule in &self.positive {
             if rule.decide(module, item).is_some() {
                 matched.push(rule.id);
-                allowed.get_or_insert(Hit { rule: rule.id });
+                allowed.get_or_insert(Hit::of(rule.id));
             }
         }
         let mut denied = None;
@@ -835,15 +947,18 @@ impl Layer {
             if hits(&deny.target, module, item) {
                 matched.push(deny.rule);
                 if !deny.exceptions.iter().any(|t| hits(t, module, item)) {
-                    denied.get_or_insert(Hit { rule: deny.rule });
+                    denied.get_or_insert(Hit::of(deny.rule));
                 }
             }
         }
         // Explicit rules first, then the default of the path's domain, else the parent.
         let fallback = || {
             let domain = Domain::of(item);
-            let (_, action, rule) = self.defaults.iter().find(|d| d.0 == domain)?;
-            let hit = Hit { rule: rule.id };
+            let (_, action, rule, explained_by) = self.defaults.iter().find(|d| d.0 == domain)?;
+            let hit = Hit {
+                rule: rule.id,
+                explained_by: *explained_by,
+            };
             Some(match *action {
                 Action::Allow => Ok(hit),
                 Action::Deny => Err(hit),
@@ -930,6 +1045,236 @@ mod tests {
             "outgoing { forbid(a); }",
         ] {
             assert!(parse(declaration).is_err(), "{declaration}");
+        }
+    }
+
+    // The reason of each rule and of acyclic(), in declaration order.
+    fn reasons(body: &str) -> Vec<Option<String>> {
+        let declaration = parse(body).unwrap_or_else(|e| panic!("{body}: {e:?}"));
+        declaration
+            .0
+            .iter()
+            .flat_map(|section| {
+                let policy = &section.policy;
+                policy
+                    .rules
+                    .iter()
+                    .chain(&policy.transitive)
+                    .map(|rule| rule.reason.clone())
+                    .chain(policy.acyclic.iter().map(|a| a.reason.clone()))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn every_operation_takes_a_reason_as_its_last_argument() {
+        for (declaration, expected) in [
+            ("outgoing { deny(crate::a, reason = \"why\"); }", "why"),
+            ("outgoing { deny(crate::a, reason = \"why\",); }", "why"),
+            (
+                "outgoing { allow(crate::a, ::b, reason = \"why\"); }",
+                "why",
+            ),
+            (
+                "outgoing { allow_only(exact(crate::a), reason = \"why\"); }",
+                "why",
+            ),
+            ("outgoing { allow_only(reason = \"why\"); }", "why"),
+            ("incoming { allow_only(reason = \"why\",); }", "why"),
+            (
+                "outgoing { forbid(::reqwest, ::hyper, reason = \"why\"); }",
+                "why",
+            ),
+            (
+                "outgoing { deny_transitive(crate::a, reason = \"why\"); }",
+                "why",
+            ),
+            ("outgoing { default(deny, reason = \"why\"); }", "why"),
+            (
+                "outgoing { default(local, deny, reason = \"why\",); }",
+                "why",
+            ),
+            (
+                "incoming(struct) { default(allow, reason = \"why\"); }",
+                "why",
+            ),
+            ("acyclic(reason = \"why\");", "why"),
+            ("for(*) { acyclic(reason = \"why\",); }", "why"),
+            // Raw strings keep quotes and backslashes; escapes are read as Rust does.
+            (
+                "outgoing { deny(crate::a, reason = r\"a \\ b\"); }",
+                "a \\ b",
+            ),
+            (
+                "outgoing { deny(crate::a, reason = r#\"say \"x\"\"#); }",
+                "say \"x\"",
+            ),
+            (
+                "outgoing { deny(crate::a, reason = \"tab\\there\"); }",
+                "tab\there",
+            ),
+            (
+                "outgoing { deny(crate::a, reason = \"理由を書く\"); }",
+                "理由を書く",
+            ),
+        ] {
+            assert_eq!(
+                reasons(declaration),
+                [Some(expected.to_owned())],
+                "{declaration}"
+            );
+        }
+        // A line break of the source is a line feed, in a raw string as in a plain one.
+        for declaration in [
+            "outgoing { deny(crate::a, reason = r\"via\r\nRequest\"); }",
+            "outgoing { deny(crate::a, reason = \"via\r\nRequest\"); }",
+            "outgoing { deny(crate::a, reason = r\"via\nRequest\"); }",
+        ] {
+            assert_eq!(
+                reasons(declaration),
+                [Some("via\nRequest".to_owned())],
+                "{declaration:?}"
+            );
+        }
+        // acyclic() written twice in a section is one rule, with the first reason.
+        for declaration in [
+            "acyclic(reason = \"first\"); acyclic();",
+            "acyclic(); acyclic(reason = \"first\");",
+            "acyclic(reason = \"first\"); acyclic(reason = \"second\");",
+        ] {
+            assert_eq!(
+                reasons(declaration),
+                [Some("first".to_owned())],
+                "{declaration}"
+            );
+        }
+        // One reason for one rule; a rule without one has none.
+        assert_eq!(
+            reasons(
+                "outgoing { deny(crate::a, reason = \"x\"); deny(crate::b); default(deny); } \
+                 acyclic();"
+            ),
+            [Some("x".to_owned()), None, None, None]
+        );
+    }
+
+    #[test]
+    fn reject_a_reason_that_is_misplaced_repeated_empty_or_no_string() {
+        let column = |body: &str, at: &str| 19 + body.find(at).unwrap() + 1;
+        for (declaration, at, message) in [
+            (
+                "outgoing { deny(reason = \"x\", crate::a); }",
+                "reason",
+                "reason must be the last argument",
+            ),
+            (
+                "outgoing { deny(crate::a, reason = \"x\", crate::b); }",
+                "reason",
+                "reason must be the last argument",
+            ),
+            (
+                "outgoing { default(reason = \"x\", deny); }",
+                "reason",
+                "expected default(allow|deny) or default(local|external, allow|deny), each \
+                 with an optional reason = \"...\" at the end",
+            ),
+            (
+                "outgoing { default(local, reason = \"x\", deny); }",
+                "reason",
+                "reason must be the last argument",
+            ),
+            (
+                "outgoing { deny(crate::a, reason = \"x\", reason = \"y\"); }",
+                "reason = \"y\"",
+                "duplicate reason",
+            ),
+            (
+                "outgoing { default(deny, reason = \"x\", reason = \"y\"); }",
+                "reason = \"y\"",
+                "duplicate reason",
+            ),
+            (
+                "acyclic(reason = \"x\", reason = \"y\");",
+                "reason = \"y\"",
+                "duplicate reason",
+            ),
+            (
+                "outgoing { deny(crate::a, reason = \"\"); }",
+                "\"\"",
+                "reason must not be empty",
+            ),
+            (
+                "outgoing { allow_only(reason = r#\"\"#); }",
+                "r#",
+                "reason must not be empty",
+            ),
+            (
+                "acyclic(reason = \"\");",
+                "\"\"",
+                "reason must not be empty",
+            ),
+            (
+                "outgoing { deny(crate::a, reason = 1); }",
+                "1",
+                "expected string literal",
+            ),
+            (
+                "outgoing { deny(crate::a, reason = why); }",
+                "why",
+                "expected string literal",
+            ),
+            (
+                "outgoing { deny(crate::a, reason = b\"x\"); }",
+                "b\"x\"",
+                "expected string literal",
+            ),
+            (
+                "outgoing { deny(crate::a, reason = \"x\"suffix); }",
+                "\"x\"suffix",
+                "expected string literal",
+            ),
+            (
+                "outgoing { default(deny, reason = true); }",
+                "true",
+                "expected string literal",
+            ),
+            ("acyclic(reason = ::a);", "::a", "expected string literal"),
+            ("outgoing { deny(crate::a, reason); }", ");", "expected `=`"),
+            (
+                "outgoing { deny(crate::a, reason \"x\"); }",
+                "\"x\"",
+                "expected `=`",
+            ),
+            (
+                "outgoing { deny(crate::a reason = \"x\"); }",
+                "reason",
+                "expected `,`",
+            ),
+            (
+                "outgoing { forbid(reason = \"x\"); }",
+                ");",
+                "forbid requires at least one path",
+            ),
+            (
+                "outgoing { deny_transitive(reason = \"x\"); }",
+                ");",
+                "deny_transitive requires local crate paths",
+            ),
+            (
+                "acyclic(crate::a, reason = \"x\");",
+                "crate",
+                "acyclic takes only reason = \"...\"",
+            ),
+        ] {
+            let Err((location, text)) = parse(declaration) else {
+                panic!("{declaration} parsed");
+            };
+            assert!(text.ends_with(message), "{declaration}: {text}");
+            assert_eq!(
+                (location.line, location.column),
+                (3, column(declaration, at)),
+                "{declaration}: {text}"
+            );
         }
     }
 

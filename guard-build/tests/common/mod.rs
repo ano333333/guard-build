@@ -416,6 +416,10 @@ pub fn structured(analysis: &Analysis) -> String {
             list(r.domains.iter().map(|d| d.keyword())),
         )
         .unwrap();
+        // Only for a rule that has one, so the dump of a rule without a reason stays.
+        if let Some(reason) = &r.reason {
+            writeln!(o, "    reason={reason:?}").unwrap();
+        }
         writeln!(
             o,
             "    decisions={} violations={} matched={}",

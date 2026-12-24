@@ -1,0 +1,39 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/reasons/lib.rs) with the default cfg
+---
+errors: 13
+  crate::cyclic::a -> crate::cyclic::b -> crate::cyclic::a violates acyclic() at tests/reasons/lib.rs:5
+  reason: keep "cyclic" one-way
+  tests/reasons/lib.rs:74: crate::cyclic::a -> crate::cyclic::b
+  tests/reasons/lib.rs:75: crate::cyclic::b -> crate::cyclic::a
+  crate::ui -> crate::requests -> crate::clients::Client violates outgoing deny_transitive(crate::clients) at tests/reasons/lib.rs:3
+  reason: ui reaches clients only through requests
+  tests/reasons/lib.rs:19: crate::ui -> crate::requests
+  tests/reasons/lib.rs:69: crate::requests -> crate::clients::Client
+  tests/reasons/lib.rs:17: crate::ui -> crate::stores::Store violates outgoing deny(crate::stores) at tests/reasons/lib.rs:10
+  reason: change state through a Request
+  tests/reasons/lib.rs:18: crate::ui -> crate::plain::Plain violates outgoing deny(crate::plain) at tests/reasons/lib.rs:12
+  tests/reasons/lib.rs:20: crate::ui -> ::std::fs::read violates outgoing forbid(::std::fs) at tests/reasons/lib.rs:11
+  reason: file access belongs to clients
+  tests/reasons/lib.rs:23: crate::ui::child -> crate::stores::Store violates outgoing deny(crate::stores) at tests/reasons/lib.rs:10
+  reason: change state through a Request
+  tests/reasons/lib.rs:25: crate::ui::child -> ::std::fs::read violates outgoing forbid(::std::fs) at tests/reasons/lib.rs:11
+  reason: file access belongs to clients
+  tests/reasons/lib.rs:31: crate::only -> crate::plain::Plain violates outgoing allow_only(crate::vos) at tests/reasons/lib.rs:29
+  reason: only value objects
+  tests/reasons/lib.rs:41: crate::defaulted -> crate::plain::Plain violates outgoing default(local, deny) at tests/reasons/lib.rs:36
+  reason: allow dependencies explicitly
+  tests/reasons/lib.rs:52: crate::merged -> crate::plain::Plain violates outgoing allow_only(crate::vos) at tests/reasons/lib.rs:46
+  reason: the first reason of the shared default
+  tests/reasons/lib.rs:53: crate::merged -> ::serde::Serialize violates outgoing default(deny) at tests/reasons/lib.rs:47
+  reason: the first reason of the shared default
+  tests/reasons/lib.rs:62: crate::twice -> crate::plain::Plain violates outgoing deny(crate::plain) at tests/reasons/lib.rs:58
+  reason: one
+  tests/reasons/lib.rs:63: crate::twice -> crate::stores::Store violates incoming deny(crate::twice) at tests/reasons/lib.rs:66
+  reason: twice stays away from state
+warnings: 3
+  redundant_rule: tests/reasons/lib.rs:59: outgoing deny(crate::plain) in crate::twice repeats outgoing deny(crate::plain) at tests/reasons/lib.rs:58
+  unused_allow: tests/reasons/lib.rs:13: unused allow(::unused) in crate::ui
+  reason: kept for the next migration
+  unused_allow: tests/reasons/lib.rs:14: unused allow(::unexplained) in crate::ui

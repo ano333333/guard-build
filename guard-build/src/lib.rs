@@ -45,8 +45,13 @@ fn build_check(root: &Path, strict: bool) {
     if strict {
         errors.extend(warnings)
     } else {
-        for warning in display_lines(&warnings) {
-            println!("cargo:warning={warning}");
+        // Cargo reads one warning per line, so a reason or a path step is a line of its
+        // own.
+        for line in display_lines(&warnings)
+            .iter()
+            .flat_map(|text| text.lines())
+        {
+            println!("cargo:warning={line}");
         }
     }
     if !errors.is_empty() {
@@ -105,6 +110,9 @@ pub struct RuleInfo {
     /// Domains whose default this rule sets, with [`Operation::default_action`]: those of
     /// `default(...)` and those `allow_only` denies by default. Empty for other rules.
     pub domains: Vec<Domain>,
+    /// The text of `reason = "..."`, if the rule has one. It is no part of
+    /// [`RuleInfo::arguments`] or [`RuleInfo::declaration`] and decides nothing.
+    pub reason: Option<String>,
     /// References whose direct check this rule decided, allowed or denied.
     pub decisions: usize,
     /// Rejected references and reported graph paths.
@@ -116,13 +124,14 @@ pub struct RuleInfo {
 
 impl RuleInfo {
     /// The parenthesized arguments as declared, such as `crate::a, ::std` or
-    /// `local, deny`. A default covering every domain of its direction is `deny`.
+    /// `local, deny`, without the reason. A default covering every domain of its
+    /// direction is `deny`.
     pub fn arguments(&self) -> String {
         model::arguments(self.operation, &self.domains, &self.targets)
     }
 
-    /// The rule as declared, with its directions but without a `for(...)` selector, such
-    /// as `incoming(struct, enum) allow(crate::a)` or `acyclic()`.
+    /// The rule as declared, with its directions but without a `for(...)` selector or a
+    /// reason, such as `incoming(struct, enum) allow(crate::a)` or `acyclic()`.
     pub fn declaration(&self) -> String {
         model::declaration(
             &self.directions,

@@ -61,7 +61,8 @@ fn span(location: &Location, source: &str) -> Value {
     })
 }
 
-/// Write paths below `cwd` relative to it, as rustc does for workspace members.
+/// Write paths below `cwd` relative to it, as rustc does for workspace members. A reason
+/// is the author's text and stays as written.
 pub fn relative(diagnostic: &Diagnostic, cwd: Option<&Path>) -> Diagnostic {
     let Some(cwd) = cwd else {
         return diagnostic.clone();
@@ -82,7 +83,11 @@ pub fn relative(diagnostic: &Diagnostic, cwd: Option<&Path>) -> Diagnostic {
             .iter()
             .map(|note| Note {
                 label: note.label.clone(),
-                message: text(&note.message),
+                message: if note.label == "reason" {
+                    note.message.clone()
+                } else {
+                    text(&note.message)
+                },
                 location: place(&note.location),
             })
             .collect(),
@@ -101,7 +106,8 @@ fn note(note: &Note) -> String {
 }
 
 /// The diagnostic as rustc lays one out: the level with the code `import_guard::<name>`
-/// and the message, the primary position, then one line for each note.
+/// and the message, the primary position, then one line for each note: `= reason: ...`
+/// for a reason, with its further lines indented below it, else `= note: ...`.
 fn rendered(diagnostic: &Diagnostic) -> String {
     let mut text = format!(
         "{}[import_guard::{}]: {}\n",
@@ -112,8 +118,13 @@ fn rendered(diagnostic: &Diagnostic) -> String {
     if let Some(location) = &diagnostic.location {
         text.push_str(&format!("  --> {}\n", position(location)));
     }
-    for line in diagnostic.notes.iter().map(note) {
-        text.push_str(&format!("   = note: {line}\n"));
+    for n in &diagnostic.notes {
+        if n.label == "reason" {
+            let message = n.message.replace('\n', "\n     ");
+            text.push_str(&format!("   = reason: {message}\n"));
+        } else {
+            text.push_str(&format!("   = note: {}\n", note(n)));
+        }
     }
     text.push('\n');
     text
@@ -121,6 +132,7 @@ fn rendered(diagnostic: &Diagnostic) -> String {
 
 /// One diagnostic as a rustc JSON line. The primary span is its location and each note is
 /// a child with a span of its own, so editors can jump to the reference and to the rule.
+/// A reason is a child without a span whose message is `reason: ...`.
 /// A file that cannot be read leaves the byte offsets of its spans at 0.
 pub fn json_line(diagnostic: &Diagnostic) -> String {
     let spans = |location: &Option<Location>| {
@@ -354,6 +366,54 @@ mod tests {
             "warning[import_guard::no_declarations]: src/lib.rs: no active architecture! \
              invocation in the crate\n\n"
         );
+    }
+
+    #[test]
+    fn a_reason_is_a_line_of_its_own_and_a_note_child_without_a_span() {
+        let reason = |text: &str| Note {
+            label: "reason".into(),
+            message: text.into(),
+            location: None,
+        };
+        let mut diagnostic = violation("src/ui.rs");
+        diagnostic
+            .notes
+            .push(reason("UIからの状態変更はRequestを経由すること"));
+        let value: Value = serde_json::from_str(&json_line(&diagnostic)).unwrap();
+        assert_eq!(
+            value["rendered"],
+            "error[import_guard::outgoing]: crate::ui -> crate::stores::Store violates outgoing deny(crate::stores)\n  \
+             --> src/ui.rs:2:9\n   \
+             = note: rule defined at src/ui/mod.rs:8:9\n   \
+             = reason: UIからの状態変更はRequestを経由すること\n\n"
+        );
+        assert_eq!(value["children"].as_array().unwrap().len(), 2);
+        let child = &value["children"][1];
+        assert_eq!(child["level"], "note");
+        assert_eq!(
+            child["message"],
+            "reason: UIからの状態変更はRequestを経由すること"
+        );
+        assert_eq!(child["spans"], json!([]));
+        assert_eq!(
+            human_lines(Level::Error, &[diagnostic.clone()]),
+            [
+                "error: import-guard: src/ui.rs:2: crate::ui -> crate::stores::Store violates \
+                 outgoing deny(crate::stores) at src/ui/mod.rs:8\n         \
+                 reason: UIからの状態変更はRequestを経由すること"
+            ]
+        );
+        // Further lines of a reason stay below its first one.
+        diagnostic.notes[1] = reason("one\ntwo");
+        assert!(
+            rendered(&diagnostic).ends_with("   = reason: one\n     two\n\n"),
+            "{}",
+            rendered(&diagnostic)
+        );
+        // The author's text is not a path to shorten.
+        diagnostic.notes[1] = reason("see /work/app/docs");
+        let relative = relative(&diagnostic, Some(Path::new("/work/app")));
+        assert_eq!(relative.notes[1].message, "see /work/app/docs");
     }
 
     #[test]

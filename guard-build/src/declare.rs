@@ -89,30 +89,32 @@ pub(crate) fn declare(
 
 // Give every rule instance an id and a public description.
 fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<RuleInfo>) {
-    let mut push = |operation, location: &Location, rule: Option<&policy::Rule>| {
-        let (directions, targets, domains) = rule.map_or_else(Default::default, |r| {
-            (r.directions.clone(), r.targets.clone(), r.domains.clone())
-        });
-        rules.push(RuleInfo {
-            id: rules.len(),
-            block,
-            owner: owner.to_owned(),
-            operation,
-            location: location.clone(),
-            directions,
-            targets,
-            domains,
-            decisions: 0,
-            violations: 0,
-            matched: false,
-        });
-        rules.len() - 1
-    };
+    let mut push =
+        |operation, location: &Location, reason: &Option<String>, rule: Option<&policy::Rule>| {
+            let (directions, targets, domains) = rule.map_or_else(Default::default, |r| {
+                (r.directions.clone(), r.targets.clone(), r.domains.clone())
+            });
+            rules.push(RuleInfo {
+                id: rules.len(),
+                block,
+                owner: owner.to_owned(),
+                operation,
+                location: location.clone(),
+                directions,
+                targets,
+                domains,
+                reason: reason.clone(),
+                decisions: 0,
+                violations: 0,
+                matched: false,
+            });
+            rules.len() - 1
+        };
     for rule in policy.rules.iter_mut().chain(&mut policy.transitive) {
-        rule.id = push(rule.operation, &rule.location, Some(&*rule));
+        rule.id = push(rule.operation, &rule.location, &rule.reason, Some(&*rule));
     }
-    if let Some(location) = &policy.acyclic {
-        policy.id = push(Operation::Acyclic, location, None);
+    if let Some(acyclic) = &policy.acyclic {
+        policy.id = push(Operation::Acyclic, &acyclic.location, &acyclic.reason, None);
     }
 }
 

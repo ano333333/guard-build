@@ -3,14 +3,14 @@ source: guard-build/tests/snapshots.rs
 description: inspect(tests/declaration_errors/lib.rs) with the default cfg
 ---
 errors: 24
-  tests/declaration_errors/lib.rs:10: unexpected end of input, expected default(allow|deny) or default(local|external, allow|deny)
-  tests/declaration_errors/lib.rs:11: expected default(allow|deny) or default(local|external, allow|deny)
+  tests/declaration_errors/lib.rs:10: unexpected end of input, expected default(allow|deny) or default(local|external, allow|deny), each with an optional reason = "..." at the end
+  tests/declaration_errors/lib.rs:11: expected default(allow|deny) or default(local|external, allow|deny), each with an optional reason = "..." at the end
   tests/declaration_errors/lib.rs:12: expected allow or deny
   tests/declaration_errors/lib.rs:13: default(external, ...) requires outgoing; incoming rules match local modules only
   tests/declaration_errors/lib.rs:14: expected local or external
   tests/declaration_errors/lib.rs:15: expected one relative glob
   tests/declaration_errors/lib.rs:16: nested for is not supported
-  tests/declaration_errors/lib.rs:17: acyclic takes no arguments
+  tests/declaration_errors/lib.rs:17: acyclic takes only reason = "..."
   tests/declaration_errors/lib.rs:18: reexport was removed; incoming now covers both use and pub use
   tests/declaration_errors/lib.rs:19: expected acyclic(), outgoing or incoming
   tests/declaration_errors/lib.rs:20: deny_transitive requires outgoing

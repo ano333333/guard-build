@@ -65,6 +65,8 @@ impl Code {
 /// - `rule`: a rule the diagnostic is about; `message` is its declaration and `location`
 ///   where it is written.
 /// - `step`: one reference of a reported path; `message` is `from -> to`.
+/// - `reason`: the text of the rule's `reason = "..."`, without a location. It follows
+///   the `rule` note it explains.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Note {
     pub label: String,
@@ -80,17 +82,30 @@ impl Note {
             location: Some(location.clone()),
         }
     }
+
+    pub(crate) fn reason(text: &str) -> Self {
+        Self {
+            label: "reason".into(),
+            message: text.into(),
+            location: None,
+        }
+    }
 }
 
 /// One error or warning of an analysis.
 ///
-/// | kind | `location` | `rule` | `rule` notes |
-/// |---|---|---|---|
-/// | direct violation | the reference | the rule that rejects it | that rule |
-/// | path violation | the first step | the `acyclic()` or `deny_transitive` rule | that rule |
-/// | declaration error | the failing token, or the rule whose target does not resolve | - | - |
-/// | conflict | the first rule the message names | that rule | both rules |
-/// | warning | the rule, or `for` of `unmatched_selector` | the rule, if any | - |
+/// | kind | `location` | `rule` | `rule` notes | `reason` note |
+/// |---|---|---|---|---|
+/// | direct violation | the reference | the rule that rejects it | that rule | of that rule |
+/// | path violation | the first step | the `acyclic()` or `deny_transitive` rule | that rule | of that rule |
+/// | declaration error | the failing token, or the rule whose target does not resolve | - | - | - |
+/// | conflict | the first rule the message names | that rule | both rules | - |
+/// | warning | the rule, or `for` of `unmatched_selector` | the rule, if any | - | of the `allow`, for `unused_allow` |
+///
+/// A rule without `reason = "..."` adds no `reason` note. When several rules of one
+/// module and direction declare the default that rejects a reference (two
+/// `default(local, deny)`, two `allow_only`, or one of each), `rule` is the first of them
+/// and the reason is that of the first one, in declaration order, that has a reason.
 ///
 /// `no_declarations` is about the whole crate: it has no location and its message
 /// starts with the crate root path.
@@ -169,7 +184,8 @@ impl PartialOrd for Diagnostic {
 ///
 /// A missing location is left out with its separator. Every note except `rule` follows on
 /// its own line, indented by two spaces: `{location}: {message}` with a location, else
-/// `{label}: {message}`.
+/// `{label}: {message}`, so a reason reads `  reason: {text}`. Further lines of a message,
+/// which only a reason can have, are indented by four spaces.
 impl fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (lint, at_primary, at_rule) = match self.code {
@@ -192,7 +208,10 @@ impl fmt::Display for Diagnostic {
         for note in self.notes.iter().filter(|n| n.label != "rule") {
             match &note.location {
                 Some(location) => write!(f, "\n  {location}: {}", note.message)?,
-                None => write!(f, "\n  {}: {}", note.label, note.message)?,
+                None => {
+                    let message = note.message.replace('\n', "\n    ");
+                    write!(f, "\n  {}: {message}", note.label)?
+                }
             }
         }
         Ok(())
@@ -290,6 +309,36 @@ mod tests {
         );
         assert_eq!(lint.name(), "unused_allow");
         assert_eq!(Code::DenyTransitive.name(), "deny_transitive");
+    }
+
+    #[test]
+    fn a_reason_follows_the_first_line_and_indents_its_further_lines() {
+        let rule = Note::rule("outgoing deny(crate::b)".into(), &at("lib.rs", 2, 5));
+        let mut direct = diagnostic(
+            Code::Outgoing,
+            "crate::a -> crate::b::X violates outgoing deny(crate::b)",
+            Some(at("a.rs", 7, 9)),
+        );
+        direct.notes = vec![rule.clone(), Note::reason("go through\nRequest")];
+        assert_eq!(
+            direct.to_string(),
+            "a.rs:7: crate::a -> crate::b::X violates outgoing deny(crate::b) at lib.rs:2\n  \
+             reason: go through\n    Request"
+        );
+        let mut unused = diagnostic(
+            Code::Lint("unused_allow"),
+            "unused allow(::x) in crate::a",
+            Some(at("lib.rs", 4, 2)),
+        );
+        unused.notes = vec![Note::reason("kept")];
+        assert_eq!(
+            unused.to_string(),
+            "unused_allow: lib.rs:4: unused allow(::x) in crate::a\n  reason: kept"
+        );
+        // Diagnostics that differ only by their reason are different lines.
+        let mut other = unused.clone();
+        other.notes = vec![Note::reason("dropped")];
+        assert_eq!(display_lines(&[unused.clone(), other, unused]).len(), 2);
     }
 
     #[test]

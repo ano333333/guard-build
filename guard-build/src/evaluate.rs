@@ -72,6 +72,7 @@ fn path_violation(found: &PathViolation, rules: &[RuleInfo]) -> Diagnostic {
         location: found.locations.first().cloned(),
         rule: Some(found.rule),
         notes: std::iter::once(Note::rule(declaration, &rule.location))
+            .chain(rule.reason.as_deref().map(Note::reason))
             .chain(steps.map(|(pair, location)| Note {
                 label: "step".into(),
                 message: format!("{} -> {}", pair[0], pair[1]),
@@ -157,9 +158,10 @@ pub(crate) fn evaluate(
                 matched[id] = true;
             }
             let result = decision.verdict;
-            if let Some(Err(Hit { rule })) = result {
+            if let Some(Err(Hit { rule, explained_by })) = result {
                 let info = &rules[rule];
                 let declaration = info.declaration();
+                let reason = rules[explained_by].reason.as_deref();
                 errors.push(Diagnostic {
                     level: Level::Error,
                     code: match dir {
@@ -169,7 +171,9 @@ pub(crate) fn evaluate(
                     message: format!("{source} -> {item} violates {declaration}"),
                     location: Some(loc.clone()),
                     rule: Some(rule),
-                    notes: vec![Note::rule(declaration, &info.location)],
+                    notes: std::iter::once(Note::rule(declaration, &info.location))
+                        .chain(reason.map(Note::reason))
+                        .collect(),
                 });
             }
             reference.checks.push(Check {

@@ -4,7 +4,7 @@ use std::{path::PathBuf, process::Command, sync::OnceLock};
 
 const LIB: &str = r#"
 import_guard::architecture! {
-    for(entities) { outgoing { deny_transitive(crate::clients); } }
+    for(entities) { outgoing { deny_transitive(crate::clients, reason = "entities stay pure"); } }
     for(nothing) { outgoing { deny(::std); } }
 }
 mod domain {
@@ -126,6 +126,27 @@ fn rules_view_keeps_declared_intent() {
     );
     assert!(edge(&doc, "crate::service", "crate::domain", "allow-only").is_some());
     assert!(edge(&doc, "crate::entities", "crate::clients", "transitive").is_some());
+    // A reason is part of the JSON rule and of no label.
+    let reasons: Vec<_> = doc["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|rule| (rule["operation"].as_str().unwrap(), &rule["reason"]))
+        .collect();
+    let reason = serde_json::json!("entities stay pure");
+    assert!(
+        reasons.contains(&("deny_transitive", &reason))
+            && reasons.contains(&("forbid", &Value::Null)),
+        "{reasons:?}"
+    );
+    for format in [
+        "",
+        "--format dot",
+        "--view effective",
+        "--view dependencies",
+    ] {
+        assert!(!run(format).contains("entities stay pure"), "{format}");
+    }
     let deny_only = json("--deny-only");
     assert!(edge(&deny_only, "crate::service", "::unused", "allow").is_none());
     let kinds = run("--kind trait");
@@ -423,18 +444,20 @@ fn check_fails_on_violations_and_reruns_after_an_edit() {
             ),
             (
                 "src/lib.rs",
-                "pub mod store {\n    import_guard::architecture! { outgoing { deny(::std::fs); } }\n    \
+                "pub mod store {\n    import_guard::architecture! { outgoing { deny(::std::fs, reason = \"read through the cache\"); } }\n    \
                  pub fn load() -> usize { std::fs::read(\"x\").map_or(0, |b| b.len()) }\n}\n",
             ),
         ],
     );
     let (ok, stderr) = check(&dir, "");
     assert!(!ok, "{stderr}");
-    // The position is the reference, the note the `deny` of the second line.
+    // The position is the reference, the note the `deny` of the second line, and the
+    // reason of that rule follows it.
     assert!(
         stderr.contains(
             "error[import_guard::outgoing]: crate::store -> ::std::fs::read violates outgoing \
-             deny(::std::fs)\n  --> src/lib.rs:3:30\n   = note: rule defined at src/lib.rs:2:46\n"
+             deny(::std::fs)\n  --> src/lib.rs:3:30\n   = note: rule defined at src/lib.rs:2:46\n   \
+             = reason: read through the cache\n"
         ) && stderr.contains("could not compile `app` (lib) due to 1 previous error"),
         "{stderr}"
     );
@@ -498,6 +521,10 @@ fn check_fails_on_violations_and_reruns_after_an_edit() {
             &serde_json::json!(50)
         ]
     );
+    let reason = &message["children"][1];
+    assert_eq!(reason["level"], "note");
+    assert_eq!(reason["message"], "reason: read through the cache");
+    assert_eq!(reason["spans"], serde_json::json!([]));
     // A failed unit is never fresh: the error comes back without any edit.
     let (ok, stderr) = check(&dir, "");
     assert!(!ok && stderr.contains("violates outgoing"), "{stderr}");

@@ -323,6 +323,50 @@ flowchart LR
 
 通常の `deny` の具体性の比較や、子の規則による例外は変わりません。`forbid` は `deny` の具体性の比較にも加わりません。
 
+## 規則に理由を付ける（reason）
+
+規則に `reason = "..."` を付けると、その規則の違反に理由を表示します。違反した人に、代わりにどう書けばよいかを伝えるために使います。
+
+```rust
+import_guard::architecture! {
+    outgoing {
+        deny(crate::stores, reason = "UIからの状態変更はRequestを経由すること");
+        forbid(::reqwest, ::hyper, reason = "HTTP通信はclients層に集約する");
+        default(local, deny, reason = "依存先は明示的に許可する");
+    }
+    acyclic(reason = "components は一方向に依存させる");
+}
+```
+
+- `allow`、`allow_only`、`deny`、`forbid`、`deny_transitive`、`default`、`acyclic` に書けます。
+- 値は空でない文字列リテラルです。通常の文字列と raw 文字列（`r"..."`、`r#"..."#`）が使えます。
+  バイト文字列、C 文字列、接尾辞付きのリテラル、文字列以外の値は宣言エラーです。
+- 引数の最後に1つだけ書けます。後ろのカンマは任意です。`deny(reason = "...", crate::a)` のように対象より前に書いた場合や、
+  `reason` を2つ書いた場合は宣言エラーです。
+- 対象のない `allow_only(reason = "...")`、`default(deny, reason = "...")`、`acyclic(reason = "...")` も書けます。
+- 1つの規則に1つの理由で、規則の全ての対象で共有します。判定には影響しません。
+  規則の表示（`deny(crate::stores)` など）にも含めないので、理由だけが違う同じ規則は `redundant_rule` として報告します。
+
+理由は、違反の1行目の次に2スペースの字下げで `reason: 文字列` と表示します。理由のない規則の表示は変わりません。
+
+```text
+src/widgets/editor.rs:24: crate::widgets::editor -> crate::stores::Store violates outgoing deny(crate::stores) at src/widgets/mod.rs:8
+  reason: UIからの状態変更はRequestを経由すること
+```
+
+| 診断 | 表示する理由 |
+|---|---|
+| 直接の違反 | 判定した規則（`deny`、`forbid`、`allow_only`、`default(..., deny)`）の理由。親の階層の規則で決まった場合は親の規則の理由 |
+| `deny_transitive`、`acyclic` の経路の違反 | その規則の理由。経路の各段より前に表示します |
+| `unused_allow` | その `allow` の理由 |
+| 競合・宣言エラー・その他の警告 | 表示しません |
+
+- `allow` の理由は違反には表示しません。`unused_allow` のほかは `cargo import-guard graph --format json` の `rules` で確認できます。
+- 同じモジュール・同じ方向で同じ既定を複数の規則が宣言している場合（`default(local, deny)` が2つ、`allow_only` が2つ、
+  `allow_only` と `default(deny)` など）、違反に表示する規則は最初の規則のままで、理由は宣言順で最初に理由を持つ規則のものです。
+- 1つの節に `acyclic` を複数書いた場合は従来どおり1つの規則として扱い、理由は最初に書かれたものを使います。
+- 文字列に改行を含めた場合、2行目以降は4スペースの字下げで続けます。ソース上の改行が CRLF でも、理由の中の改行は LF として扱います。
+
 ## 解析範囲
 
 `check` は build.rs の `CARGO_CFG_*` から feature とターゲットを読み込み、test を除外します。
@@ -353,7 +397,7 @@ for issue in &issues {
 | `message` | 位置を含まない本文。競合と `redundant_rule` だけは、相手の規則を `ファイル:行` 付きで本文に含みます |
 | `location` | 主位置。違反では参照、経路の違反では最初の段の参照、宣言エラーではエラーのあるトークン、競合では本文で先に挙げた規則、警告では規則です |
 | `rule` | 対応する規則の `Analysis::rules` の添字 |
-| `notes` | 補足。`rule`（規則の宣言と位置）と `step`（経路の各段）があります |
+| `notes` | 補足。`rule`（規則の宣言と位置）、`reason`（規則の `reason = "..."` の文字列。位置なし）、`step`（経路の各段）があります。`reason` は対応する `rule` の直後に入ります |
 
 `Location` はファイル、開始の行と列、終了の行と列を持ちます。行と列は 1 始まりで、列は文字数、終了位置は範囲に含みません。
 参照の位置は、参照の最初のトークンからその構文の終わりまでです。
@@ -366,7 +410,9 @@ for issue in &issues {
 `display_lines` を通して同じ行を1回だけ出力します。
 
 `Display` は `check` が出力する文字列で、1行目は種類ごとに次の形です。位置は `ファイル:行` で、列は出力しません。
-`step` の補足は、2行目以降に2スペースの字下げで `参照位置: 参照元 -> 参照先` と並べます。
+2行目以降には、2スペースの字下げで `reason` の補足を `reason: 文字列`、`step` の補足を `参照位置: 参照元 -> 参照先` と並べます
+（[規則に理由を付ける](#規則に理由を付けるreason)を参照）。
+build.rs の `check` は警告を1行ごとに `cargo:warning=` として出力するので、理由の行も別の Cargo 警告になります。
 
 | 種類 | 1行目 |
 |---|---|
@@ -643,12 +689,15 @@ rustc 呼び出しを受け取ります。各呼び出しでは次のように�
   Cargo が通常のコンパイラの診断と同じく表示・集計し、エディタは `spans` の位置に移動できます。
   `code.code` は `import_guard::outgoing` や `import_guard::unused_allow` のような診断の種類です。
   主スパンは診断の主位置（違反では参照）の行と列で、`byte_start` と `byte_end` はファイルを読んで求めます（読めなければ 0）。
-  規則の位置と経路の各段は、`children` に `level: "note"` とスパン付きで入ります。表示は次の形です。
+  規則の位置と経路の各段は、`children` に `level: "note"` とスパン付きで入ります。
+  規則の理由（`reason = "..."`）は、`children` に `level: "note"`、`message: "reason: ..."` でスパンなしで入り、
+  表示では `= reason: ...` の行になります。表示は次の形です。
 
   ```text
-  error[import_guard::outgoing]: crate::ui -> crate::stores::Store violates outgoing deny(crate::stores)
-    --> src/ui.rs:24:9
-     = note: rule defined at src/ui/mod.rs:8:9
+  error[import_guard::outgoing]: crate::widgets::editor -> crate::stores::Store violates outgoing deny(crate::stores)
+    --> src/widgets/editor.rs:24:5
+     = note: rule defined at src/widgets/mod.rs:8:9
+     = reason: UIからの状態変更はRequestを経由すること
   ```
 
   解析自体の失敗（ターゲットの cfg を読めない、解析中の panic）は `code` のない `error: import-guard: ...` です。
@@ -721,6 +770,7 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 
 JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": ["local"]}` のような既定を持ちます。
 `allow_only` は省略形として設定する `deny` の既定を、既定を持たない規則は `null` を示します。
+`reason` は規則の `reason = "..."` の文字列で、なければ `null` です。Mermaid と DOT のラベルには理由を出しません。
 
 ### フィルタ
 

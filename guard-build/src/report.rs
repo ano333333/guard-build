@@ -1,7 +1,7 @@
 //! Count rule usage, collect warnings and assemble the public [`Analysis`].
 use super::{
-    Analysis, Verdict, declare::Declared, diagnostic, evaluate::Evaluation, extract::Extraction,
-    lint,
+    Analysis, Note, Verdict, declare::Declared, diagnostic, evaluate::Evaluation,
+    extract::Extraction, lint,
 };
 use std::path::Path;
 
@@ -48,12 +48,16 @@ pub(crate) fn report(
     for (owner, blocks) in &policies {
         for rule in blocks.iter().flat_map(|block| &block.rules) {
             if let Some(paths) = rule.unused_allow(&matched) {
-                warnings.push(lint::warning(
+                let mut warning = lint::warning(
                     "unused_allow",
                     Some(&rule.location),
                     Some(rule.id),
                     format!("unused allow({paths}) in {owner}"),
-                ));
+                );
+                warning
+                    .notes
+                    .extend(rule.reason.as_deref().map(Note::reason));
+                warnings.push(warning);
             }
         }
     }
