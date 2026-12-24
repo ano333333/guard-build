@@ -714,3 +714,83 @@ fn check_matches_rules_on_extern_crates_and_their_aliases() {
         "{errors:?}"
     );
 }
+
+#[test]
+fn graph_and_check_show_the_targets_a_group_expands_to() {
+    let dir = workspace(
+        "groups",
+        &[
+            (
+                "Cargo.toml",
+                &format!("{}\n[workspace]\n", package("groups", "")),
+            ),
+            (
+                "src/lib.rs",
+                "import_guard::architecture! {\n    \
+                 for({ui, api::{self, v1}}) { outgoing { deny(crate::infra::{db, http::{self, client}}); } }\n}\n\
+                 pub mod infra {\n    pub mod db { pub struct Pool; }\n    \
+                 pub mod http { pub struct Server; pub mod client { pub struct Client; } }\n    \
+                 pub mod cache { pub struct Lru; }\n}\n\
+                 pub mod ui { pub use crate::infra::db::Pool; pub use crate::infra::cache::Lru; }\n\
+                 pub mod api {\n    pub use crate::infra::http::Server;\n    \
+                 pub mod v1 { pub use crate::infra::http::client::Client; }\n    \
+                 pub mod v2 {}\n}\n",
+            ),
+        ],
+    );
+    let (ok, stderr) = check(&dir, "");
+    assert!(!ok, "{stderr}");
+    const RULE: &str =
+        "outgoing deny(crate::infra::db, crate::infra::http, crate::infra::http::client)";
+    for reference in [
+        "crate::ui -> crate::infra::db::Pool",
+        "crate::api -> crate::infra::http::Server",
+        "crate::api::v1 -> crate::infra::http::client::Client",
+    ] {
+        assert!(
+            stderr.contains(&format!("{reference} violates {RULE}")),
+            "{stderr}"
+        );
+    }
+    assert!(!stderr.contains("cache::Lru violates"), "{stderr}");
+    let graph = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+        .args(["import-guard", "graph", "--format", "json"])
+        .current_dir(&dir)
+        .env("CARGO_NET_OFFLINE", "true")
+        .output()
+        .unwrap();
+    let doc: Value = serde_json::from_slice(&graph.stdout)
+        .unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&graph.stderr)));
+    let rules = doc["rules"].as_array().unwrap();
+    let owners: Vec<_> = rules.iter().map(|r| r["owner"].as_str().unwrap()).collect();
+    assert_eq!(
+        owners,
+        ["crate::ui", "crate::api", "crate::api::v1"],
+        "{doc}"
+    );
+    for rule in rules {
+        assert_eq!(
+            rule["targets"],
+            serde_json::json!([
+                "crate::infra::db",
+                "crate::infra::http",
+                "crate::infra::http::client"
+            ]),
+            "{rule}"
+        );
+        assert_eq!(rule["selector"], "{ui,api::{self,v1}}", "{rule}");
+        assert_eq!(
+            rule["selectors"],
+            serde_json::json!(["ui", "api", "api::v1"]),
+            "{rule}"
+        );
+    }
+    // One edge per expanded target, from each owner the selector selects.
+    for (from, to) in [
+        ("crate::ui", "crate::infra::db"),
+        ("crate::ui", "crate::infra::http::client"),
+        ("crate::api::v1", "crate::infra::http"),
+    ] {
+        assert!(edge(&doc, from, to, "deny").is_some(), "{from} {to}: {doc}");
+    }
+}

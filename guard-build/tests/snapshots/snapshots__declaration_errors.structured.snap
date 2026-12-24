@@ -3,9 +3,9 @@ source: guard-build/tests/snapshots.rs
 description: inspect(tests/declaration_errors/lib.rs) with the default cfg
 ---
 valid: false
-errors: 24, warnings: 0
+errors: 27, warnings: 0
 
-modules: 28
+modules: 31
   crate
   crate::a
   crate::acyclic_args
@@ -20,6 +20,9 @@ modules: 28
   crate::exact_two
   crate::for_two
   crate::forbid_empty
+  crate::group_empty
+  crate::group_prefix
+  crate::group_tail
   crate::missing_semicolon
   crate::nested_for
   crate::reexport

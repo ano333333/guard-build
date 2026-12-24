@@ -257,6 +257,7 @@ flowchart LR
 親の `deny(crate::stores)` ではなく子の既定で許可されます。外部パスは引き続き親の規則で判定します。
 
 パスは `crate::`、宣言位置からの `self::` と `super::`、外部の `::` で始めます。
+`use` と同じ `{...}` でパスの末尾をまとめて書けます（[複数のモジュールを選ぶ](#複数のモジュールを選ぶ)）。
 モジュールや型は配下も含みます。`exact` でモジュールを指定すると直下の定義に限り、
 型を指定すると関連関数などを除いて型そのものに一致します。
 std のマクロは `::std::println` のように std のパスで照合しますが、互換性のため対象に書いた `::println` は
@@ -507,7 +508,46 @@ import_guard::architecture! {
 }
 ```
 
-`{a, b}` は1段分のモジュール名の候補です。パスのどの段にも書けます。
+`for(...)` の `{...}` は候補を並べるグループです。パスのどの段にも書け、後ろにパスを続けられます。
+グループの中には `infra::{db, cache::{hot, cold}}` のようにパスや入れ子のグループも書けます。
+`for(...)` のパスは宣言位置からの相対パスです。`crate`、`self`、`super`、`::` で始めると宣言エラーになります
+（グループの中のパスも同じです。グループの中で単独の `self` は、下の対象と同じくグループの直前までのパスを表します）。
+`for(...)` はグループを展開した glob のどれかに一致するモジュールを選びます。
+`unmatched_selector` は、展開した glob がどれも一致しないときだけ報告します。
+
+規則の対象にも `use` と同じグループを書けます。
+
+```rust
+import_guard::architecture! {
+    outgoing {
+        deny(
+            crate::infra::{db, http, filesystem},
+            ::std::{fs, net, process},
+            ::tokio::{fs, net},
+        );
+        allow_only(crate::{
+            domain::{entities, value_objects},
+            application::ports,
+            shared,
+        });
+    }
+}
+```
+
+- 対象のグループはパスの最後にだけ書けます。`crate::{a, b}::c` は宣言エラーです。
+- グループの前には接頭辞（`crate`、`self`、`super`、`::`）が必要です。`::{std, tokio}` は書けますが、
+  `{crate::a, ::std}` は宣言エラーです。グループの中のパスを `crate`、`super`、`::` で始めることはできません。
+- グループの中の `self` は、グループの直前までのパスを表します。`crate::a::{self, b}` は `crate::a` と `crate::a::b` です。
+  `self` の後ろにパスは続けられません。直前のパスがない `::{self}` や `for({self, a})` は宣言エラーです。
+- 空のグループ `{}` は宣言エラーです。
+- `exact(crate::a::{b, c})` は `exact(crate::a::b)` と `exact(crate::a::c)` です。
+- グループは宣言を読む時点で、左から順に深さ優先で複数の対象に展開します。上の `deny` は
+  `deny(crate::infra::db, crate::infra::http, crate::infra::filesystem, ::std::fs, ...)` と書いたのと同じ1つの規則です。
+  判定、具体性の比較、`forbid` との重なりの検査、警告、診断や `graph` の表示は、展開後の対象ごとに行います。
+  `self` と `super` は展開した後に宣言元から解決します。
+- 1つの規則の中で同じ対象が重なった場合は1つにまとめます（`self::a` と `crate::m::a` のように、解決後に同じになる対象も含みます）。
+  グループで書いた規則と、同じ対象を個別に書いた別の規則は `redundant_rule` になります。
+
 規則の優先度は `for` が選んだモジュールを基準に決まります。
 同じモジュールを選ぶ複数の規則とそこに直接書いた規則は同じ階層で比較します。
 上の例で `stores::terminal_image` に `outgoing { allow(exact(::image::DynamicImage)); }`

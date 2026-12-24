@@ -60,6 +60,7 @@ fn rules_keep_selectors_and_usage() {
         .find(|b| b.selector.as_deref() == Some("**::focus_state"))
         .unwrap();
     assert_eq!(focus.module, "crate::ui");
+    assert_eq!(focus.selectors, ["**::focus_state"]);
     assert_eq!(focus.selected, ["crate::ui::page::focus_state"]);
     // self and super resolve from each selected module.
     let rule = analysis
@@ -339,4 +340,69 @@ fn invalid_declarations_keep_references_without_decisions() {
     assert!(analysis.rules.iter().all(|r| !r.matched));
     assert!(analysis.references.iter().all(|r| r.checks.is_empty()));
     assert!(analysis.effective(&[]).is_empty());
+}
+
+#[test]
+fn blocks_keep_the_written_selector_and_its_expanded_globs() {
+    let analysis = load("tests/choices/lib.rs");
+    let selectors: Vec<_> = analysis
+        .blocks
+        .iter()
+        .map(|b| (b.selector.as_deref(), b.selectors.join(" ")))
+        .collect();
+    assert_eq!(
+        selectors,
+        [
+            (Some("{stores,widgets}"), "stores widgets".to_owned()),
+            (Some("stores"), "stores".to_owned()),
+            (
+                Some("{stores,widgets}::**::{widget,panel}"),
+                "stores::**::widget stores::**::panel widgets::**::widget widgets::**::panel"
+                    .to_owned()
+            ),
+            (None, String::new()),
+        ]
+    );
+}
+
+#[test]
+fn group_targets_are_listed_expanded_and_resolved() {
+    let analysis = load("tests/groups/lib.rs");
+    let arguments = |owner: &str, operation: Operation| {
+        let rule = analysis
+            .rules
+            .iter()
+            .find(|r| r.owner == owner && r.operation == operation)
+            .unwrap();
+        rule.arguments()
+    };
+    assert_eq!(
+        arguments("crate::service", Operation::Deny),
+        "crate::infra::db, crate::infra::http, crate::infra::filesystem, ::std::fs, ::std::net, \
+         ::std::process, ::tokio::fs, ::tokio::net"
+    );
+    assert_eq!(
+        arguments("crate::handler", Operation::AllowOnly),
+        "crate::domain::entities, crate::domain::value_objects, crate::application::ports, \
+         crate::shared"
+    );
+    assert_eq!(
+        arguments("crate::relative", Operation::Allow),
+        "::std::fs, ::tokio"
+    );
+    // The grouped deny and the same targets written one by one.
+    let redundant: Vec<_> = analysis
+        .warnings
+        .iter()
+        .filter(|w| w.to_string().contains("redundant_rule"))
+        .map(|w| w.message.clone())
+        .collect();
+    assert_eq!(redundant.len(), 1, "{redundant:?}");
+    assert!(
+        redundant[0].contains(
+            "deny(crate::infra::http, crate::infra::db) in crate::repeated repeats outgoing \
+             deny(crate::infra::db, crate::infra::http)"
+        ),
+        "{redundant:?}"
+    );
 }

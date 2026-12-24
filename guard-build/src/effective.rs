@@ -137,7 +137,7 @@ impl Analysis {
         self.rules
             .iter()
             .flat_map(|r| &r.targets)
-            .filter(|t| t.external() && !t.path.contains(['*', '{']))
+            .filter(|t| t.external() && !t.path.contains('*'))
             .map(|t| t.path.clone())
             .collect()
     }

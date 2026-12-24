@@ -68,6 +68,8 @@ fn rule(analysis: &Analysis, r: &RuleInfo) -> Value {
         "declared_in": block.module,
         "site": block.site,
         "selector": block.selector,
+        // The globs the groups of the selector expand to.
+        "selectors": block.selectors,
         "reason": r.reason,
         "decisions": r.decisions,
         "violations": r.violations,

@@ -57,11 +57,12 @@ pub(crate) fn declare(
                 site: site.clone(),
                 location: section.location,
                 selector: section.selector.clone(),
+                selectors: section.selectors.clone(),
                 selected: vec![],
             });
             for candidate in modules {
                 let selected = match &section.selector {
-                    Some(glob) => policy::selects(owner, candidate, glob),
+                    Some(_) => policy::selects(owner, candidate, &section.selectors),
                     None => candidate == owner,
                 };
                 if !selected {
@@ -168,6 +169,97 @@ mod tests {
             [(0, 0, "crate"), (1, 1, "crate::a"), (2, 1, "crate::b")]
         );
         assert_eq!(declared.policies.len(), 3);
+    }
+
+    #[test]
+    fn group_targets_resolve_self_and_super_from_each_owner() {
+        let modules = ["crate", "crate::m", "crate::m::n", "crate::m::o"].map(String::from);
+        let targets = |owner: &str, body: &str| {
+            let declared = declare(&[raw(owner, body)], &modules, Prelude::default());
+            assert!(declared.errors.is_empty(), "{:?}", declared.errors);
+            declared
+                .rules
+                .iter()
+                .map(|r| (r.owner.clone(), r.arguments()))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            targets(
+                "crate::m::n",
+                "outgoing { deny(super::{x, y}, self::{self, z::*}, super::super::{a::{b, c}}); }"
+            ),
+            [(
+                "crate::m::n".to_owned(),
+                "crate::m::x, crate::m::y, crate::m::n, crate::m::n::z::*, crate::a::b, crate::a::c"
+                    .to_owned()
+            )]
+        );
+        // One rule per selected owner, each with its own resolution.
+        assert_eq!(
+            targets(
+                "crate::m",
+                "for({n, o}) { outgoing { deny(super::{x, y}); } }"
+            ),
+            [
+                (
+                    "crate::m::n".to_owned(),
+                    "crate::m::x, crate::m::y".to_owned()
+                ),
+                (
+                    "crate::m::o".to_owned(),
+                    "crate::m::x, crate::m::y".to_owned()
+                ),
+            ]
+        );
+        // Spellings that resolve to one target are one target, and the std macro alias
+        // applies to each expanded target.
+        assert_eq!(
+            targets(
+                "crate::m",
+                "outgoing { deny(self::{x, y}, crate::m::{y, z}, ::{println, std::println}); }"
+            ),
+            [(
+                "crate::m".to_owned(),
+                "crate::m::x, crate::m::y, crate::m::z, ::std::println".to_owned()
+            )]
+        );
+        let declared = declare(
+            &[raw("crate", "outgoing { deny(crate::a, super::{x, y}); }")],
+            &modules,
+            Prelude::default(),
+        );
+        assert_eq!(declared.errors.len(), 1);
+        assert_eq!(declared.errors[0].message, "super above crate root");
+    }
+
+    #[test]
+    fn selector_groups_select_the_modules_of_every_expanded_glob() {
+        let modules = [
+            "crate",
+            "crate::a",
+            "crate::a::x",
+            "crate::a::y",
+            "crate::b",
+            "crate::b::x",
+            "crate::c",
+        ]
+        .map(String::from);
+        let block = |body: &str| {
+            let declared = declare(&[raw("crate", body)], &modules, Prelude::default());
+            assert!(declared.errors.is_empty(), "{:?}", declared.errors);
+            declared.blocks[0].clone()
+        };
+        let b = block("for({a::{self, x}, b}::{self, x}) { acyclic(); }");
+        assert_eq!(b.selector.as_deref(), Some("{a::{self,x},b}::{self,x}"));
+        assert_eq!(b.selectors, ["a", "a::x", "a::x::x", "b", "b::x"]);
+        assert_eq!(
+            b.selected,
+            ["crate::a", "crate::a::x", "crate::b", "crate::b::x"]
+        );
+        let none = block("for(c::{x, y}) { acyclic(); }");
+        assert_eq!(none.selectors, ["c::x", "c::y"]);
+        assert!(none.selected.is_empty());
+        assert!(block("acyclic();").selectors.is_empty());
     }
 
     #[test]

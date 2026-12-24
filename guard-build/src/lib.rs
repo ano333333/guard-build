@@ -86,8 +86,13 @@ pub struct Block {
     pub site: String,
     /// The `for` keyword, or the first token of a plain section.
     pub location: Location,
-    /// The relative glob of `for(...)`, if any.
+    /// The relative glob of `for(...)`, if any, as written but without white space or
+    /// trailing commas, such as `{a,b}::**`. For display.
     pub selector: Option<String>,
+    /// The globs the `{...}` groups of the selector expand to, such as `a::**` and
+    /// `b::**`, each distinct one once. The section applies to the modules any of them
+    /// matches. Empty for a plain section.
+    pub selectors: Vec<String>,
     /// Modules the section applies to, in the active configuration.
     pub selected: Vec<String>,
 }

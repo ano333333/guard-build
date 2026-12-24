@@ -31,3 +31,7 @@ mod selector_super {
 }
 mod valid { architecture! { outgoing { deny(crate::a); } } }
 mod a {}
+// A group ends its target, has at least one path and follows the prefix.
+mod group_tail { architecture! { outgoing { deny(crate::{a, b}::c); } } }
+mod group_empty { architecture! { outgoing { deny(crate::a::{}); } } }
+mod group_prefix { architecture! { outgoing { deny({crate::a}); } } }

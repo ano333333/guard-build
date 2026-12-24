@@ -110,9 +110,10 @@ impl Origin<'_> {
     }
 }
 
-// Match whole segments. ** can consume zero segments or retry at the next one.
+// Match whole segments. ** can consume zero segments or retry at the next one. A pattern
+// has no group: the parser expands `{...}` into one pattern per choice.
 pub fn matches_path(pattern: &str, path: &str, exact: bool) -> bool {
-    if !pattern.contains(['*', '{']) {
+    if !pattern.contains('*') {
         return pattern == path || (!exact && within(path, pattern));
     }
     let mut path = path.split("::").filter(|p| !p.is_empty()).peekable();
@@ -124,13 +125,7 @@ pub fn matches_path(pattern: &str, path: &str, exact: bool) -> bool {
                 segments.next();
                 retry = Some((segments.clone(), path.clone()));
             }
-            Some(s)
-                if s == "*"
-                    || s == part
-                    || s.strip_prefix('{')
-                        .and_then(|s| s.strip_suffix('}'))
-                        .is_some_and(|names| names.split(',').any(|name| name == part)) =>
-            {
+            Some(s) if s == "*" || s == part => {
                 segments.next();
                 path.next();
             }
@@ -149,53 +144,182 @@ pub fn matches_path(pattern: &str, path: &str, exact: bool) -> bool {
     segments.all(|s| s == "**")
 }
 
-fn pattern(input: ParseStream, relative: bool) -> syn::Result<String> {
-    let start = input.span();
-    let mut parts = vec![];
-    if !relative && input.peek(Token![::]) {
-        input.parse::<Token![::]>()?;
-        parts.push(String::new());
+/// A path with its `{...}` groups.
+struct Paths {
+    /// The path as written, without white space or trailing commas, such as
+    /// `crate::{a,b::{c,d}}`.
+    written: String,
+    /// The paths the groups expand to, left to right and depth first, such as
+    /// `crate::a`, `crate::b::c` and `crate::b::d`. Never empty, each distinct path once.
+    expanded: Vec<String>,
+}
+
+// Where a path stands. `selector` is a `for(...)` glob, where a group may also start
+// the path or have segments after it; a rule target ends at its group. `group` is set
+// for a tree of a group, to whether a segment precedes the outermost group, which is
+// what `self` in a group stands for. `root` is set after a leading `::`.
+#[derive(Clone, Copy)]
+struct Place {
+    selector: bool,
+    group: Option<bool>,
+    root: bool,
+}
+
+// One path, or one tree of a group:
+//
+//   path  := segment ("::" segment)* ("::" group)?
+//   group := "{" tree ("," tree)* ","? "}"
+//   tree  := "self" | path
+//
+// with `*` and `**` as segments. A selector also takes `group ("::" path)?` wherever a
+// segment goes.
+fn paths(input: ParseStream, place: Place) -> syn::Result<Paths> {
+    let mut written = if place.root {
+        vec![String::new()]
+    } else {
+        vec![]
+    };
+    let mut expanded = vec![written.clone()];
+    if place.group.is_some() && input.peek(Token![self]) {
+        let name = input.parse::<Token![self]>()?;
+        if place.group == Some(false) {
+            return Err(syn::Error::new(
+                name.span,
+                "self in a group stands for the path before the group, and there is none",
+            ));
+        }
+        if input.peek(Token![::]) {
+            return Err(syn::Error::new(
+                name.span,
+                "self in a group stands alone; write the segments without self::",
+            ));
+        }
+        return Ok(Paths {
+            written: "self".to_owned(),
+            expanded: vec![String::new()],
+        });
+    }
+    let prefixed = input.peek(Token![crate]) || input.peek(Token![super]) || input.peek(Token![::]);
+    if place.selector && (prefixed || input.peek(Token![self])) {
+        // No module has such a name, so the glob would select nothing, and unnoticed
+        // when another choice of a group selects something.
+        return Err(input.error(
+            "a for(...) selector is relative to the declaring module; \
+             write it without crate, self, super or ::",
+        ));
+    }
+    if place.group.is_some() && prefixed {
+        return Err(input.error("crate, super and :: go before the group, not inside it"));
     }
     loop {
-        let segment = if relative && input.peek(syn::token::Brace) {
-            let choices;
-            braced!(choices in input);
-            let names =
-                Punctuated::<Ident, Token![,]>::parse_terminated_with(&choices, Ident::parse_any)?;
-            if names.is_empty() {
-                return Err(choices.error("expected at least one module name"));
+        if input.peek(syn::token::Brace) && (place.selector || !written.is_empty()) {
+            let trees;
+            braced!(trees in input);
+            if trees.is_empty() {
+                return Err(trees.error("expected at least one path in the group"));
             }
-            let names = names
+            let before =
+                place.group.unwrap_or(false) || written.iter().any(|part| !part.is_empty());
+            let (mut texts, mut tails) = (vec![], vec![]);
+            while !trees.is_empty() {
+                let tree = paths(
+                    &trees,
+                    Place {
+                        selector: place.selector,
+                        group: Some(before),
+                        root: false,
+                    },
+                )?;
+                texts.push(tree.written);
+                tails.extend(tree.expanded);
+                if !trees.is_empty() {
+                    trees.parse::<Token![,]>()?;
+                }
+            }
+            written.push(format!("{{{}}}", texts.join(",")));
+            // Each distinct path once, at its first place: repeated choices must not
+            // multiply through the groups that follow.
+            let mut seen = std::collections::HashSet::new();
+            expanded = expanded
                 .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join(",");
-            format!("{{{names}}}")
-        } else if input.peek(Token![*]) {
-            input.parse::<Token![*]>()?;
-            if input.peek(Token![*]) {
-                input.parse::<Token![*]>()?;
-                "**".to_owned()
-            } else {
-                "*".to_owned()
+                .flat_map(|head| {
+                    tails.iter().map(|tail| {
+                        let mut path = head.clone();
+                        // The tail of `self` is empty.
+                        path.extend((!tail.is_empty()).then(|| tail.clone()));
+                        path
+                    })
+                })
+                .filter(|path| seen.insert(path.join("::")))
+                .collect();
+            if !place.selector {
+                if input.peek(Token![::]) {
+                    return Err(input.error("a group ends its path; nothing can follow it"));
+                }
+                break;
             }
         } else {
-            input.call(Ident::parse_any)?.to_string()
-        };
-        parts.push(segment);
+            let segment = if input.peek(Token![*]) {
+                input.parse::<Token![*]>()?;
+                if input.peek(Token![*]) {
+                    input.parse::<Token![*]>()?;
+                    "**".to_owned()
+                } else {
+                    "*".to_owned()
+                }
+            } else {
+                input.call(Ident::parse_any)?.to_string()
+            };
+            for path in &mut expanded {
+                path.push(segment.clone());
+            }
+            written.push(segment);
+        }
         if !input.peek(Token![::]) {
             break;
         }
         input.parse::<Token![::]>()?;
     }
-    if !relative && !matches!(parts[0].as_str(), "" | "crate" | "self" | "super") {
-        // At the path, not at whatever follows it.
-        return Err(syn::Error::new(
-            start,
-            "expected crate::, self::, super:: or ::",
-        ));
+    Ok(Paths {
+        written: written.join("::"),
+        expanded: expanded.iter().map(|path| path.join("::")).collect(),
+    })
+}
+
+// A rule target path: it starts with `crate`, `self`, `super` or `::`, and a group, if
+// any, ends it.
+fn pattern(input: ParseStream) -> syn::Result<Vec<String>> {
+    let root = input.peek(Token![::]);
+    if root {
+        input.parse::<Token![::]>()?;
+    } else if !(input.peek(Token![crate]) || input.peek(Token![self]) || input.peek(Token![super]))
+    {
+        return Err(input.error("expected crate::, self::, super:: or ::"));
     }
-    Ok(parts.join("::"))
+    let place = Place {
+        selector: false,
+        group: None,
+        root,
+    };
+    Ok(paths(input, place)?.expanded)
+}
+
+// The relative glob of `for(...)`.
+fn selector(input: ParseStream) -> syn::Result<Paths> {
+    let place = Place {
+        selector: true,
+        group: None,
+        root: false,
+    };
+    let mut paths = paths(input, place)?;
+    let mut distinct = vec![];
+    for path in paths.expanded {
+        if !distinct.contains(&path) {
+            distinct.push(path);
+        }
+    }
+    paths.expanded = distinct;
+    Ok(paths)
 }
 
 fn at_reason(input: ParseStream) -> bool {
@@ -244,22 +368,26 @@ fn reason(input: ParseStream) -> syn::Result<Option<String>> {
     Ok(Some(value))
 }
 
-fn target(input: ParseStream) -> syn::Result<Target> {
-    if input.peek(Ident) && input.fork().parse::<Ident>()? == "exact" {
+// One written target: a path or `exact(path)`. A group makes it several targets, each
+// exact when the group is inside `exact(...)`.
+fn target(input: ParseStream) -> syn::Result<Vec<Target>> {
+    let exact = input.peek(Ident) && input.fork().parse::<Ident>()? == "exact";
+    let paths = if exact {
         input.parse::<Ident>()?;
         let inner;
         parenthesized!(inner in input);
-        let path = pattern(&inner, false)?;
+        let paths = pattern(&inner)?;
         if !inner.is_empty() {
             return Err(inner.error("expected one path"));
         }
-        Ok(Target { path, exact: true })
+        paths
     } else {
-        Ok(Target {
-            path: pattern(input, false)?,
-            exact: false,
-        })
-    }
+        pattern(input)?
+    };
+    Ok(paths
+        .into_iter()
+        .map(|path| Target { path, exact })
+        .collect())
 }
 
 // default(allow|deny) covers every domain of the direction, and
@@ -318,8 +446,12 @@ fn default(
 
 /// One plain or `for(...)` section of a declaration.
 pub struct Section {
-    /// The relative glob of `for(...)`, if any.
+    /// The relative glob of `for(...)`, if any, as written but without white space or
+    /// trailing commas.
     pub selector: Option<String>,
+    /// The globs the groups of the selector expand to, each distinct one once. A module
+    /// is selected when any of them matches. Empty for a plain section.
+    pub selectors: Vec<String>,
     /// The `for` keyword, or the first token of a plain section.
     pub location: Location,
     pub policy: Policy,
@@ -392,14 +524,15 @@ fn declaration(input: ParseStream, origin: &Origin) -> syn::Result<Declaration> 
             let keyword = input.parse::<Token![for]>()?;
             let args;
             parenthesized!(args in input);
-            let glob = pattern(&args, true)?;
+            let Paths { written, expanded } = selector(&args)?;
             if !args.is_empty() {
                 return Err(args.error("expected one relative glob"));
             }
             let body;
             braced!(body in input);
             sections.push(Section {
-                selector: Some(glob),
+                selector: Some(written),
+                selectors: expanded,
                 location: origin.locate(keyword.span),
                 policy: policy(&body, origin)?,
             });
@@ -409,6 +542,7 @@ fn declaration(input: ParseStream, origin: &Origin) -> syn::Result<Declaration> 
         } else {
             sections.push(Section {
                 selector: None,
+                selectors: vec![],
                 location: origin.locate(input.span()),
                 policy: policy(input, origin)?,
             });
@@ -417,13 +551,12 @@ fn declaration(input: ParseStream, origin: &Origin) -> syn::Result<Declaration> 
     Ok(Declaration(sections))
 }
 
-pub fn selects(owner: &str, candidate: &str, glob: &str) -> bool {
-    within(candidate, owner)
-        && matches_path(
-            glob,
-            candidate[owner.len()..].trim_start_matches("::"),
-            true,
-        )
+/// Whether one of the relative `globs` of a `for(...)` in `owner` selects `candidate`.
+pub fn selects(owner: &str, candidate: &str, globs: &[String]) -> bool {
+    within(candidate, owner) && {
+        let relative = candidate[owner.len()..].trim_start_matches("::");
+        globs.iter().any(|glob| matches_path(glob, relative, true))
+    }
 }
 
 impl Rule {
@@ -449,7 +582,7 @@ impl Policy {
             targets, location, ..
         } in self.rules.iter_mut().chain(&mut self.transitive)
         {
-            for target in targets {
+            for target in targets.iter_mut() {
                 if let Some((path, exact)) = prelude.macro_alias(&target.path, target.exact) {
                     *target = Target { path, exact };
                     continue;
@@ -473,6 +606,16 @@ impl Policy {
                     .collect::<Vec<_>>()
                     .join("::");
             }
+            // Two spellings of one target, such as `self::a` and `crate::m::a` in
+            // `crate::m`, are one target.
+            let mut distinct: Vec<Target> = vec![];
+            targets.retain(|target| {
+                let new = !distinct.contains(target);
+                if new {
+                    distinct.push(target.clone());
+                }
+                new
+            });
         }
         Ok(())
     }
@@ -573,8 +716,15 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
                 if why.is_some() {
                     break;
                 }
-                spans.push(args.span());
-                targets.push(target(&args)?);
+                // A group gives several targets with the span of the one written. A
+                // target the rule already has is dropped.
+                let span = args.span();
+                for target in target(&args)? {
+                    if !targets.contains(&target) {
+                        spans.push(span);
+                        targets.push(target);
+                    }
+                }
                 if !args.is_empty() {
                     args.parse::<Token![,]>()?;
                 }
@@ -1276,6 +1426,273 @@ mod tests {
                 "{declaration}: {text}"
             );
         }
+    }
+
+    // The targets of the first rule, as they are displayed.
+    fn targets(body: &str) -> Vec<String> {
+        let declaration = parse(body).unwrap_or_else(|e| panic!("{body}: {e:?}"));
+        let policy = &declaration.0[0].policy;
+        let rule = policy.rules.iter().chain(&policy.transitive).next();
+        rule.unwrap()
+            .targets
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    }
+
+    #[test]
+    fn groups_expand_to_targets_left_to_right_and_depth_first() {
+        for (list, expected) in [
+            ("crate::a::{self, b::*}", vec!["crate::a", "crate::a::b::*"]),
+            ("::{std::fs, tokio}", vec!["::std::fs", "::tokio"]),
+            (
+                "exact(crate::a::{b, c})",
+                vec!["exact(crate::a::b)", "exact(crate::a::c)"],
+            ),
+            ("super::{x, y}", vec!["super::x", "super::y"]),
+            ("self::{self, x}", vec!["self", "self::x"]),
+            ("super::super::{x}", vec!["super::super::x"]),
+            (
+                "crate::infra::{db, http, filesystem}, ::std::{fs, net, process}, ::tokio::{fs, net}",
+                vec![
+                    "crate::infra::db",
+                    "crate::infra::http",
+                    "crate::infra::filesystem",
+                    "::std::fs",
+                    "::std::net",
+                    "::std::process",
+                    "::tokio::fs",
+                    "::tokio::net",
+                ],
+            ),
+            (
+                "crate::{ domain::{entities, value_objects}, application::ports, shared, }",
+                vec![
+                    "crate::domain::entities",
+                    "crate::domain::value_objects",
+                    "crate::application::ports",
+                    "crate::shared",
+                ],
+            ),
+            // Groups nest to any depth, and `self` names the path before its own group.
+            (
+                "crate::{a::{b::{self, c}, d}, e}",
+                vec!["crate::a::b", "crate::a::b::c", "crate::a::d", "crate::e"],
+            ),
+            (
+                "crate::**::{self, *::{x, **}}",
+                vec!["crate::**", "crate::**::*::x", "crate::**::*::**"],
+            ),
+            ("crate::{self}", vec!["crate"]),
+            ("::{a::{self}}", vec!["::a"]),
+            // A target the rule already has is dropped, an exact one apart from a plain.
+            (
+                "crate::a, crate::{a, b, a}, exact(crate::{a, a}), crate::b",
+                vec!["crate::a", "crate::b", "exact(crate::a)"],
+            ),
+            (
+                "crate::{a, b}, reason = \"why\"",
+                vec!["crate::a", "crate::b"],
+            ),
+        ] {
+            for operation in ["deny", "allow", "allow_only", "forbid"] {
+                let body = format!("outgoing {{ {operation}({list}); }}");
+                assert_eq!(targets(&body), expected, "{body}");
+            }
+        }
+        assert_eq!(
+            targets("outgoing { deny_transitive(crate::{a, b::{c, d}}); }"),
+            ["crate::a", "crate::b::c", "crate::b::d"]
+        );
+        assert_eq!(
+            targets("incoming(fn) { deny(crate::{a, b}); }"),
+            ["crate::a", "crate::b"]
+        );
+    }
+
+    #[test]
+    fn reject_malformed_groups_at_the_offending_token() {
+        let column = |body: &str, at: &str| 19 + body.find(at).unwrap() + 1;
+        const PREFIX: &str = "expected crate::, self::, super:: or ::";
+        for (declaration, at, message) in [
+            (
+                "outgoing { deny(crate::{a, b}::c); }",
+                "::c",
+                "a group ends its path; nothing can follow it",
+            ),
+            (
+                "outgoing { deny(crate::{a::{b}::c}); }",
+                "::c",
+                "a group ends its path; nothing can follow it",
+            ),
+            (
+                "outgoing { deny(crate::a::{}); }",
+                "});",
+                "expected at least one path in the group",
+            ),
+            (
+                "outgoing { deny(crate::a::{b, c::{}}); }",
+                "}});",
+                "expected at least one path in the group",
+            ),
+            ("outgoing { deny({crate::a}); }", "{crate", PREFIX),
+            ("outgoing { deny({crate::a, ::std}); }", "{crate", PREFIX),
+            ("outgoing { deny(exact({crate::a})); }", "{crate", PREFIX),
+            ("outgoing { deny(a::{b, c}); }", "a::", PREFIX),
+            (
+                "outgoing { deny(crate::{crate::a}); }",
+                "crate::a}",
+                "crate, super and :: go before the group, not inside it",
+            ),
+            (
+                "outgoing { deny(crate::{a, super::b}); }",
+                "super",
+                "crate, super and :: go before the group, not inside it",
+            ),
+            (
+                "outgoing { deny(crate::{::std}); }",
+                "::std",
+                "crate, super and :: go before the group, not inside it",
+            ),
+            ("outgoing { deny(crate::{{a}}); }", "{a}", "expected ident"),
+            (
+                "outgoing { deny(crate::a::{self::b}); }",
+                "self",
+                "self in a group stands alone; write the segments without self::",
+            ),
+            (
+                "outgoing { deny(::{self, std}); }",
+                "self",
+                "self in a group stands for the path before the group, and there is none",
+            ),
+            ("outgoing { deny(crate::{a b}); }", "b}", "expected `,`"),
+            ("outgoing { deny(crate::{,}); }", ",}", "expected ident"),
+            (
+                "outgoing { deny(exact(crate::{a}, crate::b)); }",
+                ", crate::b",
+                "expected one path",
+            ),
+            (
+                "outgoing { deny_transitive(crate::a, ::{b, c}); }",
+                "::{b",
+                "deny_transitive requires local crate paths",
+            ),
+            (
+                "for({self, a}) { acyclic(); }",
+                "self",
+                "self in a group stands for the path before the group, and there is none",
+            ),
+            (
+                "for({crate::a, super::b, a}) { acyclic(); }",
+                "crate::a",
+                "write it without crate, self, super or ::",
+            ),
+            (
+                "for({a, super::b}) { acyclic(); }",
+                "super",
+                "write it without crate, self, super or ::",
+            ),
+            (
+                "for(a::{b, ::c}) { acyclic(); }",
+                "::c",
+                "write it without crate, self, super or ::",
+            ),
+            (
+                "for(crate::a) { acyclic(); }",
+                "crate",
+                "write it without crate, self, super or ::",
+            ),
+            (
+                "for(self::a) { acyclic(); }",
+                "self",
+                "write it without crate, self, super or ::",
+            ),
+            (
+                "for(self) { acyclic(); }",
+                "self",
+                "write it without crate, self, super or ::",
+            ),
+            (
+                "for(::a) { acyclic(); }",
+                "::a",
+                "write it without crate, self, super or ::",
+            ),
+            (
+                "for({}) { acyclic(); }",
+                "}) {",
+                "expected at least one path in the group",
+            ),
+            ("for(a::{b, c::}) { acyclic(); }", "}) {", "expected ident"),
+        ] {
+            let Err((location, text)) = parse(declaration) else {
+                panic!("{declaration} parsed");
+            };
+            assert!(text.ends_with(message), "{declaration}: {text}");
+            assert_eq!(
+                (location.line, location.column),
+                (3, column(declaration, at)),
+                "{declaration}: {text}"
+            );
+        }
+    }
+
+    #[test]
+    fn selectors_expand_groups_anywhere_in_the_glob() {
+        for (written, shown, expected) in [
+            ("a", "a", vec!["a"]),
+            ("{a, b,}", "{a,b}", vec!["a", "b"]),
+            (
+                "{a, b}::**::{c, d}",
+                "{a,b}::**::{c,d}",
+                vec!["a::**::c", "a::**::d", "b::**::c", "b::**::d"],
+            ),
+            (
+                "a::{self, b::{c, d}, *}",
+                "a::{self,b::{c,d},*}",
+                vec!["a", "a::b::c", "a::b::d", "a::*"],
+            ),
+            (
+                "{a::b, c}::{self, d}::e",
+                "{a::b,c}::{self,d}::e",
+                vec!["a::b::e", "a::b::d::e", "c::e", "c::d::e"],
+            ),
+            ("{{a, b}::x, c}", "{{a,b}::x,c}", vec!["a::x", "b::x", "c"]),
+            // Each distinct glob once.
+            ("{a, b, a}::{c, c}", "{a,b,a}::{c,c}", vec!["a::c", "b::c"]),
+        ] {
+            let body = format!("for({written}) {{ acyclic(); }}");
+            let declaration = parse(&body).unwrap_or_else(|e| panic!("{body}: {e:?}"));
+            let section = &declaration.0[0];
+            assert_eq!(section.selector.as_deref(), Some(shown), "{body}");
+            assert_eq!(section.selectors, expected, "{body}");
+        }
+        // Repeated choices do not multiply: 40 groups of two give 41 globs, not 2^40.
+        let body = format!("for(a{}) {{ acyclic(); }}", "::{self, b}".repeat(40));
+        assert_eq!(parse(&body).unwrap().0[0].selectors.len(), 41);
+        let plain = parse("acyclic();").unwrap();
+        assert_eq!(plain.0[0].selector, None);
+        assert!(plain.0[0].selectors.is_empty());
+    }
+
+    #[test]
+    fn a_selector_selects_what_any_of_its_globs_matches() {
+        let globs = ["a::**::c".to_owned(), "b".to_owned()];
+        for (candidate, expected) in [
+            ("crate::m::a::c", true),
+            ("crate::m::a::x::y::c", true),
+            ("crate::m::b", true),
+            ("crate::m::b::c", false),
+            ("crate::m::a", false),
+            ("crate::m", false),
+            ("crate::a::c", false),
+        ] {
+            assert_eq!(
+                super::selects("crate::m", candidate, &globs),
+                expected,
+                "{candidate}"
+            );
+        }
+        assert!(!super::selects("crate::m", "crate::m::b", &[]));
     }
 
     #[test]
