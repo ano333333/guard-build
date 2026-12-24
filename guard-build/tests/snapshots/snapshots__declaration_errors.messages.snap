@@ -2,7 +2,7 @@
 source: guard-build/tests/snapshots.rs
 description: inspect(tests/declaration_errors/lib.rs) with the default cfg
 ---
-errors: 29
+errors: 33
   tests/declaration_errors/lib.rs:10: unexpected end of input, expected default(allow|deny) or default(local|external, allow|deny), each with an optional reason = "..." at the end
   tests/declaration_errors/lib.rs:11: expected default(allow|deny) or default(local|external, allow|deny), each with an optional reason = "..." at the end
   tests/declaration_errors/lib.rs:12: expected allow or deny
@@ -10,7 +10,7 @@ errors: 29
   tests/declaration_errors/lib.rs:14: expected local or external
   tests/declaration_errors/lib.rs:15: expected one relative glob
   tests/declaration_errors/lib.rs:16: nested for is not supported
-  tests/declaration_errors/lib.rs:17: acyclic takes only reason = "..."
+  tests/declaration_errors/lib.rs:17: acyclic takes only depth = N and reason = "..."
   tests/declaration_errors/lib.rs:18: reexport was removed; incoming now covers both use and pub use
   tests/declaration_errors/lib.rs:19: expected acyclic(), outgoing or incoming
   tests/declaration_errors/lib.rs:20: deny_transitive requires outgoing
@@ -26,6 +26,10 @@ errors: 29
   tests/declaration_errors/lib.rs:39: direct(...) requires outgoing; an incoming target is the using module, not a definition
   tests/declaration_errors/lib.rs:3: super above crate root
   tests/declaration_errors/lib.rs:40: direct(...) requires a local path; the modules of an external crate are not read
+  tests/declaration_errors/lib.rs:42: depth takes an integer literal of 1 or more
+  tests/declaration_errors/lib.rs:43: duplicate depth
+  tests/declaration_errors/lib.rs:44: depth takes an integer literal of 1 or more
+  tests/declaration_errors/lib.rs:45: depth takes an integer literal of 1 or more
   tests/declaration_errors/lib.rs:4: unexpected end of input, expected at least one incoming item kind or usage
   tests/declaration_errors/lib.rs:5: expected trait, inherent, fn, struct, enum, union, type, const, static, macro, implement or construct
   tests/declaration_errors/lib.rs:6: duplicate incoming item kind

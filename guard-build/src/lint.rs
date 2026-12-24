@@ -34,6 +34,9 @@ fn local_outgoing(rule: &RuleInfo) -> bool {
 }
 
 fn text<'a>(rule: &RuleInfo, targets: impl IntoIterator<Item = &'a Target>) -> String {
+    if rule.operation == Operation::Acyclic {
+        return rule.declaration();
+    }
     model::declaration(&rule.directions, rule.operation, &rule.domains, targets)
 }
 
@@ -239,7 +242,8 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
                 let has_external = rule.targets.iter().any(|t| !local(t));
                 (text(rule, &rule.targets), has_local, has_external)
             }
-            // A cycle needs two modules inside the owner.
+            // A cycle needs two vertices, and the owner is the only one without a
+            // submodule, whatever the depth.
             Operation::Acyclic => {
                 if analysis
                     .modules
@@ -252,7 +256,10 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
                 out.push(about(
                     rule,
                     "ineffective_rule",
-                    format!("acyclic() in {owner} never applies: it has no submodules"),
+                    format!(
+                        "{} in {owner} never applies: it has no submodules",
+                        rule.declaration()
+                    ),
                 ));
                 continue;
             }
@@ -313,18 +320,25 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
             // Only when both rules reach the same modules is one of them removable.
             if a.operation == b.operation
                 && a.domains == b.domains
+                && a.depth == b.depth
                 && analysis.blocks[a.block].selected == analysis.blocks[b.block].selected
                 && same_directions(a, b)
                 && same_targets(&a.targets, &b.targets, universe)
             {
                 let (x, y) = (text(a, &a.targets), text(b, &b.targets));
-                if pairs.insert((a.block, b.block, x.clone(), y.clone())) {
+                // The instances a for section yields share their places and are
+                // reported once. Two rules of one block that read the same, such as
+                // the second and third of three acyclic(), are told apart by theirs.
+                let places = (a.location.clone(), b.location.clone());
+                if pairs.insert((a.block, b.block, x.clone(), y.clone(), places)) {
                     out.push(about(
                         b,
                         "redundant_rule",
                         format!("{y} in {} repeats {x} at {}", b.owner, a.location),
                     ));
                 }
+                // One warning for a rule, about the first rule it repeats.
+                break;
             }
         }
     }

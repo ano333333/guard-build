@@ -120,14 +120,13 @@ impl Rule {
 #[derive(Clone)]
 pub struct Policy {
     pub rules: Vec<Rule>,
-    /// The `acyclic()` of the section, if any.
-    pub acyclic: Option<Acyclic>,
+    /// Every `acyclic(...)` of the section, in the order written. Each is a rule of its
+    /// own, also one that repeats another.
+    pub acyclic: Vec<Acyclic>,
     pub transitive: Vec<Rule>,
     /// The range of each `incoming(item = ...)` header of the section, also of one
     /// without rules.
     pub ranges: Vec<Range>,
-    /// Rule id of acyclic(), when present.
-    pub id: usize,
 }
 
 /// The range of one `incoming(item = ...)` header.
@@ -143,7 +142,12 @@ pub struct Range {
 pub struct Acyclic {
     /// The `acyclic` name.
     pub location: Location,
+    /// The N of `depth = N`, at least 1: how many levels below the owner stay apart.
+    /// None for `acyclic()`, which keeps every module apart.
+    pub depth: Option<usize>,
     pub reason: Option<String>,
+    /// Index into the analysis rule list, assigned after selector expansion.
+    pub id: usize,
 }
 
 /// The opening delimiter of a token tree, to turn positions in the text between the
@@ -403,6 +407,24 @@ fn reason(input: ParseStream) -> syn::Result<Option<String>> {
         return Ok(None);
     }
     let name: Ident = input.parse()?;
+    let value = reason_value(input)?;
+    if !input.is_empty() {
+        input.parse::<Token![,]>()?;
+    }
+    if at_reason(input) {
+        return Err(syn::Error::new(input.span(), "duplicate reason"));
+    }
+    if !input.is_empty() {
+        return Err(syn::Error::new(
+            name.span(),
+            "reason must be the last argument",
+        ));
+    }
+    Ok(Some(value))
+}
+
+// The `= "..."` after the name `reason`.
+fn reason_value(input: ParseStream) -> syn::Result<String> {
     input.parse::<Token![=]>()?;
     let text: syn::LitStr = input.parse()?;
     if !text.suffix().is_empty() {
@@ -417,19 +439,43 @@ fn reason(input: ParseStream) -> syn::Result<Option<String>> {
     if value.is_empty() {
         return Err(syn::Error::new(text.span(), "reason must not be empty"));
     }
-    if !input.is_empty() {
-        input.parse::<Token![,]>()?;
+    Ok(value)
+}
+
+// The arguments of `acyclic(...)`: `depth = N` and `reason = "..."`, each at most once,
+// in either order, with an optional comma at the end. Unlike in the other operations
+// the reason need not be last, since both arguments are named. N is an integer literal
+// of 1 or more without a suffix.
+fn acyclic_arguments(input: ParseStream) -> syn::Result<(Option<usize>, Option<String>)> {
+    const DEPTH: &str = "depth takes an integer literal of 1 or more";
+    let (mut depth, mut why) = (None, None);
+    while !input.is_empty() {
+        let name = (input.fork().parse::<Ident>().ok())
+            .filter(|name| name == "depth" || name == "reason")
+            .ok_or_else(|| input.error("acyclic takes only depth = N and reason = \"...\""))?;
+        input.parse::<Ident>()?;
+        if name == "depth" {
+            if depth.is_some() {
+                return Err(syn::Error::new(name.span(), "duplicate depth"));
+            }
+            input.parse::<Token![=]>()?;
+            let at = input.span();
+            let literal: syn::LitInt = input.parse().map_err(|_| syn::Error::new(at, DEPTH))?;
+            let value = (literal.base10_parse::<usize>().ok())
+                .filter(|&n| n >= 1 && literal.suffix().is_empty())
+                .ok_or_else(|| syn::Error::new(literal.span(), DEPTH))?;
+            depth = Some(value);
+        } else {
+            if why.is_some() {
+                return Err(syn::Error::new(name.span(), "duplicate reason"));
+            }
+            why = Some(reason_value(input)?);
+        }
+        if !input.is_empty() {
+            input.parse::<Token![,]>()?;
+        }
     }
-    if at_reason(input) {
-        return Err(syn::Error::new(input.span(), "duplicate reason"));
-    }
-    if !input.is_empty() {
-        return Err(syn::Error::new(
-            name.span(),
-            "reason must be the last argument",
-        ));
-    }
-    Ok(Some(value))
+    Ok((depth, why))
 }
 
 // One written target: a path, `exact(path)` or `direct(path)`. A group makes it several
@@ -755,7 +801,7 @@ impl Policy {
 
 fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
     let mut rules = vec![];
-    let mut acyclic = None;
+    let mut acyclic = vec![];
     let mut transitive = vec![];
     let mut ranges = vec![];
     while !input.is_empty() && !input.peek(Token![for]) {
@@ -763,18 +809,13 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
         if name == "acyclic" {
             let args;
             parenthesized!(args in input);
-            let reason = reason(&args)?;
-            if !args.is_empty() {
-                return Err(args.error("acyclic takes only reason = \"...\""));
-            }
+            let (depth, reason) = acyclic_arguments(&args)?;
             input.parse::<Token![;]>()?;
-            // A section has one acyclic(): a repeated one replaces the earlier, as it
-            // always did, but the first reason written stays, like that of a default
-            // declared twice.
-            let earlier = acyclic.take().and_then(|a: Acyclic| a.reason);
-            acyclic = Some(Acyclic {
+            acyclic.push(Acyclic {
                 location: origin.locate(name.span()),
-                reason: earlier.or(reason),
+                depth,
+                reason,
+                id: 0,
             });
             continue;
         }
@@ -938,7 +979,6 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
         acyclic,
         transitive,
         ranges,
-        id: 0,
     })
 }
 
@@ -1819,18 +1859,11 @@ mod tests {
                 "{declaration:?}"
             );
         }
-        // acyclic() written twice in a section is one rule, with the first reason.
-        for declaration in [
-            "acyclic(reason = \"first\"); acyclic();",
-            "acyclic(); acyclic(reason = \"first\");",
-            "acyclic(reason = \"first\"); acyclic(reason = \"second\");",
-        ] {
-            assert_eq!(
-                reasons(declaration),
-                [Some("first".to_owned())],
-                "{declaration}"
-            );
-        }
+        // Each acyclic(...) of a section is a rule of its own, with its own reason.
+        assert_eq!(
+            reasons("acyclic(reason = \"first\"); acyclic(); acyclic(reason = \"third\");"),
+            [Some("first".to_owned()), None, Some("third".to_owned())]
+        );
         // One reason for one rule; a rule without one has none.
         assert_eq!(
             reasons(
@@ -1951,7 +1984,7 @@ mod tests {
             (
                 "acyclic(crate::a, reason = \"x\");",
                 "crate",
-                "acyclic takes only reason = \"...\"",
+                "acyclic takes only depth = N and reason = \"...\"",
             ),
         ] {
             let Err((location, text)) = parse(declaration) else {
@@ -2393,6 +2426,101 @@ mod tests {
             );
         }
         assert!(!super::selects("crate::m", "crate::m::b", &[]));
+    }
+
+    // The depth and reason of each acyclic(...), in declaration order.
+    fn acyclic(body: &str) -> Vec<(Option<usize>, Option<String>)> {
+        let declaration = parse(body).unwrap_or_else(|e| panic!("{body}: {e:?}"));
+        (declaration.0.iter())
+            .flat_map(|section| &section.policy.acyclic)
+            .map(|a| (a.depth, a.reason.clone()))
+            .collect()
+    }
+
+    #[test]
+    fn acyclic_takes_a_depth_and_a_reason_in_either_order() {
+        let why = || Some("why".to_owned());
+        for (declaration, expected) in [
+            ("acyclic();", (None, None)),
+            ("acyclic(depth = 1);", (Some(1), None)),
+            ("acyclic(depth = 12,);", (Some(12), None)),
+            ("acyclic(reason = \"why\");", (None, why())),
+            ("acyclic(depth = 1, reason = \"why\");", (Some(1), why())),
+            ("acyclic(reason = \"why\", depth = 1);", (Some(1), why())),
+            ("acyclic(reason = \"why\", depth = 2,);", (Some(2), why())),
+            ("for(*) { acyclic(depth = 3); }", (Some(3), None)),
+        ] {
+            assert_eq!(acyclic(declaration), [expected], "{declaration}");
+        }
+        // Several in one section are rules of their own, in the order written.
+        let section = "acyclic(); acyclic(depth = 1); outgoing { deny(crate::a); } acyclic();";
+        assert_eq!(
+            acyclic(section),
+            [(None, None), (Some(1), None), (None, None)]
+        );
+        let Declaration(sections) = parse(section).unwrap();
+        let columns: Vec<_> = (sections[0].policy.acyclic.iter())
+            .map(|a| (a.location.column, a.location.end_column))
+            .collect();
+        assert_eq!(columns, [(20, 27), (31, 38), (80, 87)]);
+    }
+
+    #[test]
+    fn reject_a_depth_that_is_no_positive_integer_and_repeated_or_unknown_arguments() {
+        const DEPTH: &str = "depth takes an integer literal of 1 or more";
+        const NAMES: &str = "acyclic takes only depth = N and reason = \"...\"";
+        let column = |body: &str, at: &str| 19 + body.find(at).unwrap() + 1;
+        for (declaration, at, message) in [
+            ("acyclic(depth = 0);", "0", DEPTH),
+            ("acyclic(depth = -1);", "-1", DEPTH),
+            ("acyclic(depth = 1.5);", "1.5", DEPTH),
+            ("acyclic(depth = \"1\");", "\"1\"", DEPTH),
+            ("acyclic(depth = one);", "one", DEPTH),
+            ("acyclic(depth = 1usize);", "1usize", DEPTH),
+            ("acyclic(depth = 99999999999999999999999);", "9999", DEPTH),
+            ("acyclic(depth = );", ");", DEPTH),
+            ("acyclic(depth);", ");", "expected `=`"),
+            (
+                "acyclic(depth = 1, depth = 2);",
+                "depth = 2",
+                "duplicate depth",
+            ),
+            (
+                "acyclic(depth = 1, depth = 1);",
+                "depth = 1);",
+                "duplicate depth",
+            ),
+            (
+                "acyclic(depth = 1, reason = \"x\", depth = 2);",
+                "depth = 2",
+                "duplicate depth",
+            ),
+            (
+                "acyclic(reason = \"x\", depth = 1, reason = \"y\");",
+                "reason = \"y\"",
+                "duplicate reason",
+            ),
+            (
+                "acyclic(depth = 1 reason = \"x\");",
+                "reason",
+                "expected `,`",
+            ),
+            ("acyclic(crate::a);", "crate", NAMES),
+            ("acyclic(depth = 1, crate::a);", "crate", NAMES),
+            ("acyclic(layers = 1);", "layers", NAMES),
+            ("acyclic(1);", "1", NAMES),
+            ("acyclic(, depth = 1);", ", depth", NAMES),
+        ] {
+            let Err((location, text)) = parse(declaration) else {
+                panic!("{declaration} parsed");
+            };
+            assert!(text.ends_with(message), "{declaration}: {text}");
+            assert_eq!(
+                (location.line, location.column),
+                (3, column(declaration, at)),
+                "{declaration}: {text}"
+            );
+        }
     }
 
     #[test]

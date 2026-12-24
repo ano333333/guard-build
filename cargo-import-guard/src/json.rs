@@ -70,6 +70,8 @@ fn rule(analysis: &Analysis, r: &RuleInfo) -> Value {
         "selector": block.selector,
         // The globs the groups of the selector expand to.
         "selectors": block.selectors,
+        // The N of acyclic(depth = N); null for acyclic() and every other rule.
+        "depth": r.depth,
         "reason": r.reason,
         "decisions": r.decisions,
         "violations": r.violations,
@@ -130,7 +132,7 @@ fn paths(analysis: &Analysis, indexes: &[usize]) -> Vec<Value> {
         .iter()
         .map(|&i| {
             let p = &analysis.paths[i];
-            json!({"rule": p.rule, "description": describe(analysis, p.rule), "path": p.path, "locations": p.locations.iter().map(ToString::to_string).collect::<Vec<_>>()})
+            json!({"rule": p.rule, "description": describe(analysis, p.rule), "path": p.path, "steps": p.steps.iter().map(|(from, to)| json!({"from": from, "to": to})).collect::<Vec<_>>(), "locations": p.locations.iter().map(ToString::to_string).collect::<Vec<_>>()})
         })
         .collect()
 }

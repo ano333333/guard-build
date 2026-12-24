@@ -28,8 +28,12 @@ impl NodeId {
 pub enum Note {
     /// A selector that selects no module.
     NoMatch,
-    /// The node declares acyclic(), or a module collapsed into it, `scope`, does.
-    Acyclic { scope: Option<String> },
+    /// The node declares acyclic() or, with a `depth`, acyclic(depth = N), or a module
+    /// collapsed into it, `scope`, does.
+    Acyclic {
+        scope: Option<String>,
+        depth: Option<usize>,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -132,7 +136,7 @@ pub enum Fact {
     Decision(Decision),
     /// deny_transitive rules forbidding any path (effective view).
     Transitive { rules: BTreeSet<usize> },
-    /// acyclic() and deny_transitive violations passing this step (effective view), as
+    /// acyclic(...) and deny_transitive violations passing this step (effective view), as
     /// indexes into `Analysis::paths`.
     Paths { paths: Vec<usize> },
 }
@@ -189,11 +193,15 @@ mod tests {
     fn modules_win_over_patterns_and_notes_are_unique() {
         let mut model = ViewModel::default();
         let id = NodeId::path("crate::a");
-        model.note(&id, Note::Acyclic { scope: None });
+        let note = Note::Acyclic {
+            scope: None,
+            depth: None,
+        };
+        model.note(&id, note.clone());
         model.node(&id, Shape::Pattern);
-        model.note(&id, Note::Acyclic { scope: None });
+        model.note(&id, note.clone());
         let node = &model.nodes[&id];
         assert_eq!(node.shape, Shape::Module);
-        assert_eq!(node.notes, [Note::Acyclic { scope: None }]);
+        assert_eq!(node.notes, [note]);
     }
 }

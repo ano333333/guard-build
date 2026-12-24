@@ -38,3 +38,8 @@ mod group_prefix { architecture! { outgoing { deny({crate::a}); } } }
 // direct(...) names definitions: of a local module, and for outgoing only.
 mod direct_incoming { architecture! { incoming { deny(direct(crate::a)); } } }
 mod direct_external { architecture! { outgoing { deny(direct(::std::fs)); } } }
+// acyclic takes depth = N with N of 1 or more, and each named argument once.
+mod acyclic_depth_zero { architecture! { acyclic(depth = 0); } }
+mod acyclic_depth_twice { architecture! { acyclic(depth = 1, depth = 2); } }
+mod acyclic_depth_negative { architecture! { acyclic(depth = -1); } }
+mod acyclic_depth_text { architecture! { acyclic(depth = "1"); } }

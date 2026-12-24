@@ -518,12 +518,19 @@ pub fn structured(analysis: &Analysis) -> String {
         .paths
         .iter()
         .map(|p| {
-            format!(
+            let mut text = format!(
                 "  {} by {}\n    at {}",
                 p.path.join(" -> "),
                 names.rule(p.rule),
                 list(p.locations.iter().map(|l| normalize(&l.to_string())))
-            )
+            );
+            // The modules of each step, where a step is not between its own vertices.
+            let vertices = (p.path.windows(2)).map(|pair| (pair[0].clone(), pair[1].clone()));
+            if !vertices.eq(p.steps.iter().cloned()) {
+                let steps = p.steps.iter().map(|(from, to)| format!("{from} -> {to}"));
+                write!(text, "\n    steps {}", list(steps)).unwrap();
+            }
+            text
         })
         .collect();
     paths.sort();

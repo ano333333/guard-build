@@ -60,16 +60,21 @@ fn unchecked(edge: &Edge, qualifier: bool) -> Reference {
 }
 
 // The diagnostic of a reported path: located at its first step, with a note for the rule
-// and one for each step. A deny_transitive path ends with the definition the rule
+// and one for each step. The message names the vertices of the path and each step the
+// modules of the reference that makes it, which differ only under acyclic(depth = N). A deny_transitive path ends with the definition the rule
 // matched in place of its module, since the message names the rule and not the match.
 fn path_violation(found: &PathViolation, rules: &[RuleInfo]) -> Diagnostic {
     let rule = &rules[found.rule];
     let declaration = rule.declaration();
     let mut path: Vec<&str> = found.path.iter().map(String::as_str).collect();
-    if let (Some(last), Some(item)) = (path.last_mut(), &found.item) {
+    let mut steps: Vec<(&str, &str)> = (found.steps.iter())
+        .map(|(from, to)| (from.as_str(), to.as_str()))
+        .collect();
+    if let (Some(last), Some(step), Some(item)) = (path.last_mut(), steps.last_mut(), &found.item) {
         *last = item;
+        step.1 = item;
     }
-    let steps = path.windows(2).zip(&found.locations);
+    let steps = steps.into_iter().zip(&found.locations);
     Diagnostic {
         level: Level::Error,
         code: match rule.operation {
@@ -81,9 +86,9 @@ fn path_violation(found: &PathViolation, rules: &[RuleInfo]) -> Diagnostic {
         rule: Some(found.rule),
         notes: std::iter::once(Note::rule(declaration, &rule.location))
             .chain(rule.reason.as_deref().map(Note::reason))
-            .chain(steps.map(|(pair, location)| Note {
+            .chain(steps.map(|((from, to), location)| Note {
                 label: "step".into(),
-                message: format!("{} -> {}", pair[0], pair[1]),
+                message: format!("{from} -> {to}"),
                 location: Some(location.clone()),
             }))
             .collect(),

@@ -3,12 +3,16 @@ source: guard-build/tests/snapshots.rs
 description: inspect(tests/declaration_errors/lib.rs) with the default cfg
 ---
 valid: false
-errors: 29, warnings: 0
+errors: 33, warnings: 0
 
-modules: 33
+modules: 37
   crate
   crate::a
   crate::acyclic_args
+  crate::acyclic_depth_negative
+  crate::acyclic_depth_text
+  crate::acyclic_depth_twice
+  crate::acyclic_depth_zero
   crate::default_action
   crate::default_domain
   crate::default_empty

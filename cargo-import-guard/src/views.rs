@@ -161,14 +161,15 @@ fn selectors(
     }
 }
 
-/// The edges of one rule, or the acyclic() note on its owner.
+/// The edges of one rule, or the acyclic(...) note on its owner.
 fn rule_edges(analysis: &Analysis, filters: &Filters, rule: &RuleInfo, model: &mut ViewModel) {
     let owner_path = module_node(&rule.owner, filters);
     let owner = NodeId::path(owner_path.as_str());
     if rule.operation == Operation::Acyclic {
         if focused(filters, &[&rule.owner]) {
             let scope = (owner_path != rule.owner).then(|| rule.owner.clone());
-            model.note(&owner, Note::Acyclic { scope });
+            let depth = rule.depth;
+            model.note(&owner, Note::Acyclic { scope, depth });
         }
         return;
     }
@@ -289,22 +290,23 @@ fn usage(analysis: &Analysis, filters: &Filters) -> BTreeMap<(String, String), U
     found
 }
 
-/// acyclic() and deny_transitive violations, keyed by every collapsed step they pass.
+/// acyclic(...) and deny_transitive violations, keyed by every collapsed step they pass.
+/// A step is the pair of modules its reference leads between ([`PathViolation::steps`]),
+/// which under acyclic(depth = N) lie inside the vertices the diagnostic names.
 /// Paths have no kind and no usage, so --kind hides them.
+///
+/// [`PathViolation::steps`]: import_guard_build::PathViolation::steps
 fn path_steps(analysis: &Analysis, filters: &Filters) -> BTreeMap<(String, String), Vec<usize>> {
     let mut steps = BTreeMap::<_, Vec<usize>>::new();
     if classified(filters) {
         return steps;
     }
     for (index, path) in analysis.paths.iter().enumerate() {
-        for pair in path.path.windows(2) {
-            if !focused(filters, &[&pair[0], &pair[1]]) {
+        for (source, target) in &path.steps {
+            if !focused(filters, &[source, target]) {
                 continue;
             }
-            let (from, to) = (
-                module_node(&pair[0], filters),
-                module_node(&pair[1], filters),
-            );
+            let (from, to) = (module_node(source, filters), module_node(target, filters));
             if from != to {
                 steps.entry((from, to)).or_default().push(index);
             }
@@ -498,7 +500,8 @@ pub fn effective(analysis: &Analysis, filters: &Filters) -> ViewModel {
     {
         let owner = NodeId::path(module_node(&rule.owner, filters));
         if model.nodes.contains_key(&owner) {
-            model.note(&owner, Note::Acyclic { scope: None });
+            let depth = rule.depth;
+            model.note(&owner, Note::Acyclic { scope: None, depth });
         }
     }
     model

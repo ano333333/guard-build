@@ -657,6 +657,7 @@ import_guard::architecture! {
   バイト文字列、C 文字列、接尾辞付きのリテラル、文字列以外の値は宣言エラーです。
 - 引数の最後に1つだけ書けます。後ろのカンマは任意です。`deny(reason = "...", crate::a)` のように対象より前に書いた場合や、
   `reason` を2つ書いた場合は宣言エラーです。
+  `acyclic` だけは引数が全て名前付きなので、`acyclic(reason = "...", depth = 1)` のように `depth` より前にも書けます。
 - 対象のない `allow_only(reason = "...")`、`default(deny, reason = "...")`、`acyclic(reason = "...")` も書けます。
 - 1つの規則に1つの理由で、規則の全ての対象で共有します。判定には影響しません。
   規則の表示（`deny(crate::stores)` など）にも含めないので、理由だけが違う同じ規則は `redundant_rule` として報告します。
@@ -679,7 +680,7 @@ src/widgets/editor.rs:24: crate::widgets::editor -> crate::stores::Store violate
 - `allow` と `expect` の理由は違反には表示しません。`unused_allow` と `unfulfilled_expect` のほかは `cargo import-guard graph --format json` の `rules` で確認できます。
 - 同じモジュール・同じ方向で同じ既定を複数の規則が宣言している場合（`default(local, deny)` が2つ、`allow_only` が2つ、
   `allow_only` と `default(deny)` など）、違反に表示する規則は最初の規則のままで、理由は宣言順で最初に理由を持つ規則のものです。
-- 1つの節に `acyclic` を複数書いた場合は従来どおり1つの規則として扱い、理由は最初に書かれたものを使います。
+- 1つの節に `acyclic` を複数書いた場合は、それぞれが別の規則で、理由も規則ごとです。
 - 文字列に改行を含めた場合、2行目以降は4スペースの字下げで続けます。ソース上の改行が CRLF でも、理由の中の改行は LF として扱います。
 
 ## 解析範囲
@@ -712,7 +713,7 @@ for issue in &issues {
 | `message` | 位置を含まない本文。競合と `redundant_rule` だけは、相手の規則を `ファイル:行` 付きで本文に含みます |
 | `location` | 主位置。違反では参照、経路の違反では最初の段の参照、宣言エラーではエラーのあるトークン、競合では本文で先に挙げた規則、警告では規則です |
 | `rule` | 対応する規則の `Analysis::rules` の添字 |
-| `notes` | 補足。`rule`（規則の宣言と位置）、`reason`（規則の `reason = "..."` の文字列。位置なし）、`step`（経路の各段）があります。`reason` は対応する `rule` の直後に入ります |
+| `notes` | 補足。`rule`（規則の宣言と位置）、`reason`（規則の `reason = "..."` の文字列。位置なし）、`step`（経路の各段。その段を作った参照の位置と、参照元と参照先のモジュール）があります。`reason` は対応する `rule` の直後に入ります |
 
 `Location` はファイル、開始の行と列、終了の行と列を持ちます。行と列は 1 始まりで、列は文字数、終了位置は範囲に含みません。
 参照の位置は、参照の最初のトークンからその構文の終わりまでです。
@@ -738,7 +739,9 @@ build.rs の `check` は警告を1行ごとに `cargo:warning=` として出力�
 | 警告 | `lint名: 規則位置: 本文` |
 
 規則の宣言は `outgoing deny(crate::stores)`、`outgoing(inherent, fn) deny(crate::domain)`、`incoming(struct, enum) allow_only(crate::a)`、`outgoing default(local, deny)`、
-`acyclic()` のように、方向と操作と対象を宣言どおりに示します。
+`acyclic()`、`acyclic(depth = 1)` のように、方向と操作と対象を宣言どおりに示します。
+`acyclic(depth = N)` の経路はまとめた後のモジュールの列で、各段の `step` は実際の参照元と参照先のモジュールです
+（[循環依存を禁止する](#循環依存を禁止する)を参照）。
 `deny_transitive` の経路は、最後の要素をモジュールではなく規則に一致した定義にします
 （例 `crate::entities -> crate::vos -> crate::clients::Client violates outgoing deny_transitive(crate::clients) at src/lib.rs:4`）。
 
@@ -921,12 +924,14 @@ cfg で無効なモジュールや定義は存在しないものとして扱う�
   効果がないと判定するのは、既定を持つパスの種類が全くない場合だけです（例 クレートルートの `default(local, deny)`、
   `incoming { default(deny); }`、自クレート内だけを対象にした `allow_only`、`incoming` で外部パスだけを対象にした `allow_only`）。
   ルートの `outgoing` で外部パスの既定を持つ規則（`default(deny)`、`default(external, ...)`、`allow_only(::std)`、空の `allow_only()`）は有効です。
-- `acyclic()` はサブモジュールのないモジュールでは循環を作れません。`deny_transitive` は経路が部分木を出入りできるため報告しません。
+- `acyclic()` と `acyclic(depth = N)` はサブモジュールのないモジュールでは循環を作れません。`deny_transitive` は経路が部分木を出入りできるため報告しません。
 
 `redundant_rule` は対象の順序や `crate::x` と `crate::x::**` のような同じ集合の書き分けを同一とみなします。
 `direct(P)` 同士は P のパターンが同じ集合を表すとき同一とみなします。`direct(...)` とそれ以外の対象は、
 現在の構成で同じ定義に一致していても同一とみなしません。
 選ぶモジュールの集合が同じ宣言同士だけを比較します。
+`acyclic` は深さが同じもの同士だけを比較します（`acyclic()` と `acyclic(depth = 1)` は重複ではありません）。
+同じ規則を3つ以上書いた場合は、2つ目以降のそれぞれを、最初に重複した規則を相手として1件ずつ報告します。
 `incoming(item = ...)` の規則は、範囲が同じ規則同士だけを比較します。
 `allow_only` 同士は和集合なので、対象が交わらなくても警告しません（旧版の `empty_allow_set` は廃止しました）。
 `default` と `allow_only` は `unused_allow` の対象外で、対象を持たない `default` は `unknown_target` にもなりません。
@@ -1008,6 +1013,59 @@ import_guard::architecture! {
 通常の参照と再公開を含め、検出された定義元への依存を使います。
 親子関係だけでは依存とみなしません。同一モジュール内の参照や範囲外を通る経路は除外します。
 直接の依存が許可されていても検査し、相互に到達できるグループごとに循環の実例を1つ、各参照位置とともに報告します。
+
+### 階層単位で循環を調べる（acyclic(depth = N)）
+
+`acyclic()` はモジュールを1つずつ調べます。次の依存では、どのモジュールも循環していませんが、
+`a` と `b` は互いに依存しています。
+
+```mermaid
+flowchart LR
+    subgraph A[Layer A]
+        A1[a::one]
+        A2[a::two]
+    end
+    subgraph B[Layer B]
+        B1[b::one]
+        B2[b::two]
+    end
+    A1 --> B1
+    B2 --> A2
+```
+
+`acyclic(depth = N)` は、宣言したモジュールから N 段目までのモジュールに、それより深いモジュールをまとめてから循環を調べます。
+
+```rust
+// src/lib.rs
+import_guard::architecture! {
+    acyclic(depth = 1);
+}
+```
+
+```text
+crate::a -> crate::b -> crate::a violates acyclic(depth = 1) at src/lib.rs:2
+  src/a/one.rs:3: crate::a::one -> crate::b::one
+  src/b/two.rs:5: crate::b::two -> crate::a::two
+```
+
+- N は 1 以上の整数リテラルです。`depth = 0`、負の数、接尾辞付きのリテラル（`1usize`）、整数以外は宣言エラーです。
+- `reason` と併記できます。順序は問いません（`acyclic(depth = 1, reason = "...")`、`acyclic(reason = "...", depth = 1)`）。
+  同じ名前を2回書くと宣言エラーです。
+- 調べる単位は、宣言したモジュール自身、その子孫のうち N 段目までの各モジュール、N 段目のモジュールにまとめた
+  それより深いモジュールです。ルートで `depth = 1` なら `crate`、`crate::a`（`crate::a::one` と `crate::a::two` を含む）、`crate::b` です。
+- 両端が宣言したモジュールの部分木にある参照だけを使います。まとめた結果、両端が同じ単位になる参照は使いません。
+  それ以外は `acyclic()` と同じで、直接の依存が許可されていても数え、再公開も含めます。
+- 1行目の経路はまとめた後の単位です。各段には、その段を作った実際の参照を1つ、参照元と参照先のモジュールとともに示します。
+  同じ段に参照が複数あれば、位置（ファイル、行、列の順）が最も前のものを示します。`acyclic()` でも同じ基準で選びます。
+- `acyclic()` と `acyclic(depth = N)` は別の検査で、どちらも他方を含みません。階層の中の循環（`a::one → a::two → a::one`）は
+  `depth = 1` では見えず、上の図のような階層の間の循環は `acyclic()` では見えません。
+  両方を調べるには `acyclic(); acyclic(depth = 1);` のように並べます。1つの宣言に複数書いた `acyclic` はそれぞれ別の規則です。
+- 宣言したモジュール自身も1つの単位です。ルートに置いた場合、`lib.rs` の `pub use a::X;` と `a` の中からの `crate::Error` の参照は
+  循環になります。`acyclic()` でも同じです。
+- `for(features) { acyclic(depth = 1); }` は `features` の子同士の循環を調べます。`features` の外を通る経路は数えません。
+
+`inspect` の `RuleInfo::depth` は N（`acyclic()` と他の規則では `None`）です。`PathViolation::path` はまとめた後の単位の列、
+`PathViolation::steps` は各段の実際の参照元と参照先のモジュールの組で、`acyclic()` と `deny_transitive` では `path` の隣り合う組と同じです。
 
 ## 直接・間接の依存をまとめて禁止する
 
@@ -1132,8 +1190,8 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 
 | ビュー | 内容 |
 |---|---|
-| `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`expect` は `allow` と同じ許可の線で描いてラベルを `expect` とし、未充足なら「(未使用)」の代わりに「(未充足)」を付けます。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は覆うパスの種類ごとに「(境界外の自クレート)」と（`outgoing` では）「(外部クレート)」への禁止の破線、`default(...)` はパスの種類ごとに「(境界外の自クレート)」または「(外部クレート)」への許可の実線か禁止の破線、`acyclic()` はノードの注記、`forbid` は暗い赤の太い破線（JSON の `style` は `forbid`）、`deny_transitive` は紫の太い破線です |
-| `dependencies` | 実際の参照。モジュールの組ごとの参照数と違反数を示します。違反を含む組は赤の太線です。`acyclic()` や `deny_transitive` の違反経路の各段にも注記を付けます |
+| `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`expect` は `allow` と同じ許可の線で描いてラベルを `expect` とし、未充足なら「(未使用)」の代わりに「(未充足)」を付けます。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は覆うパスの種類ごとに「(境界外の自クレート)」と（`outgoing` では）「(外部クレート)」への禁止の破線、`default(...)` はパスの種類ごとに「(境界外の自クレート)」または「(外部クレート)」への許可の実線か禁止の破線、`acyclic()` と `acyclic(depth = N)` は宣言どおりのノードの注記、`forbid` は暗い赤の太い破線（JSON の `style` は `forbid`）、`deny_transitive` は紫の太い破線です |
+| `dependencies` | 実際の参照。モジュールの組ごとの参照数と違反数を示します。違反を含む組は赤の太線です。`acyclic()`、`acyclic(depth = N)`、`deny_transitive` の違反経路の各段にも注記を付けます。`acyclic(depth = N)` の段は、まとめた後の単位ではなく、段を作った実際の参照元と参照先のモジュールの組に付けます |
 | `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。利用の種類の内訳（`out(construct)`、`in(implement)` など）も表示しますが、組全体の分類には含めません。`incoming(item = ...)` は、定義に一致した範囲の判定をまとめて `in(item)` として表示し、組全体の分類に含めます（JSON の `direction` は `incoming(item)`）。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
 
 `effective` では、定義元のモジュール自身と、そこに定義された項目（構造体、列挙型とバリアント、トレイトとその項目、型固有の関連項目、関数など）を
@@ -1156,6 +1214,9 @@ JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": 
 `allow_only` は省略形として設定する `deny` の既定を、既定を持たない規則は `null` を示します。
 `reason` は規則の `reason = "..."` の文字列で、なければ `null` です。Mermaid と DOT のラベルには理由を出しません。
 `excused` はその `expect` が充足された検査の数で、`expect` 以外の規則では 0 です。
+`depth` は `acyclic(depth = N)` の N で、`acyclic()` とほかの規則では `null` です。
+違反経路（`paths` の各要素）は、`path` に経路（`acyclic(depth = N)` ではまとめた後の単位）、`steps` に各段の実際の参照元と参照先
+（`{"from": ..., "to": ...}`）、`locations` に各段の参照位置を持ちます。
 参照（dependencies の `samples` の各要素）は、`kind` に定義の種類、`usage` に利用の種類（`"implement"`、`"construct"`、なければ `null`）を持ちます。
 
 ### フィルタ
@@ -1197,5 +1258,5 @@ cfg は `rustc --print cfg`（`--target TRIPLE` で変更可）と、`--features
 - effective の判定は既存の定義と仮想的な参照に対するものです。マクロ・属性内のパスや再公開の経路そのものは区別しません。
   `--kind` で指定した種類の定義がないモジュールは、その種類の仮想的な定義で判定します。
 - `deny_transitive` の紫の線は、経路があれば禁止されるという制約です。実際の違反は赤の違反経路で示します。
-- `acyclic()` は組ごとの判定を持たないため、ノードの注記と違反経路だけで示します。`--kind` を付けると違反経路は表示しません。
+- `acyclic()` と `acyclic(depth = N)` は組ごとの判定を持たないため、ノードの注記（`acyclic()`、`acyclic(depth = 1)`）と違反経路だけで示します。`--kind` を付けると違反経路は表示しません。
 - 大きなクレートで effective を全組描くと図が大きくなります。`--depth`、`--focus`、`--local-only` で絞ってください。

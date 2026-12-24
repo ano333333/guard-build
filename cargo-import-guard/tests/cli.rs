@@ -1426,3 +1426,120 @@ fn graph_and_check_show_expects() {
     let effective = graph("--view effective");
     assert!(effective.contains("crate::ui"), "{effective}");
 }
+
+#[test]
+fn graph_and_check_show_acyclic_depth() {
+    let dir = workspace(
+        "layers",
+        &[
+            (
+                "Cargo.toml",
+                &format!("{}\n[workspace]\n", package("layers", "")),
+            ),
+            (
+                "src/lib.rs",
+                "import_guard::architecture! {\n    acyclic(depth = 1);\n    acyclic();\n}\n\
+                 pub mod a;\npub mod b;\n",
+            ),
+            ("src/a/mod.rs", "pub mod one;\npub mod two;\n"),
+            (
+                "src/a/one.rs",
+                "pub struct One;\n\npub fn f(_: crate::b::one::One) {}\n",
+            ),
+            ("src/a/two.rs", "pub struct Two;\n"),
+            ("src/b/mod.rs", "pub mod one;\npub mod two;\n"),
+            ("src/b/one.rs", "pub struct One;\n"),
+            (
+                "src/b/two.rs",
+                "pub struct Unused;\n\n\n\npub fn f(_: crate::a::two::Two) {}\n",
+            ),
+        ],
+    );
+    // The layers are a cycle, the modules are not. Without JSON diagnostics the text
+    // is that of the library.
+    let (ok, stderr) = check(&dir, "");
+    assert!(!ok, "{stderr}");
+    assert!(
+        stderr.contains(
+            "crate::a -> crate::b -> crate::a violates acyclic(depth = 1) at src/lib.rs:2\n  \
+             src/a/one.rs:3: crate::a::one -> crate::b::one\n  \
+             src/b/two.rs:5: crate::b::two -> crate::a::two\n"
+        ) || stderr.contains(
+            "error[import_guard::acyclic]: crate::a -> crate::b -> crate::a violates \
+             acyclic(depth = 1)\n"
+        ),
+        "{stderr}"
+    );
+    for step in [
+        "src/a/one.rs:3:13: crate::a::one -> crate::b::one",
+        "src/b/two.rs:5:13: crate::b::two -> crate::a::two",
+    ] {
+        assert!(stderr.contains(step), "{step} missing:\n{stderr}");
+    }
+    assert!(!stderr.contains("violates acyclic()"), "{stderr}");
+
+    let graph = |args: &str| -> String {
+        let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+            .args(["import-guard", "graph"])
+            .args(args.split_whitespace())
+            .current_dir(&dir)
+            .env("CARGO_NET_OFFLINE", "true")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{args}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let json = |args: &str| -> Value {
+        serde_json::from_str(&graph(&format!("--format json {args}"))).unwrap()
+    };
+    // rules notes each acyclic rule on its owner, as declared.
+    let rules = json("");
+    let root = (rules["nodes"].as_array().unwrap().iter())
+        .find(|n| n["id"] == "crate")
+        .expect("the owner");
+    assert_eq!(
+        root["notes"],
+        serde_json::json!(["acyclic(depth = 1)", "acyclic()"])
+    );
+    assert!(graph("").contains("crate<br/>acyclic(depth = 1)<br/>acyclic()"));
+    let depths: Vec<_> = (rules["rules"].as_array().unwrap().iter())
+        .map(|r| (r["operation"].as_str().unwrap(), r["depth"].clone()))
+        .collect();
+    assert_eq!(
+        depths,
+        [("acyclic", serde_json::json!(1)), ("acyclic", Value::Null)]
+    );
+    // dependencies marks the references that make the steps, between their own modules.
+    let dependencies = json("--view dependencies");
+    for (from, to) in [
+        ("crate::a::one", "crate::b::one"),
+        ("crate::b::two", "crate::a::two"),
+    ] {
+        let step = edge(&dependencies, from, to, "violation").expect("a step");
+        assert_eq!(
+            step["labels"],
+            serde_json::json!(["参照 1 / acyclic(depth = 1) 違反 (crate)"]),
+            "{step}"
+        );
+        let path = &step["details"][0]["paths"][0];
+        assert_eq!(
+            path["path"],
+            serde_json::json!(["crate::a", "crate::b", "crate::a"])
+        );
+        assert_eq!(
+            path["steps"],
+            serde_json::json!([
+                {"from": "crate::a::one", "to": "crate::b::one"},
+                {"from": "crate::b::two", "to": "crate::a::two"},
+            ])
+        );
+    }
+    assert_eq!(edges(&dependencies).len(), 2, "{dependencies}");
+    // Collapsed to the layers, the steps join the vertices of the report.
+    let collapsed = json("--view dependencies --depth 1");
+    assert!(edge(&collapsed, "crate::a", "crate::b", "violation").is_some());
+    assert!(edge(&collapsed, "crate::b", "crate::a", "violation").is_some());
+    // effective shows the steps and the notes too.
+    let effective = json("--view effective --violations");
+    assert!(edge(&effective, "crate::a::one", "crate::b::one", "violation").is_some());
+}

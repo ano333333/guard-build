@@ -115,6 +115,10 @@ pub struct RuleInfo {
     /// Domains whose default this rule sets, with [`Operation::default_action`]: those of
     /// `default(...)` and those `allow_only` denies by default. Empty for other rules.
     pub domains: Vec<Domain>,
+    /// The N of `acyclic(depth = N)`: the levels below the owner whose modules are checked
+    /// one by one, while every deeper module counts as its ancestor at that level. None
+    /// for `acyclic()` and for every other operation.
+    pub depth: Option<usize>,
     /// The text of `reason = "..."`, if the rule has one. It is no part of
     /// [`RuleInfo::arguments`] or [`RuleInfo::declaration`] and decides nothing.
     pub reason: Option<String>,
@@ -138,18 +142,25 @@ impl RuleInfo {
     /// `local, deny`, without the reason. A default covering every domain of its
     /// direction is `deny`.
     pub fn arguments(&self) -> String {
-        model::arguments(self.operation, &self.domains, &self.targets)
+        match self.depth {
+            Some(depth) => format!("depth = {depth}"),
+            None => model::arguments(self.operation, &self.domains, &self.targets),
+        }
     }
 
     /// The rule as declared, with its directions but without a `for(...)` selector or a
-    /// reason, such as `incoming(struct, enum) allow(crate::a)` or `acyclic()`.
+    /// reason, such as `incoming(struct, enum) allow(crate::a)`, `acyclic()` or
+    /// `acyclic(depth = 1)`.
     pub fn declaration(&self) -> String {
-        model::declaration(
-            &self.directions,
-            self.operation,
-            &self.domains,
-            &self.targets,
-        )
+        match self.depth {
+            Some(_) => format!("{}({})", self.operation.keyword(), self.arguments()),
+            None => model::declaration(
+                &self.directions,
+                self.operation,
+                &self.domains,
+                &self.targets,
+            ),
+        }
     }
 }
 
@@ -203,9 +214,15 @@ impl Reference {
 #[derive(Clone, Debug)]
 pub struct PathViolation {
     pub rule: usize,
-    /// The modules of the path.
+    /// The vertices of the path: modules, except that under `acyclic(depth = N)` a
+    /// module deeper than N levels below the owner is its ancestor at level N.
     pub path: Vec<String>,
+    /// For each step, the reference that makes it.
     pub locations: Vec<Location>,
+    /// For each step, the modules the reference of [`PathViolation::locations`] leads
+    /// from and to. They are the two vertices of the step, except under
+    /// `acyclic(depth = N)`, where they are modules inside those vertices.
+    pub steps: Vec<(String, String)>,
     /// The definition in the last module that the deny_transitive rule matched. The
     /// diagnostic ends its path with it. None for acyclic().
     pub item: Option<String>,

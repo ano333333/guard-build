@@ -37,8 +37,16 @@ pub fn node_id(id: &NodeId) -> String {
 fn note_text(note: &Note) -> String {
     match note {
         Note::NoMatch => "(一致するモジュールなし)".into(),
-        Note::Acyclic { scope: None } => "acyclic()".into(),
-        Note::Acyclic { scope: Some(scope) } => format!("acyclic() ({scope})"),
+        Note::Acyclic { scope, depth } => {
+            let rule = match depth {
+                Some(depth) => format!("acyclic(depth = {depth})"),
+                None => "acyclic()".to_owned(),
+            };
+            match scope {
+                Some(scope) => format!("{rule} ({scope})"),
+                None => rule,
+            }
+        }
     }
 }
 
@@ -129,7 +137,7 @@ fn path_labels(analysis: &Analysis, paths: &[usize]) -> Vec<String> {
         .map(|&index| {
             let rule = &analysis.rules[analysis.paths[index].rule];
             match rule.operation {
-                Operation::Acyclic => format!("acyclic() 違反 ({})", rule.owner),
+                Operation::Acyclic => format!("{} 違反 ({})", rule.declaration(), rule.owner),
                 _ => format!("deny_transitive 違反 ({})", rule.owner),
             }
         })
