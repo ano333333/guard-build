@@ -24,6 +24,7 @@ pub(crate) fn report(
         paths,
         errors,
         matched,
+        excused,
         layers,
     } = evaluation;
     let mut analysis = Analysis {
@@ -97,6 +98,7 @@ pub(crate) fn report(
     {
         let info = &mut analysis.rules[rule.id];
         info.matched = matched[rule.id] || info.decisions > 0 || info.violations > 0;
+        info.excused = excused[rule.id];
     }
     // The lints read the ranges of the incoming(item = ...) headers from the policies.
     analysis.policies = policies;

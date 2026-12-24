@@ -1,0 +1,8 @@
+---
+source: guard-build/tests/snapshots.rs
+description: inspect(tests/expect/lib.rs) with cfg variant conflict
+---
+errors: 2
+  crate::conflicts::child outgoing: expect(crate::a::b) at tests/expect/lib.rs:130 overlaps forbid(crate::a) of crate::conflicts at tests/expect/lib.rs:128, which cannot be overridden; forbidden path: crate::a::b
+  crate::conflicts::same outgoing: ambiguous architecture rules (equivalent): expect(crate::legacy) at tests/expect/lib.rs:133 and deny(crate::legacy) at tests/expect/lib.rs:133; overlapping path: crate::legacy
+warnings: 0

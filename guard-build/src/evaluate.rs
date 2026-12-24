@@ -11,7 +11,7 @@
 //!   the owner up to, but not into, the referenced subtree, and
 //!   - a forbid target of any visited layer matches the path, even above the nearest
 //!     matching forbid or a layer that already decided, or
-//!   - an allow, allow_only or deny target of a visited layer matches the path, in every
+//!   - an allow, allow_only, expect or deny target of a visited layer matches the path, in every
 //!     layer up to and including the first one that decides (by explicit rule or by
 //!     default), even when another rule of that layer decides or an allow lifts the deny;
 //! - a deny_transitive rule is the first of its block's transitive rules whose target
@@ -25,7 +25,7 @@ use super::{
     Reference, RuleInfo, Scope, Side, Verdict, diagnostic, extract::Edge, graph, path, policy,
     specificity,
 };
-use policy::{Decision, Hit};
+use policy::{Decision, Expects, Hit};
 use specificity::Universe;
 
 pub(crate) struct Evaluation {
@@ -39,6 +39,9 @@ pub(crate) struct Evaluation {
     pub errors: Vec<Diagnostic>,
     /// Indexed by rule id: whether a check matched the rule. All false when invalid.
     pub matched: Vec<bool>,
+    /// Indexed by rule id: for an expect, the checks it was needed for. See
+    /// [`RuleInfo::excused`]. All zero when invalid.
+    pub excused: Vec<usize>,
     /// Compiled once here and kept by the analysis. Incomplete when invalid.
     pub layers: Layers,
 }
@@ -111,10 +114,12 @@ pub(crate) fn evaluate(
             paths: vec![],
             errors,
             matched: vec![false; rules.len()],
+            excused: vec![0; rules.len()],
             layers,
         };
     }
     let mut matched = vec![false; rules.len()];
+    let mut excused = vec![0; rules.len()];
     let mut paths = vec![];
     graph::check(policies, edges, &mut paths, &mut matched);
     errors.extend(paths.iter().map(|p| path_violation(p, rules)));
@@ -140,13 +145,48 @@ pub(crate) fn evaluate(
         // incoming side walks up from the defining module and matches the using module.
         let mut checks = vec![];
         let mut check = |dir: Direction| {
-            let decision = match (dir.side, target) {
-                (Side::Outgoing, _) => verdict(&layers, source, &dir, target.as_deref(), item),
-                (Side::Incoming, Some(target)) => {
-                    verdict(&layers, target, &dir, Some(source), source)
-                }
-                (Side::Incoming, None) => return,
+            let judge = |expects| match (dir.side, target) {
+                (Side::Outgoing, _) => Some(verdict(
+                    &layers,
+                    source,
+                    &dir,
+                    target.as_deref(),
+                    item,
+                    expects,
+                )),
+                (Side::Incoming, Some(target)) => Some(verdict(
+                    &layers,
+                    target,
+                    &dir,
+                    Some(source),
+                    source,
+                    expects,
+                )),
+                (Side::Incoming, None) => None,
             };
+            let Some(decision) = judge(Expects::Kept) else {
+                return;
+            };
+            // An expect is needed for this check when it matched, the check passed and
+            // the same check without any expect is denied. Every expect is removed, not
+            // one at a time: of two that cover the reference, each alone would look
+            // unneeded.
+            let mut expects: Vec<usize> = (decision.matched.iter().copied())
+                .filter(|&id| rules[id].operation == Operation::Expect)
+                .collect();
+            expects.sort_unstable();
+            expects.dedup();
+            if !expects.is_empty()
+                && matches!(decision.verdict, Some(Ok(_)))
+                && matches!(
+                    judge(Expects::Removed).map(|d| d.verdict),
+                    Some(Some(Err(_)))
+                )
+            {
+                for id in expects {
+                    excused[id] += 1;
+                }
+            }
             checks.push((dir, decision));
         };
         if !qualifier {
@@ -211,6 +251,7 @@ pub(crate) fn evaluate(
         paths,
         errors,
         matched,
+        excused,
         layers,
     }
 }
@@ -274,6 +315,7 @@ fn check_forbidden(layers: &Layers, universe: Universe, errors: &mut Vec<Diagnos
 
 // A forbid of the owner or an ancestor wins. Otherwise walk from the owner to the crate
 // root and take the first layer with a decision. A layer never applies inside its subtree.
+// `expects` says whether the expect rules take part; see [`Expects`].
 // `module` is the local module defining `item`, or None for an external path.
 pub(crate) fn verdict(
     layers: &Layers,
@@ -281,6 +323,7 @@ pub(crate) fn verdict(
     dir: &Direction,
     module: Option<&str>,
     item: &str,
+    expects: Expects,
 ) -> Decision<Option<Result<Hit, Hit>>> {
     let (mut forbidden, mut decided) = (None, None);
     let mut matched = vec![];
@@ -296,7 +339,7 @@ pub(crate) fn verdict(
                 forbidden.get_or_insert(hit);
             }
             if decided.is_none() {
-                let decision = layer.decide(module, item);
+                let decision = layer.decide(module, item, expects);
                 matched.extend(decision.matched);
                 decided = decision.verdict;
             }

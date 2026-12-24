@@ -214,7 +214,7 @@ fn parse_errors_point_at_the_failing_token() {
     assert_eq!(place(error.location.as_ref().unwrap()), (56, 30, 56, 36));
     assert_eq!(
         relative(error),
-        format!("{ROOT}:56: expected allow, allow_only, deny, deny_transitive, forbid or default")
+        format!("{ROOT}:56: expected allow, allow_only, deny, deny_transitive, expect, forbid or default")
     );
 }
 

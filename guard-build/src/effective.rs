@@ -14,7 +14,8 @@
 use super::{
     Analysis, Direction, Domain, Kind, Match, Side, Usage, Verdict,
     evaluate::{ranges, verdict},
-    path, policy,
+    path,
+    policy::{self, Expects},
 };
 use std::collections::{BTreeSet, HashMap};
 
@@ -292,7 +293,17 @@ impl Analysis {
         let incoming = if external {
             Verdict::Unconstrained
         } else {
-            convert(verdict(layers, target, &Direction::INCOMING, Some(source), source).verdict)
+            convert(
+                verdict(
+                    layers,
+                    target,
+                    &Direction::INCOMING,
+                    Some(source),
+                    source,
+                    Expects::Kept,
+                )
+                .verdict,
+            )
         };
         let mut outgoing = vec![];
         let mut by_kind = HashMap::<Kind, Verdict>::new();
@@ -305,27 +316,42 @@ impl Analysis {
         for (item, kind, usage) in classes {
             if let Some(usage) = usage {
                 let dir = Direction::usage(Side::Outgoing, *usage);
-                let out = convert(verdict(layers, source, &dir, module, item).verdict);
+                let out =
+                    convert(verdict(layers, source, &dir, module, item, Expects::Kept).verdict);
                 out_by_usage.entry(*usage).or_default().push(out);
             }
-            let out = convert(verdict(layers, source, &Direction::OUTGOING, module, item).verdict);
+            let out = convert(
+                verdict(
+                    layers,
+                    source,
+                    &Direction::OUTGOING,
+                    module,
+                    item,
+                    Expects::Kept,
+                )
+                .verdict,
+            );
             outgoing.push(out);
             let mut checks = vec![out, incoming];
             if let Some(kind) = kind {
                 let dir = Direction::kind(Side::Outgoing, *kind);
-                let out = convert(verdict(layers, source, &dir, module, item).verdict);
+                let out =
+                    convert(verdict(layers, source, &dir, module, item, Expects::Kept).verdict);
                 out_by_kind.entry(*kind).or_default().push(out);
                 checks.push(out);
                 let classified = *by_kind.entry(*kind).or_insert_with(|| {
                     let dir = Direction::kind(Side::Incoming, *kind);
-                    convert(verdict(layers, target, &dir, Some(source), source).verdict)
+                    convert(
+                        verdict(layers, target, &dir, Some(source), source, Expects::Kept).verdict,
+                    )
                 });
                 checks.push(classified);
             }
             if !external {
                 for dir in ranges(layers, target, item, source) {
-                    let ranged =
-                        convert(verdict(layers, target, &dir, Some(source), source).verdict);
+                    let ranged = convert(
+                        verdict(layers, target, &dir, Some(source), source, Expects::Kept).verdict,
+                    );
                     by_range.push(ranged);
                     checks.push(ranged);
                 }
@@ -355,7 +381,9 @@ impl Analysis {
                 usages.push((Side::Outgoing, usage, Facet::new(verdicts)));
                 // incoming(usage) matches the using module, the same for every item.
                 let dir = Direction::usage(Side::Incoming, usage);
-                let incoming = convert(verdict(layers, target, &dir, Some(source), source).verdict);
+                let incoming = convert(
+                    verdict(layers, target, &dir, Some(source), source, Expects::Kept).verdict,
+                );
                 usages.push((Side::Incoming, usage, Facet::new(&[incoming])));
             }
         }

@@ -1316,3 +1316,113 @@ fn graph_and_check_show_item_ranges() {
         ]
     );
 }
+
+#[test]
+fn graph_and_check_show_expects() {
+    let dir = workspace(
+        "expects",
+        &[
+            (
+                "Cargo.toml",
+                &format!("{}\n[workspace]\n", package("expects", "")),
+            ),
+            (
+                "src/lib.rs",
+                "pub mod legacy {\n    pub struct Session;\n    pub mod old {\n        \
+                 pub struct Old;\n    }\n}\n\
+                 pub mod ui {\n    \
+                 import_guard::architecture! {\n        outgoing {\n            \
+                 deny(crate::legacy);\n            \
+                 expect(crate::legacy::Session, reason = \"until issue 123\");\n            \
+                 expect(crate::legacy::old, reason = \"already migrated\");\n        }\n    }\n    \
+                 pub fn run(_: crate::legacy::Session) {}\n}\n",
+            ),
+        ],
+    );
+    // An unfulfilled expect is a warning, and an error with --strict.
+    let warning = "warning[import_guard::unfulfilled_expect]: expect(crate::legacy::old) in \
+                   crate::ui: no reference needs this exception\n  --> src/lib.rs:12:13\n";
+    let (ok, stderr) = check(&dir, "");
+    assert!(ok && stderr.contains(warning), "{stderr}");
+    assert!(stderr.contains("reason: already migrated"), "{stderr}");
+    assert!(!stderr.contains("crate::legacy::Session"), "{stderr}");
+    assert!(!stderr.contains(" violates "), "{stderr}");
+    let (ok, stderr) = check(&dir, "--strict");
+    assert!(!ok, "{stderr}");
+    assert!(
+        stderr.contains(&warning.replacen("warning[", "error[", 1)),
+        "{stderr}"
+    );
+
+    let graph = |args: &str| -> String {
+        let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+            .args(["import-guard", "graph"])
+            .args(args.split_whitespace())
+            .current_dir(&dir)
+            .env("CARGO_NET_OFFLINE", "true")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{args}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let json = |args: &str| -> Value {
+        serde_json::from_str(&graph(&format!("--format json {args}"))).unwrap()
+    };
+    // rules draws an expect with the line of an allow, labelled expect, and marks the
+    // one no reference needs.
+    let rules = json("");
+    let look = |doc: &Value, to: &str| -> Vec<(String, String)> {
+        edges(doc)
+            .iter()
+            .filter(|e| e["from"] == "crate::ui" && e["to"] == to)
+            .flat_map(|e| {
+                let style = e["style"].as_str().unwrap().to_owned();
+                (e["labels"].as_array().unwrap().iter())
+                    .map(move |l| (style.clone(), l.as_str().unwrap().to_owned()))
+            })
+            .collect()
+    };
+    let allow = |label: &str| ("allow".to_owned(), label.to_owned());
+    assert_eq!(
+        look(&rules, "crate::legacy::Session"),
+        [allow("outgoing expect")]
+    );
+    assert_eq!(
+        look(&rules, "crate::legacy::old"),
+        [allow("outgoing expect (未充足)")]
+    );
+    assert_eq!(
+        look(&rules, "crate::legacy"),
+        [("deny".to_owned(), "outgoing deny".to_owned())]
+    );
+    let text = graph("");
+    assert!(text.contains("outgoing expect (未充足)"), "{text}");
+    assert!(!text.contains("(未使用)"), "{text}");
+    // Each rule of the JSON says how many checks needed it.
+    let excused: Vec<_> = rules["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r["operation"].as_str().unwrap(),
+                r["excused"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(excused, [("deny", 0), ("expect", 1), ("expect", 0)]);
+    // --deny-only leaves an expect out like an allow.
+    let deny_only = json("--deny-only");
+    assert_eq!(look(&deny_only, "crate::legacy::Session"), []);
+    assert_eq!(look(&deny_only, "crate::legacy::old"), []);
+    assert_eq!(look(&deny_only, "crate::legacy").len(), 1);
+    // The reference the expect excuses is no violation in the other views.
+    let dependencies = json("--view dependencies");
+    let details = &edges(&dependencies)[0]["details"][0];
+    assert_eq!(
+        (&details["references"], &details["violations"]),
+        (&1.into(), &0.into())
+    );
+    let effective = graph("--view effective");
+    assert!(effective.contains("crate::ui"), "{effective}");
+}

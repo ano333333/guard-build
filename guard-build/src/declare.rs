@@ -108,6 +108,7 @@ fn register(policy: &mut Policy, block: usize, owner: &str, rules: &mut Vec<Rule
                 decisions: 0,
                 violations: 0,
                 matched: false,
+                excused: 0,
             });
             rules.len() - 1
         };
@@ -508,7 +509,8 @@ mod tests {
             error(" outgoing { deny(::a); }\n incoming {\n   permit(crate::a);\n }"),
             (
                 (3, 4, 3, 10),
-                "expected allow, allow_only, deny, deny_transitive, forbid or default".into()
+                "expected allow, allow_only, deny, deny_transitive, expect, forbid or default"
+                    .into()
             )
         );
         // On the first line the column counts from the opening delimiter.

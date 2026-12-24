@@ -59,7 +59,7 @@ fn edge_look(analysis: &Analysis, edge: &ViewEdge) -> (Style, String) {
 
 fn operation_style(operation: Operation) -> Style {
     match operation {
-        Operation::Allow | Operation::Default(Action::Allow) => Style::Allow,
+        Operation::Allow | Operation::Expect | Operation::Default(Action::Allow) => Style::Allow,
         Operation::AllowOnly => Style::AllowOnly,
         Operation::Deny | Operation::Default(Action::Deny) => Style::Deny,
         Operation::Forbid => Style::Forbid,
@@ -74,7 +74,11 @@ fn rule_look(
     covers: &Covers,
     unused: bool,
 ) -> (Style, String) {
-    let unused = if unused { " (未使用)" } else { "" };
+    let unused = match (unused, rule.operation) {
+        (false, _) => "",
+        (true, Operation::Expect) => " (未充足)",
+        (true, _) => " (未使用)",
+    };
     let declared = format!(
         "{}{} {}",
         selector(analysis, rule),

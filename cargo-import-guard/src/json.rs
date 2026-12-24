@@ -73,6 +73,7 @@ fn rule(analysis: &Analysis, r: &RuleInfo) -> Value {
         "reason": r.reason,
         "decisions": r.decisions,
         "violations": r.violations,
+        "excused": r.excused,
     })
 }
 

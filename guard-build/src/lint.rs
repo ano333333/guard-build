@@ -2,9 +2,12 @@
 //! modules and definitions of the active configuration, never from observed references.
 //! (The universe handed to the target comparisons also lists referenced items, but no
 //! comparison a lint makes involves a `direct` target and reads them.)
+//!
+//! `unfulfilled_expect` is the exception: it is about the references, like the
+//! `unused_allow` of the report, and is here to leave out the rules another lint explains.
 use super::{
-    Analysis, Code, Diagnostic, Direction, Domain, Level, Location, Match, Operation, RuleInfo,
-    Side, Target, model,
+    Analysis, Code, Diagnostic, Direction, Domain, Level, Location, Match, Note, Operation,
+    RuleInfo, Side, Target, model,
 };
 use crate::path::within;
 use crate::policy::matches_path;
@@ -205,7 +208,7 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
         let incoming = incoming(rule);
         let local_outgoing = local_outgoing(rule);
         let (dead, has_local, has_external) = match rule.operation {
-            Operation::Allow | Operation::Deny | Operation::Forbid => {
+            Operation::Allow | Operation::Expect | Operation::Deny | Operation::Forbid => {
                 let dead = rule
                     .targets
                     .iter()
@@ -276,6 +279,26 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
             "ineffective_rule",
             format!("{dead} in {owner} never applies: {}", reasons.join("; ")),
         ));
+    }
+
+    // An expect no check needed: nothing matches it, or what it matches is allowed
+    // without it. Not when a warning above already says why it cannot be needed.
+    for rule in &analysis.rules {
+        if rule.operation == Operation::Expect && rule.excused == 0 && !flagged.contains(&rule.id) {
+            let mut warning = about(
+                rule,
+                "unfulfilled_expect",
+                format!(
+                    "{} in {}: no reference needs this exception",
+                    model::call(rule.operation, &rule.domains, &rule.targets),
+                    rule.owner
+                ),
+            );
+            warning
+                .notes
+                .extend(rule.reason.as_deref().map(Note::reason));
+            out.push(warning);
+        }
     }
 
     let mut pairs = HashSet::new();

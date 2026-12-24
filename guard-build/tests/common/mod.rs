@@ -75,6 +75,12 @@ pub const VARIANTS: &[Variant] = &[
         &[],
         Some(&["other", "serde", "serde_json", "tokio", "log"]),
     ),
+    (
+        "expect",
+        "conflict",
+        &[("CARGO_CFG_FEATURE", "conflict")],
+        None,
+    ),
     ("forbid", "lint", &[("CARGO_CFG_FEATURE", "lint")], None),
     (
         "forbid",
@@ -465,6 +471,10 @@ pub fn structured(analysis: &Analysis) -> String {
             r.decisions, r.violations, r.matched
         )
         .unwrap();
+        // Only for an expect, the one operation that counts it.
+        if r.operation == Operation::Expect {
+            writeln!(o, "    excused={}", r.excused).unwrap();
+        }
     }
 
     let mut references: Vec<_> = analysis

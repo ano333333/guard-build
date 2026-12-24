@@ -125,6 +125,12 @@ pub struct RuleInfo {
     /// Whether a checked reference matched a target or this rule decided one, even when
     /// another rule decided first. False for every rule when the declarations are invalid.
     pub matched: bool,
+    /// For an `expect(...)`: the checks (one direction of one reference) it was needed
+    /// for, that is, where it matched, the check passed, and the same check with every
+    /// `expect` removed is denied. An expect with none is reported as
+    /// `unfulfilled_expect`. Always 0 for other operations and when the declarations
+    /// are invalid.
+    pub excused: usize,
 }
 
 impl RuleInfo {

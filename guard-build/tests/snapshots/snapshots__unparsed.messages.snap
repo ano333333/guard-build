@@ -3,5 +3,5 @@ source: guard-build/tests/snapshots.rs
 description: inspect(tests/unparsed/lib.rs) with the default cfg
 ---
 errors: 1
-  tests/unparsed/lib.rs:1: expected allow, allow_only, deny, deny_transitive, forbid or default
+  tests/unparsed/lib.rs:1: expected allow, allow_only, deny, deny_transitive, expect, forbid or default
 warnings: 0

@@ -832,6 +832,7 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
             let operation = match operation.to_string().as_str() {
                 "allow_only" => Operation::AllowOnly,
                 "allow" => Operation::Allow,
+                "expect" => Operation::Expect,
                 "deny" => Operation::Deny,
                 "forbid" => Operation::Forbid,
                 "deny_transitive" if *first == Direction::OUTGOING => Operation::DenyTransitive,
@@ -854,7 +855,7 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
                 _ => {
                     return Err(syn::Error::new(
                         operation.span(),
-                        "expected allow, allow_only, deny, deny_transitive, forbid or default",
+                        "expected allow, allow_only, deny, deny_transitive, expect, forbid or default",
                     ));
                 }
             };
@@ -891,6 +892,10 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
             }
             if operation == Operation::Forbid && targets.is_empty() {
                 return Err(args.error("forbid requires at least one path"));
+            }
+            // An exception for nothing expects nothing.
+            if operation == Operation::Expect && targets.is_empty() {
+                return Err(args.error("expect requires at least one path"));
             }
             body.parse::<Token![;]>()?;
             // allow_only denies by default in each domain its targets name, and
@@ -961,7 +966,18 @@ struct Denial {
     target: Target,
     rule: usize,
     location: Location,
-    exceptions: Vec<Target>,
+    /// The narrower targets of the layer's allow, allow_only and expect rules, each with
+    /// whether an expect names it.
+    exceptions: Vec<(Target, bool)>,
+}
+
+/// Whether a check counts the `expect(...)` rules. Without them it tells what the
+/// verdict would be had no exception been written, which is how an expect is found
+/// to be needed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Expects {
+    Kept,
+    Removed,
 }
 
 /// The rule that decided one layer.
@@ -1115,7 +1131,9 @@ impl Layer {
                                 .push((target.clone(), rule.id, rule.location.clone()));
                         }
                     }
-                    Operation::Allow | Operation::AllowOnly => layer.positive.push(rule.clone()),
+                    Operation::Allow | Operation::AllowOnly | Operation::Expect => {
+                        layer.positive.push(rule.clone())
+                    }
                 }
             }
         }
@@ -1123,7 +1141,9 @@ impl Layer {
             for rule in &layer.positive {
                 for allow in &rule.targets {
                     match compare(allow, &deny.target, universe) {
-                        Relation::Narrower => deny.exceptions.push(allow.clone()),
+                        Relation::Narrower => deny
+                            .exceptions
+                            .push((allow.clone(), rule.operation == Operation::Expect)),
                         Relation::Ambiguous {
                             equivalent,
                             witness,
@@ -1166,7 +1186,7 @@ impl Layer {
         layer
     }
 
-    /// Report each allow of this layer that `ancestor`, the owner or one of its ancestors,
+    /// Report each allow, allow_only and expect of this layer that `ancestor`, the owner or one of its ancestors,
     /// forbids for some path outside the ancestor's subtree, where its forbid applies.
     /// Two targets without `direct` overlap when their patterns share such a path,
     /// whether or not anything has it. With a `direct` target on either side they
@@ -1231,14 +1251,22 @@ impl Layer {
         }
     }
 
-    /// Every allow, allow_only and deny whose target matches the path is reported as
-    /// matched, including a deny lifted by a narrower allow. A default never is.
-    pub fn decide(&self, module: Option<&str>, item: &str) -> Decision<Option<Result<Hit, Hit>>> {
+    /// Every allow, allow_only, expect and deny whose target matches the path is reported
+    /// as matched, including a deny lifted by a narrower allow. A default never is.
+    /// With [`Expects::Removed`] the layer decides as if it had no expect: none
+    /// allows, lifts a deny or is reported as matched.
+    pub fn decide(
+        &self,
+        module: Option<&str>,
+        item: &str,
+        expects: Expects,
+    ) -> Decision<Option<Result<Hit, Hit>>> {
+        let kept = |expect: bool| !expect || expects == Expects::Kept;
         let mut allowed = None;
         let mut matched = vec![];
         // Visit every rule so each matching one is reported, not only the deciding one.
         for rule in &self.positive {
-            if rule.decide(module, item).is_some() {
+            if kept(rule.operation == Operation::Expect) && rule.decide(module, item).is_some() {
                 matched.push(rule.id);
                 allowed.get_or_insert(Hit::of(rule.id));
             }
@@ -1247,7 +1275,9 @@ impl Layer {
         for deny in &self.negative {
             if hits(&deny.target, module, item) {
                 matched.push(deny.rule);
-                if !deny.exceptions.iter().any(|t| hits(t, module, item)) {
+                let lifted = (deny.exceptions.iter())
+                    .any(|(t, expect)| kept(*expect) && hits(t, module, item));
+                if !lifted {
                     denied.get_or_insert(Hit::of(deny.rule));
                 }
             }
@@ -1460,6 +1490,57 @@ mod tests {
         let rules = &declaration.0[0].policy.rules;
         assert_eq!(rules[0].domains, [Domain::Local]);
         assert_eq!(rules[1].domains, []);
+    }
+
+    #[test]
+    fn expect_goes_wherever_allow_goes_and_needs_a_target() {
+        use crate::model::Operation;
+        for header in [
+            "outgoing",
+            "incoming",
+            "outgoing(struct, fn)",
+            "incoming(trait)",
+            "outgoing(construct)",
+            "incoming(implement)",
+            "incoming(item = self::A)",
+        ] {
+            let body = format!(
+                "{header} {{ expect(crate::a); expect(crate::{{b, c}}, exact(crate::d), \
+                 reason = \"until the migration\"); }}"
+            );
+            let Declaration(sections) = parse(&body).unwrap_or_else(|e| panic!("{header}: {e:?}"));
+            let rules = &sections[0].policy.rules;
+            assert_eq!(rules.len(), 2, "{header}");
+            for rule in rules {
+                assert_eq!(rule.operation, Operation::Expect, "{header}");
+                // An expect sets no default.
+                assert_eq!(rule.domains, [], "{header}");
+            }
+            assert_eq!(rules[0].reason, None);
+            assert_eq!(rules[1].targets.len(), 3);
+            assert_eq!(rules[1].reason.as_deref(), Some("until the migration"));
+        }
+        assert!(parse("outgoing { expect(direct(crate::a), ::serde); }").is_ok());
+        // Located at the closing parenthesis, like forbid().
+        for (body, column) in [
+            ("outgoing { expect(); }", 38),
+            ("incoming(fn) { expect(); }", 42),
+            ("incoming(item = self::A) { expect(); }", 54),
+        ] {
+            let (location, message) = parse(body).err().expect(body);
+            assert_eq!(
+                message, "unexpected end of input, expect requires at least one path",
+                "{body}"
+            );
+            assert_eq!((location.line, location.column), (3, column), "{body}");
+        }
+        let (_, message) = parse("incoming { expect(direct(crate::a)); }")
+            .err()
+            .unwrap();
+        assert!(
+            message.starts_with("direct(...) requires outgoing"),
+            "{message}"
+        );
     }
 
     #[test]
@@ -1861,6 +1942,11 @@ mod tests {
                 "outgoing { deny_transitive(reason = \"x\"); }",
                 ");",
                 "deny_transitive requires local crate paths",
+            ),
+            (
+                "outgoing { expect(reason = \"x\"); }",
+                ");",
+                "expect requires at least one path",
             ),
             (
                 "acyclic(crate::a, reason = \"x\");",

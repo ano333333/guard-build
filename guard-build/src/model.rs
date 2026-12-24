@@ -332,6 +332,12 @@ impl Action {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Operation {
     Allow,
+    /// Allows its targets like `allow`, as a temporary exception: it expects a reference
+    /// that would be a violation without it, and is reported once there is none. See
+    /// [`RuleInfo::excused`].
+    ///
+    /// [`RuleInfo::excused`]: crate::RuleInfo::excused
+    Expect,
     /// Allows its targets and denies by default in [`RuleInfo::domains`].
     ///
     /// [`RuleInfo::domains`]: crate::RuleInfo::domains
@@ -351,6 +357,7 @@ impl Operation {
     pub fn keyword(self) -> &'static str {
         match self {
             Self::Allow => "allow",
+            Self::Expect => "expect",
             Self::AllowOnly => "allow_only",
             Self::Deny => "deny",
             Self::Forbid => "forbid",

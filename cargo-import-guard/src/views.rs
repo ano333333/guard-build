@@ -107,7 +107,7 @@ pub fn rules(analysis: &Analysis, filters: &Filters) -> ViewModel {
             });
         let allows = matches!(
             rule.operation,
-            Operation::Allow | Operation::Default(Action::Allow)
+            Operation::Allow | Operation::Expect | Operation::Default(Action::Allow)
         );
         kind_ok
             && !(filters.deny_only && allows)
@@ -173,7 +173,12 @@ fn rule_edges(analysis: &Analysis, filters: &Filters, rule: &RuleInfo, model: &m
         return;
     }
     // Without valid declarations no reference was checked, so usage is unknown.
-    let unused = analysis.valid && !rule.matched;
+    // An expect is judged by whether a reference needs it, not by whether one matches.
+    let unused = analysis.valid
+        && match rule.operation {
+            Operation::Expect => rule.excused == 0,
+            _ => !rule.matched,
+        };
     let fact = |covers| Fact::Rule {
         rule: rule.id,
         covers,

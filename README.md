@@ -198,7 +198,7 @@ u.name();                // どこでも書ける（他のメソッドは範囲�
 | `item = self::internal` | 子モジュール `internal` とその配下の全ての定義 |
 | `item = direct(self)` | 宣言したモジュールが直接定義する項目。子モジュールの定義は含みません |
 
-- ブロックの中には `incoming` と同じ操作（`allow`、`allow_only`、`deny`、`forbid`、`default`）を書けます。操作の対象は利用元のモジュールです。
+- ブロックの中には `incoming` と同じ操作（`allow`、`expect`、`allow_only`、`deny`、`forbid`、`default`）を書けます。操作の対象は利用元のモジュールです。
 - 範囲は宣言したモジュールの部分木の内側の定義だけを指せます。`self`・`super`・`for` を解決した後のパスのうち、
   最初の `*`・`**` より前の部分が宣言元かその配下でない対象（`item = crate::other::X`、`domain` で書いた `item = crate::*::User`）と、
   外部パス（`item = ::std::fs`）は宣言エラーです。規則のない空のブロックでも検査します。
@@ -251,7 +251,7 @@ import_guard::architecture! {
 - 種類は `incoming(種類)` と同じ10種類で、分類の決まり方も同じです。空の `outgoing()` と種類の重複は宣言エラーです。
 - 規則は、利用元が宣言元の部分木にあり、指定した種類の定義を指す参照に適用します。
   対象の書き方と照合は分類なしの `outgoing` と同じで、定義のパスと定義元のモジュールで照合します。`exact(...)` と `direct(...)` も書けます。
-- 書ける操作は `allow`、`allow_only`、`deny`、`forbid`、`default` です。
+- 書ける操作は `allow`、`expect`、`allow_only`、`deny`、`forbid`、`default` です。
   経路には種類がないので、`deny_transitive` は分類なしの `outgoing` だけに書けます。
 - `outgoing(inherent, fn)` のように複数指定すると、それぞれの分類に同じ規則を置いたのと同じです。
 - 分類なしの `outgoing` と各 `outgoing(種類)` は独立して判定し、すべてで許可が必要です。
@@ -379,6 +379,63 @@ import_guard::architecture! {
 同じ結論の規則や、交わらない規則は競合しません。
 
 `forbid`、`deny_transitive`、`acyclic` はこの優先順位の対象外です。
+
+## 一時的な例外を指定する（expect）
+
+本来は違反になる依存がまだ残っているときは、`allow` の代わりに `expect` で例外を書きます。
+その例外を必要とする参照がなくなると警告するので、例外の消し忘れを防げます。
+
+```rust
+import_guard::architecture! {
+    outgoing {
+        deny(crate::legacy);
+        expect(crate::legacy::session, reason = "Issue #123 の移行完了まで一時的に許可");
+    }
+}
+```
+
+- `allow` は恒久的な許可です。
+- `expect` は、それがなければ違反になる参照が存在することを期待した例外です。
+
+`expect(対象, ..., reason = "...")` は `allow` を書ける場所すべて（`outgoing`、`incoming`、分類付きの `outgoing(...)`・`incoming(...)`、
+`incoming(item = ...)`）に書けます。対象は1つ以上必要で、`expect()` は宣言エラーです。`reason` は任意です。
+
+判定では `allow` と同じに扱います。
+
+- 一致した参照を許可します。
+- 同じ階層の `deny` との[具体性の比較](#同じ階層で例外を指定する)に `allow` と同じく加わります。
+  `deny` より狭ければ例外になり、同じ集合や一部だけ重なる場合は宣言エラーです。
+- `forbid` と重なれば宣言エラーです。`forbid` は `expect` でも解除できません。
+- `deny_transitive` と `acyclic` は解除しません。
+
+`expect` は、次の両方を満たす検査（1つの参照の1つの方向の判定）が1つでもあれば「充足」です。
+
+1. その `expect` が参照に一致し、検査の結果が許可である。
+2. 全ての `expect` を無いものとして同じ検査をやり直すと、結果が禁止になる。
+
+2 では1つだけでなく全ての `expect` を外します。同じ参照を覆う `expect` が2つあるとき、どちらも充足とするためです。
+
+| 状況 | 結果 |
+|---|---|
+| 親が `deny(crate::legacy)`、子が `expect(crate::legacy)`、参照あり | 充足 |
+| 同じ階層に `allow_only(crate::a)` と `expect(crate::legacy)`、参照あり | 充足（外すと既定で禁止） |
+| どこも禁止していないのに `expect(crate::legacy)`、参照あり | 未充足（外しても禁止にならない） |
+| `deny(crate::legacy)` と `expect(crate::legacy::x)`、`x` への参照なし | 未充足 |
+| 同じ階層に `allow(crate::legacy)` と `expect(crate::legacy)`、上位で禁止、参照あり | 未充足（外しても `allow` が許可する） |
+| 親に `expect`、子に同じ対象の `allow`、参照あり | 親の `expect` は未充足（子で判定が決まり、親は調べない） |
+
+未充足の `expect` は `unfulfilled_expect` として警告します（[宣言の警告](#宣言の警告)）。`check_strict` と `--strict` ではエラーです。
+理由があれば次の行に表示します。
+
+```text
+unfulfilled_expect: src/ui/mod.rs:9: expect(crate::legacy::session) in crate::ui: no reference needs this exception
+  reason: Issue #123 の移行完了まで一時的に許可
+```
+
+充足した `expect` は違反も `unfulfilled_expect` も出しません。宣言そのものへの警告（対象の一部が存在しない `unknown_target`、同じ `expect` を2つ書いた `redundant_rule` など）は、充足していても報告します。
+`inspect` が返す `RuleInfo::excused` は、その `expect` が充足された検査の数です
+（`expect` 以外の規則では 0）。1つの参照が複数の方向で `expect` を必要とすれば、方向ごとに数えます。
+`for(...)` の `expect` は選ばれたモジュールごとに判定するので、例外が要らなくなったモジュールごとに警告します。
 
 ## 対象外のパスの既定（default、allow_only）
 
@@ -509,7 +566,7 @@ flowchart LR
   M 直下の型の関連項目（`M::User::new`）とバリアントには一致します。
 - `direct` の中にも `*`・`**`・グループを書けます。`direct(crate::*)` は各トップレベルモジュールの直下の定義です。
   パターンはモジュールと照合するので、型を指す `direct(crate::domain::User)` は何にも一致しません。
-- `direct` は定義を指すので、`outgoing` と `outgoing(種類)` の `allow`・`allow_only`・`deny`・`forbid`、および `deny_transitive` にだけ書けます。
+- `direct` は定義を指すので、`outgoing` と `outgoing(種類)` の `allow`・`expect`・`allow_only`・`deny`・`forbid`、および `deny_transitive` にだけ書けます。
   `incoming` の対象は利用元のモジュールなので、`incoming` の `direct(...)` は宣言エラーです。
 - 外部クレートのモジュール構造は読み込まないため、`direct(::std::fs)` のような外部パスも宣言エラーです。
 
@@ -595,7 +652,7 @@ import_guard::architecture! {
 }
 ```
 
-- `allow`、`allow_only`、`deny`、`forbid`、`deny_transitive`、`default`、`acyclic` に書けます。
+- `allow`、`expect`、`allow_only`、`deny`、`forbid`、`deny_transitive`、`default`、`acyclic` に書けます。
 - 値は空でない文字列リテラルです。通常の文字列と raw 文字列（`r"..."`、`r#"..."#`）が使えます。
   バイト文字列、C 文字列、接尾辞付きのリテラル、文字列以外の値は宣言エラーです。
 - 引数の最後に1つだけ書けます。後ろのカンマは任意です。`deny(reason = "...", crate::a)` のように対象より前に書いた場合や、
@@ -616,9 +673,10 @@ src/widgets/editor.rs:24: crate::widgets::editor -> crate::stores::Store violate
 | 直接の違反 | 判定した規則（`deny`、`forbid`、`allow_only`、`default(..., deny)`）の理由。親の階層の規則で決まった場合は親の規則の理由 |
 | `deny_transitive`、`acyclic` の経路の違反 | その規則の理由。経路の各段より前に表示します |
 | `unused_allow` | その `allow` の理由 |
+| `unfulfilled_expect` | その `expect` の理由 |
 | 競合・宣言エラー・その他の警告 | 表示しません |
 
-- `allow` の理由は違反には表示しません。`unused_allow` のほかは `cargo import-guard graph --format json` の `rules` で確認できます。
+- `allow` と `expect` の理由は違反には表示しません。`unused_allow` と `unfulfilled_expect` のほかは `cargo import-guard graph --format json` の `rules` で確認できます。
 - 同じモジュール・同じ方向で同じ既定を複数の規則が宣言している場合（`default(local, deny)` が2つ、`allow_only` が2つ、
   `allow_only` と `default(deny)` など）、違反に表示する規則は最初の規則のままで、理由は宣言順で最初に理由を持つ規則のものです。
 - 1つの節に `acyclic` を複数書いた場合は従来どおり1つの規則として扱い、理由は最初に書かれたものを使います。
@@ -812,7 +870,7 @@ import_guard::architecture! {
 ## テストの除外と厳格な検査
 
 `#[test]`、`#[tokio::test]` など属性パスの末尾が `test` の項目は検査から除外します。
-未使用の `allow` を含む警告もビルド失敗にする場合は、build.rs で次の関数を使います。
+未使用の `allow` や未充足の `expect` を含む警告もビルド失敗にする場合は、build.rs で次の関数を使います。
 
 ```rust
 import_guard_build::check_strict("src/main.rs");
@@ -836,6 +894,7 @@ import_guard_build::check_strict("src/main.rs");
 | lint | 報告する条件 |
 |---|---|
 | `unused_allow` | 有効な構成でどの参照にも一致しなかった `allow(...)` |
+| `unfulfilled_expect` | 有効な構成でどの参照にも必要とされなかった `expect(...)`（[一時的な例外を指定する](#一時的な例外を指定するexpect)）。一致する参照がない場合も含みます |
 | `unknown_target` | 自クレート内の対象に一致するモジュールも定義もない。`incoming` と `direct(...)` の対象はモジュールだけと照合します |
 | `unmatched_selector` | `for(...)` が選ぶモジュールがない |
 | `ineffective_rule` | 構造上どの参照にも適用されない規則（下記） |
@@ -871,9 +930,13 @@ cfg で無効なモジュールや定義は存在しないものとして扱う�
 `incoming(item = ...)` の規則は、範囲が同じ規則同士だけを比較します。
 `allow_only` 同士は和集合なので、対象が交わらなくても警告しません（旧版の `empty_allow_set` は廃止しました）。
 `default` と `allow_only` は `unused_allow` の対象外で、対象を持たない `default` は `unknown_target` にもなりません。
+`expect` にも `unused_allow` は出しません。一致する参照がない `expect` は `unfulfilled_expect` です。
+`redundant_rule` は `expect` 同士も比べます。`allow` と `expect` は別の操作なので、対象が同じでも重複とはみなしません。
 
 1つの規則には最も根本的な警告だけを出します。例えば対象が存在しない規則は `ineffective_rule` と
 `redundant_rule` の対象から外します（`unused_allow` は従来どおり報告します）。
+`unknown_target` か `ineffective_rule` を報告した `expect` には、`unfulfilled_expect` を重ねて出しません。
+`unfulfilled_expect` と `redundant_rule` は別の事柄なので、両方に当たる `expect` には両方を報告します。
 宣言にエラーや競合がある場合は、従来の `unused_allow` と同じくどの警告も出しません。
 
 ### 限界
@@ -1069,7 +1132,7 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 
 | ビュー | 内容 |
 |---|---|
-| `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は覆うパスの種類ごとに「(境界外の自クレート)」と（`outgoing` では）「(外部クレート)」への禁止の破線、`default(...)` はパスの種類ごとに「(境界外の自クレート)」または「(外部クレート)」への許可の実線か禁止の破線、`acyclic()` はノードの注記、`forbid` は暗い赤の太い破線（JSON の `style` は `forbid`）、`deny_transitive` は紫の太い破線です |
+| `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`expect` は `allow` と同じ許可の線で描いてラベルを `expect` とし、未充足なら「(未使用)」の代わりに「(未充足)」を付けます。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は覆うパスの種類ごとに「(境界外の自クレート)」と（`outgoing` では）「(外部クレート)」への禁止の破線、`default(...)` はパスの種類ごとに「(境界外の自クレート)」または「(外部クレート)」への許可の実線か禁止の破線、`acyclic()` はノードの注記、`forbid` は暗い赤の太い破線（JSON の `style` は `forbid`）、`deny_transitive` は紫の太い破線です |
 | `dependencies` | 実際の参照。モジュールの組ごとの参照数と違反数を示します。違反を含む組は赤の太線です。`acyclic()` や `deny_transitive` の違反経路の各段にも注記を付けます |
 | `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。利用の種類の内訳（`out(construct)`、`in(implement)` など）も表示しますが、組全体の分類には含めません。`incoming(item = ...)` は、定義に一致した範囲の判定をまとめて `in(item)` として表示し、組全体の分類に含めます（JSON の `direction` は `incoming(item)`）。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
 
@@ -1092,6 +1155,7 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": ["local"]}` のような既定を持ちます。
 `allow_only` は省略形として設定する `deny` の既定を、既定を持たない規則は `null` を示します。
 `reason` は規則の `reason = "..."` の文字列で、なければ `null` です。Mermaid と DOT のラベルには理由を出しません。
+`excused` はその `expect` が充足された検査の数で、`expect` 以外の規則では 0 です。
 参照（dependencies の `samples` の各要素）は、`kind` に定義の種類、`usage` に利用の種類（`"implement"`、`"construct"`、なければ `null`）を持ちます。
 
 ### フィルタ
@@ -1104,7 +1168,7 @@ JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": 
 | `--depth N` | `crate` から N 段より深いモジュールをまとめます。まとめた組の判定が異なる場合は「混在」です |
 | `--focus crate::domain` | そのモジュールか子孫に接する線だけを残します |
 | `--kind trait`（分類を指定します。定義の種類は `trait`、`inherent`、`fn`、`struct`、`enum`、`union`、`type`、`const`、`static`、`macro`、利用の種類は `implement`、`construct`。`--kind inherent,macro` のように複数指定可） | rules は分類なしの規則と該当する分類の `incoming(...)`・`outgoing(...)` の規則（`incoming(item = ...)` の規則は除きます）、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します。利用の種類を指定すると、dependencies はその利用の参照だけに絞り、effective はその利用に該当する種類の定義（`implement` は `trait`、`construct` は `struct`・`enum`・`union`）に対する判定を示します。複数指定した場合は、いずれかの分類に一致するものを残します |
-| `--deny-only` | 禁止を含む規則（`allow` と `default(..., allow)` 以外）、違反のある参照、「禁止」「混在」の組と推移制約だけを示します |
+| `--deny-only` | 禁止を含む規則（`allow`、`expect`、`default(..., allow)` 以外）、違反のある参照、「禁止」「混在」の組と推移制約だけを示します |
 | `--violations` | 実際に違反した規則、違反を含む組、違反経路だけを示します。違反は `--kind` と `--local-only` で絞った参照から数えます。dependencies では違反を含む組の参照数は違反以外も含む総数です |
 | `--local-only` | 外部パスのノードと線を全てのビューから除きます。大きなクレートで Mermaid の線の上限（標準500本）に当たる場合に使います |
 | `-o FILE` | 標準出力の代わりにファイルへ書きます |

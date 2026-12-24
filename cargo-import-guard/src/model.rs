@@ -119,7 +119,8 @@ pub struct Decision {
 pub enum Fact {
     /// A selector selects the owner module `module`.
     Selects { module: String },
-    /// A declared rule; `unused` when no reference matched it.
+    /// A declared rule; `unused` when no reference matched it or, for an expect, when
+    /// no reference needs it.
     Rule {
         rule: usize,
         covers: Covers,
