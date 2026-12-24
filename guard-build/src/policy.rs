@@ -8,40 +8,45 @@ use syn::{
 };
 
 use crate::diagnostic::{Code, Diagnostic, Level, Location, Note};
-use crate::model::{Action, Direction, Domain, Kind, Match, Operation, Side, Target};
+use crate::model::{Action, Direction, Domain, Match, Operation, Scope, Side, Target};
 use crate::path::{is_external, parent, within};
 use crate::prelude::Prelude;
 use crate::specificity::{Relation, Universe, compare, overlap_outside};
 
 // The directions of a section header after its `outgoing` or `incoming`: the side
-// itself, or one direction per kind listed in parentheses.
+// itself, or one direction per scope listed in parentheses. Kinds and usages may stand
+// side by side: `incoming(trait, implement)`.
 fn directions(input: ParseStream, side: Side) -> syn::Result<Vec<Direction>> {
     if !input.peek(syn::token::Paren) {
         return Ok(vec![Direction {
             side,
-            scope: crate::model::Scope::All,
+            scope: Scope::All,
         }]);
     }
     let name = side.keyword();
     let args;
     parenthesized!(args in input);
-    let kinds = Punctuated::<Ident, Token![,]>::parse_terminated_with(&args, Ident::parse_any)?;
-    if kinds.is_empty() {
-        return Err(args.error(format!("expected at least one {name} item kind")));
+    let scopes = Punctuated::<Ident, Token![,]>::parse_terminated_with(&args, Ident::parse_any)?;
+    if scopes.is_empty() {
+        return Err(args.error(format!("expected at least one {name} item kind or usage")));
     }
     let mut dirs = vec![];
-    for ident in kinds {
-        let Some(kind) = Kind::parse(&ident.to_string()) else {
+    for ident in scopes {
+        let Some(scope) = Scope::parse(&ident.to_string()) else {
             return Err(syn::Error::new(
                 ident.span(),
-                format!("expected {}", Kind::expected()),
+                format!("expected {}", Scope::expected()),
             ));
         };
-        let dir = Direction::kind(side, kind);
+        let dir = Direction { side, scope };
         if dirs.contains(&dir) {
+            let what = match scope {
+                Scope::Usage(_) => "usage",
+                _ => "item kind",
+            };
             return Err(syn::Error::new(
                 ident.span(),
-                format!("duplicate {name} item kind"),
+                format!("duplicate {name} {what}"),
             ));
         }
         dirs.push(dir);
@@ -455,10 +460,13 @@ fn default(
         Some((_, d)) if d == "local" => vec![Domain::Local],
         Some((_, d)) if d == "external" && outgoing => vec![Domain::External],
         Some((span, d)) if d == "external" && direction.side == Side::Outgoing => {
+            let noun = direction.scope.noun();
             return Err(syn::Error::new(
                 span.span(),
-                "default(external, ...) requires outgoing without kinds; outgoing(kind) rules \
-                 match only definitions of this crate",
+                format!(
+                    "default(external, ...) requires outgoing without {noun}s; \
+                     outgoing({noun}) rules match only definitions of this crate"
+                ),
             ));
         }
         Some((span, d)) if d == "external" => {
@@ -692,7 +700,8 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
                 ));
             }
         };
-        // Every direction of a section has the side and the kind of scope of the first.
+        // Every direction of a section has the side of the first, and a scope when the
+        // first has one. Messages name the first scope.
         let first = directions[0];
         let outgoing = first.side == Side::Outgoing;
         // External paths have no kind, item or usage: only the unscoped outgoing
@@ -726,10 +735,13 @@ fn policy(input: ParseStream, origin: &Origin) -> syn::Result<Policy> {
                 "forbid" => Operation::Forbid,
                 "deny_transitive" if first == Direction::OUTGOING => Operation::DenyTransitive,
                 "deny_transitive" if outgoing => {
+                    let noun = first.scope.noun();
                     return Err(syn::Error::new(
                         operation.span(),
-                        "deny_transitive requires outgoing without kinds; a path through \
-                         modules has no kind",
+                        format!(
+                            "deny_transitive requires outgoing without {noun}s; a path \
+                             through modules has no {noun}"
+                        ),
                     ));
                 }
                 "deny_transitive" => {
@@ -1234,6 +1246,87 @@ mod tests {
     }
 
     #[test]
+    fn accept_usages_beside_kinds() {
+        use crate::model::{Action, Direction, Domain, Kind, Operation, Side, Usage};
+        let declaration = parse(
+            "incoming(trait, implement) { allow_only(crate::a); }
+             outgoing(construct, implement) {
+                allow(crate::a); deny(direct(crate::c)); forbid(crate::d);
+                default(deny); allow_only(); allow_only(::std);
+             }",
+        )
+        .unwrap();
+        let rules = &declaration.0[0].policy.rules;
+        assert_eq!(
+            rules[0].directions,
+            [
+                Direction::kind(Side::Incoming, Kind::Trait),
+                Direction::usage(Side::Incoming, Usage::Implement)
+            ]
+        );
+        for rule in &rules[1..] {
+            assert_eq!(
+                rule.directions,
+                [Usage::Construct, Usage::Implement].map(|u| Direction::usage(Side::Outgoing, u))
+            );
+        }
+        // Like a kind, a usage has no external domain.
+        assert_eq!(rules[4].operation, Operation::Default(Action::Deny));
+        assert_eq!(rules[4].domains, [Domain::Local]);
+        assert_eq!(rules[5].domains, [Domain::Local]);
+        assert_eq!(rules[6].domains, []);
+        for (declaration, message, column) in [
+            (
+                "outgoing(construct) { default(external, deny); }",
+                "default(external, ...) requires outgoing without usages; outgoing(usage) \
+                 rules match only definitions of this crate",
+                50,
+            ),
+            (
+                "outgoing(implement) { deny_transitive(crate::a); }",
+                "deny_transitive requires outgoing without usages; a path through modules \
+                 has no usage",
+                42,
+            ),
+            (
+                "incoming(implement) { default(external, deny); }",
+                "default(external, ...) requires outgoing; incoming rules match local modules only",
+                50,
+            ),
+            (
+                "incoming(construct) { deny(direct(crate::a)); }",
+                "direct(...) requires outgoing; an incoming target is the using module, not a \
+                 definition",
+                47,
+            ),
+            (
+                "incoming(implement, implement) {}",
+                "duplicate incoming usage",
+                40,
+            ),
+            (
+                "incoming(trait, construct, trait) {}",
+                "duplicate incoming item kind",
+                47,
+            ),
+            (
+                "incoming(call) {}",
+                "expected trait, inherent, fn, struct, enum, union, type, const, static, macro, \
+                 implement or construct",
+                29,
+            ),
+        ] {
+            let (location, text) = parse(declaration).err().unwrap();
+            assert_eq!(text, message, "{declaration}");
+            assert_eq!(
+                (location.line, location.column),
+                (3, column),
+                "{declaration}"
+            );
+        }
+    }
+
+    #[test]
     fn outgoing_kind_errors_say_what_is_wrong_where() {
         for (declaration, message, column) in [
             (
@@ -1250,7 +1343,7 @@ mod tests {
             ),
             (
                 "outgoing() {}",
-                "unexpected end of input, expected at least one outgoing item kind",
+                "unexpected end of input, expected at least one outgoing item kind or usage",
                 29,
             ),
             ("outgoing(fn, fn) {}", "duplicate outgoing item kind", 33),
@@ -1288,7 +1381,8 @@ mod tests {
         let (location, message) = parse("incoming(impl) {}").err().unwrap();
         assert_eq!(
             message,
-            "expected trait, inherent, fn, struct, enum, union, type, const, static or macro"
+            "expected trait, inherent, fn, struct, enum, union, type, const, static, macro, \
+             implement or construct"
         );
         assert_eq!((location.line, location.column), (3, 29));
     }

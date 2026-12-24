@@ -86,7 +86,7 @@ effective(all kinds): 48
   crate -> ::std (external): allowed items=2 out=allowed [#0] in=unconstrained
   crate -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
   crate -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::a -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::a -> ::alloc (external): denied items=3 out=denied [#0] in=unconstrained
@@ -98,7 +98,7 @@ effective(all kinds): 48
   crate::a -> ::std (external): allowed items=2 out=allowed [#0] in=unconstrained
   crate::a -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
   crate::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::a -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::a -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::a -> crate::c: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::b -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::b -> ::alloc (external): denied items=3 out=denied [#0] in=unconstrained
@@ -123,7 +123,7 @@ effective(all kinds): 48
   crate::c -> ::unknown (external): denied items=3 out=denied [#0] in=unconstrained
   crate::c -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::c -> crate::a: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate::c -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::c -> crate::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
 
 effective(trait): 12 pairs, 0 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
 

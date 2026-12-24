@@ -1,5 +1,6 @@
 //! The rule vocabulary shared by the parser, the layers, the lints and the public API:
-//! what a rule checks ([`Direction`] with its [`Side`] and [`Scope`], [`Kind`], [`Domain`]), what it does ([`Operation`],
+//! what a rule checks ([`Direction`] with its [`Side`] and [`Scope`], [`Kind`], [`Usage`],
+//! [`Domain`]), what it does ([`Operation`],
 //! [`Action`]), what it names ([`Target`]), and how each is spelled in a declaration.
 
 /// Which way a rule looks from its owner: at the references leaving the owner's subtree
@@ -26,6 +27,50 @@ pub enum Scope {
     All,
     /// The references to one kind of definition: `outgoing(fn)` or `incoming(trait)`.
     Kind(Kind),
+    /// The references that use a definition in one way: `incoming(implement)` or
+    /// `outgoing(construct)`.
+    Usage(Usage),
+}
+
+impl Scope {
+    /// Spelling inside the parentheses of `outgoing(...)` and `incoming(...)`. None for
+    /// [`Scope::All`], which has no parentheses.
+    pub fn keyword(self) -> Option<&'static str> {
+        match self {
+            Self::All => None,
+            Self::Kind(kind) => Some(kind.keyword()),
+            Self::Usage(usage) => Some(usage.keyword()),
+        }
+    }
+
+    /// Every scope with a keyword: the kinds, then the usages.
+    pub fn named() -> impl Iterator<Item = Scope> {
+        (Kind::ALL.into_iter().map(Scope::Kind)).chain(Usage::ALL.into_iter().map(Scope::Usage))
+    }
+
+    /// Parse a keyword accepted by `outgoing(...)` and `incoming(...)`: a kind of
+    /// definition or a kind of usage.
+    pub fn parse(keyword: &str) -> Option<Self> {
+        Self::named().find(|s| s.keyword() == Some(keyword))
+    }
+
+    /// What a declaration or a command line may write for a scope: `trait, inherent,
+    /// ..., macro, implement or construct`.
+    pub fn expected() -> String {
+        let keywords: Vec<_> = Self::named().filter_map(Scope::keyword).collect();
+        let (last, rest) = keywords.split_last().expect("scopes");
+        format!("{} or {last}", rest.join(", "))
+    }
+
+    /// What kind of thing the scope names, for messages: `kind` or `usage`. Empty for
+    /// [`Scope::All`].
+    pub(crate) fn noun(self) -> &'static str {
+        match self {
+            Self::All => "",
+            Self::Kind(_) => "kind",
+            Self::Usage(_) => "usage",
+        }
+    }
 }
 
 /// Which references a rule checks: a side and a scope. Each direction is judged by
@@ -57,6 +102,14 @@ impl Direction {
         }
     }
 
+    /// `outgoing(usage) { ... }` or `incoming(usage) { ... }`.
+    pub fn usage(side: Side, usage: Usage) -> Self {
+        Self {
+            side,
+            scope: Scope::Usage(usage),
+        }
+    }
+
     /// Whether the direction has a scope narrower than [`Scope::All`].
     pub fn scoped(self) -> bool {
         self.scope != Scope::All
@@ -64,14 +117,11 @@ impl Direction {
 
     // What the scope adds in parentheses, if anything.
     fn argument(self) -> Option<&'static str> {
-        match self.scope {
-            Scope::All => None,
-            Scope::Kind(kind) => Some(kind.keyword()),
-        }
+        self.scope.keyword()
     }
 
-    /// Spelling used in declarations: `outgoing`, `incoming`, `outgoing(fn)` or
-    /// `incoming(trait)`.
+    /// Spelling used in declarations: `outgoing`, `incoming`, `outgoing(fn)`,
+    /// `incoming(trait)` or `incoming(implement)`.
     pub fn keyword(self) -> String {
         Self::spelling(&[self])
     }
@@ -156,22 +206,57 @@ impl Kind {
         }
     }
 
-    /// What a declaration or a command line may write for a kind: `trait, inherent, ...,
-    /// static or macro`.
-    pub fn expected() -> String {
-        let (last, rest) = Self::ALL.split_last().expect("kinds");
-        let rest: Vec<_> = rest.iter().map(|k| k.keyword()).collect();
-        format!("{} or {}", rest.join(", "), last.keyword())
-    }
-
-    /// Parse the keyword accepted by `outgoing(...)` and `incoming(...)`.
+    /// Parse the keyword of a kind. [`Scope::parse`] also accepts the usages.
     pub fn parse(keyword: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|k| k.keyword() == keyword)
     }
 }
 
-/// The kind of path a `default(...)` covers. Incoming rules and `outgoing(kind)` rules
-/// only have local paths.
+/// How a reference uses the definition it names, an axis apart from the [`Kind`] of the
+/// definition. Most references have no usage: a trait bound, a type annotation, a call.
+/// A reference with a usage is still checked by the kind of its definition as well.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub enum Usage {
+    /// The trait path of `impl Trait for Type`, also of an unsafe, generic or negative
+    /// impl. Not a bound, `dyn Trait`, `impl Trait` in a type, a supertrait, a call of a
+    /// trait method, `#[derive(...)]` or an impl a macro expands to.
+    Implement,
+    /// A path in expression position that makes a value directly: a record expression
+    /// of a struct, a union or a variant (`User { id: 1 }`, `User { ..base }`), and the
+    /// path expression of a tuple or unit struct or variant, called or not (`Id(1)`,
+    /// `Marker`, `map(Id)`). Not a pattern, a type, a factory function such as
+    /// `User::new()`, an expression in macro arguments or a record expression that names
+    /// a type alias.
+    Construct,
+}
+
+impl Usage {
+    pub const ALL: [Usage; 2] = [Usage::Implement, Usage::Construct];
+
+    pub fn keyword(self) -> &'static str {
+        match self {
+            Self::Implement => "implement",
+            Self::Construct => "construct",
+        }
+    }
+
+    /// Parse the keyword of a usage. [`Scope::parse`] also accepts the kinds.
+    pub fn parse(keyword: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|u| u.keyword() == keyword)
+    }
+
+    /// The kinds of the definitions a reference with this usage can name: traits for
+    /// `implement`; structs, unions and enums (their variants) for `construct`.
+    pub fn kinds(self) -> &'static [Kind] {
+        match self {
+            Self::Implement => &[Kind::Trait],
+            Self::Construct => &[Kind::Struct, Kind::Enum, Kind::Union],
+        }
+    }
+}
+
+/// The kind of path a `default(...)` covers. Incoming rules and the `outgoing(...)` rules
+/// of a kind or a usage only have local paths.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub enum Domain {
     Local,
@@ -414,6 +499,21 @@ mod tests {
             Direction::spelling(&[incoming(Kind::Struct), incoming(Kind::Enum)]),
             "incoming(struct, enum)"
         );
+        assert_eq!(
+            Direction::usage(Side::Incoming, Usage::Implement).keyword(),
+            "incoming(implement)"
+        );
+        assert_eq!(
+            Direction::spelling(&[
+                incoming(Kind::Trait),
+                Direction::usage(Side::Incoming, Usage::Implement)
+            ]),
+            "incoming(trait, implement)"
+        );
+        assert_eq!(
+            Direction::usage(Side::Outgoing, Usage::Construct).keyword(),
+            "outgoing(construct)"
+        );
         assert_eq!(Direction::spelling(&[]), "");
         assert!(outgoing(Kind::Function).scoped());
         assert!(!Direction::OUTGOING.scoped());
@@ -426,9 +526,19 @@ mod tests {
         }
         assert_eq!(Kind::parse("mod"), None);
         assert_eq!(Kind::parse("impl"), None);
+        assert_eq!(Kind::parse("implement"), None);
+        for usage in Usage::ALL {
+            assert_eq!(Usage::parse(usage.keyword()), Some(usage));
+            assert_eq!(Scope::parse(usage.keyword()), Some(Scope::Usage(usage)));
+        }
+        assert_eq!(Usage::ALL.map(Usage::keyword), ["implement", "construct"]);
+        assert_eq!(Scope::parse("fn"), Some(Scope::Kind(Kind::Function)));
+        assert_eq!(Scope::parse("impl"), None);
+        assert_eq!(Scope::parse(""), None);
         assert_eq!(
-            Kind::expected(),
-            "trait, inherent, fn, struct, enum, union, type, const, static or macro"
+            Scope::expected(),
+            "trait, inherent, fn, struct, enum, union, type, const, static, macro, implement \
+             or construct"
         );
         assert_eq!(
             Kind::ALL.map(Kind::keyword),

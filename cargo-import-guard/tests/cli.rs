@@ -987,6 +987,206 @@ fn graph_and_check_show_outgoing_kinds() {
             "incoming(inherent)",
             "incoming(fn)",
             "incoming(struct)",
+            // The usages the definitions of `domain` are open to, apart from the status.
+            "outgoing(implement)",
+            "outgoing(construct)",
+            "incoming(implement)",
+            "incoming(construct)",
+        ]
+    );
+}
+
+#[test]
+fn graph_and_check_show_usages() {
+    let dir = workspace(
+        "usages",
+        &[
+            (
+                "Cargo.toml",
+                &format!("{}\n[workspace]\n", package("usages", "")),
+            ),
+            (
+                "src/lib.rs",
+                "pub mod domain {\n    \
+                 import_guard::architecture! {\n        \
+                 incoming(implement) { allow_only(crate::adapters); }\n        \
+                 incoming(construct) { allow_only(crate::factory); }\n        \
+                 incoming(fn) { deny(crate::factory); }\n    }\n    \
+                 pub trait Repository {}\n    pub struct User { pub id: u32 }\n    \
+                 pub fn load() {}\n}\n\
+                 pub mod adapters {\n    pub struct Db;\n    \
+                 impl crate::domain::Repository for Db {}\n}\n\
+                 pub mod factory {\n    \
+                 pub fn user() -> crate::domain::User { crate::domain::User { id: 1 } }\n}\n\
+                 pub mod ui {\n    pub struct View;\n    \
+                 impl crate::domain::Repository for View {}\n    \
+                 pub fn bound<T: crate::domain::Repository>() {}\n    \
+                 pub fn run(user: crate::domain::User) -> crate::domain::User {\n        \
+                 crate::domain::load();\n        \
+                 crate::domain::User { id: user.id }\n    }\n}\n",
+            ),
+        ],
+    );
+    let (ok, stderr) = check(&dir, "");
+    assert!(!ok, "{stderr}");
+    for expected in [
+        "crate::ui -> crate::domain::Repository violates incoming(implement) \
+         allow_only(crate::adapters)",
+        "crate::ui -> crate::domain::User violates incoming(construct) \
+         allow_only(crate::factory)",
+    ] {
+        assert!(stderr.contains(expected), "{expected} missing:\n{stderr}");
+    }
+    let graph = |args: &str| -> Value {
+        let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+            .args(["import-guard", "graph", "--format", "json"])
+            .args(args.split_whitespace())
+            .current_dir(&dir)
+            .env("CARGO_NET_OFFLINE", "true")
+            .output()
+            .unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        serde_json::from_str(&text)
+            .unwrap_or_else(|e| panic!("{e}: {text}\n{}", String::from_utf8_lossy(&output.stderr)))
+    };
+    let all = |doc: &Value| -> Vec<String> {
+        edges(doc)
+            .iter()
+            .flat_map(|e| e["labels"].as_array().unwrap().clone())
+            .map(|l| l.as_str().unwrap().to_owned())
+            .collect()
+    };
+    let has = |labels: &[String], text: &str| labels.iter().any(|l| l.contains(text));
+
+    // --kind takes a usage and keeps the rules of that usage.
+    let rules = all(&graph("--kind implement"));
+    assert!(has(&rules, "incoming(implement) allow_only"), "{rules:?}");
+    assert!(!has(&rules, "incoming(construct)"), "{rules:?}");
+    assert!(!has(&rules, "incoming(fn)"), "{rules:?}");
+    let rules = all(&graph("--kind construct,fn"));
+    assert!(has(&rules, "incoming(construct) allow_only"), "{rules:?}");
+    assert!(has(&rules, "incoming(fn) deny"), "{rules:?}");
+    assert!(!has(&rules, "incoming(implement)"), "{rules:?}");
+
+    // dependencies keeps the references with that usage alone, and JSON names it.
+    let samples = |doc: &Value, from: &str| -> Vec<(String, Value)> {
+        edges(doc)
+            .iter()
+            .filter(|e| e["from"] == from && e["to"] == "crate::domain")
+            .flat_map(|e| e["details"].as_array().unwrap().clone())
+            .flat_map(|d| d["samples"].as_array().unwrap().clone())
+            .map(|s| (s["item"].as_str().unwrap().to_owned(), s["usage"].clone()))
+            .collect()
+    };
+    let implement = graph("--view dependencies --kind implement");
+    assert_eq!(
+        samples(&implement, "crate::ui"),
+        [("crate::domain::Repository".to_owned(), "implement".into())]
+    );
+    assert_eq!(
+        samples(&implement, "crate::adapters"),
+        [("crate::domain::Repository".to_owned(), "implement".into())]
+    );
+    assert!(samples(&implement, "crate::factory").is_empty());
+    let construct = graph("--view dependencies --kind construct");
+    assert_eq!(
+        samples(&construct, "crate::ui"),
+        [("crate::domain::User".to_owned(), "construct".into())]
+    );
+    assert_eq!(
+        samples(&construct, "crate::factory"),
+        [("crate::domain::User".to_owned(), "construct".into())]
+    );
+    // Without --kind every reference is there, most with no usage.
+    let every = samples(&graph("--view dependencies"), "crate::ui");
+    assert_eq!(every.len(), 6, "{every:?}");
+    assert_eq!(
+        every.iter().filter(|s| s.1.is_null()).count(),
+        4,
+        "{every:?}"
+    );
+    // A usage and a kind together keep the references of either.
+    let either = samples(
+        &graph("--view dependencies --kind implement,fn"),
+        "crate::ui",
+    );
+    assert_eq!(
+        either,
+        [
+            ("crate::domain::Repository".to_owned(), "implement".into()),
+            ("crate::domain::load".to_owned(), Value::Null),
+        ]
+    );
+    // The checks of a reference list the usage directions last.
+    let checks: Vec<_> = edges(&implement)
+        .iter()
+        .find(|e| e["from"] == "crate::ui")
+        .unwrap()["details"][0]["samples"][0]["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["direction"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        checks,
+        [
+            "outgoing",
+            "incoming",
+            "outgoing(trait)",
+            "incoming(trait)",
+            "outgoing(implement)",
+            "incoming(implement)"
+        ]
+    );
+
+    // effective reports the usages beside the status, which leaves them out.
+    let effective = graph("--view effective");
+    let labels: Vec<String> = edges(&effective)
+        .iter()
+        .filter(|e| e["from"] == "crate::ui" && e["to"] == "crate::domain")
+        .flat_map(|e| e["labels"].as_array().unwrap().clone())
+        .map(|l| l.as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        labels,
+        ["制約なし [in(implement):禁止 in(construct):禁止] 参照 6 違反 2"]
+    );
+    let factory: Vec<String> = edges(&effective)
+        .iter()
+        .filter(|e| e["from"] == "crate::factory" && e["to"] == "crate::domain")
+        .flat_map(|e| e["labels"].as_array().unwrap().clone())
+        .map(|l| l.as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        factory,
+        ["混在 [in(fn):禁止 in(implement):禁止 in(construct):許可] 参照 2"]
+    );
+    // --kind implement evaluates the traits of the target alone.
+    let traits = graph("--view effective --kind implement");
+    let facets: Vec<_> = edges(&traits)
+        .iter()
+        .find(|e| e["from"] == "crate::ui" && e["to"] == "crate::domain")
+        .unwrap()["details"][0]["facets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["direction"].as_str().unwrap().to_owned(),
+                f["status"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    let facet = |direction: &str, status: &str| (direction.to_owned(), status.to_owned());
+    assert_eq!(
+        facets,
+        [
+            facet("outgoing", "unconstrained"),
+            facet("incoming", "unconstrained"),
+            facet("outgoing(trait)", "unconstrained"),
+            facet("incoming(trait)", "unconstrained"),
+            facet("outgoing(implement)", "unconstrained"),
+            facet("incoming(implement)", "denied"),
         ]
     );
 }

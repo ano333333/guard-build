@@ -12,7 +12,7 @@ mod render;
 mod views;
 mod wrapper;
 
-use import_guard_build::Kind;
+use import_guard_build::{Kind, Scope, Usage};
 use std::{io::Write, path::PathBuf, process::ExitCode};
 
 const HELP: &str = "\
@@ -33,8 +33,10 @@ Filters:
   Filters apply to the original paths before --depth collapses modules.
   --depth <N>                 Collapse modules below N segments from crate
   --focus <PATH>              Keep edges touching PATH or its descendants (e.g. crate::domain)
-  --kind <KIND>               trait, inherent, fn, struct, enum, union, type, const, static
-                              or macro; repeatable or comma separated
+  --kind <CLASS>              Classification of references: a kind of definition (trait,
+                              inherent, fn, struct, enum, union, type, const, static or
+                              macro) or a kind of usage (implement or construct);
+                              repeatable or comma separated
   --deny-only                 Only denying rules, denied/mixed pairs or violating references
   --violations                Only rules, pairs and references with actual violations,
                               counted after --kind; dependencies keeps each violating
@@ -72,7 +74,10 @@ pub enum Format {
 pub struct Filters {
     pub depth: Option<usize>,
     pub focus: Option<String>,
+    /// The kinds of definition given to --kind.
     pub kinds: Vec<Kind>,
+    /// The kinds of usage given to --kind.
+    pub usages: Vec<Usage>,
     pub deny_only: bool,
     pub violations: bool,
     pub local_only: bool,
@@ -156,11 +161,21 @@ fn parse(args: Vec<String>) -> Result<Options, String> {
             }
             "--kind" => {
                 for name in take()?.split(',').filter(|s| !s.is_empty()) {
-                    let kind = Kind::parse(name.trim()).ok_or_else(|| {
-                        format!("unknown kind {name}: expected {}", Kind::expected())
-                    })?;
-                    if !options.filters.kinds.contains(&kind) {
-                        options.filters.kinds.push(kind)
+                    let filters = &mut options.filters;
+                    match Scope::parse(name.trim()) {
+                        Some(Scope::Kind(kind)) if !filters.kinds.contains(&kind) => {
+                            filters.kinds.push(kind)
+                        }
+                        Some(Scope::Usage(usage)) if !filters.usages.contains(&usage) => {
+                            filters.usages.push(usage)
+                        }
+                        Some(_) => {}
+                        None => {
+                            return Err(format!(
+                                "unknown classification {name}: expected {}",
+                                Scope::expected()
+                            ));
+                        }
                     }
                 }
             }
@@ -241,7 +256,7 @@ fn run(options: Options) -> Result<(), String> {
 }
 
 enum Subcommand {
-    Graph(Options),
+    Graph(Box<Options>),
     Check(check::Options),
 }
 
@@ -250,7 +265,7 @@ fn subcommand(args: Vec<String>) -> Result<Subcommand, String> {
     if args.get(skip).map(String::as_str) == Some("check") {
         return check::parse(args.into_iter().skip(skip + 1)).map(Subcommand::Check);
     }
-    parse(args).map(Subcommand::Graph)
+    parse(args).map(|options| Subcommand::Graph(Box::new(options)))
 }
 
 fn main() -> ExitCode {
@@ -260,7 +275,7 @@ fn main() -> ExitCode {
     }
     let options = match subcommand(std::env::args().skip(1).collect()) {
         Ok(Subcommand::Check(options)) => return check::run(options),
-        Ok(Subcommand::Graph(options)) => options,
+        Ok(Subcommand::Graph(options)) => *options,
         Err(message) if message == check::HELP => {
             print!("{message}");
             return ExitCode::SUCCESS;
@@ -313,9 +328,20 @@ mod tests {
         let error = parse(args("graph --kind impl")).err().unwrap();
         assert_eq!(
             error,
-            "unknown kind impl: expected trait, inherent, fn, struct, enum, union, type, \
-             const, static or macro"
+            "unknown classification impl: expected trait, inherent, fn, struct, enum, union, \
+             type, const, static, macro, implement or construct"
         );
+    }
+
+    #[test]
+    fn kind_takes_usages_beside_kinds() {
+        let o = parse(args("graph --kind construct,fn,implement --kind construct")).unwrap();
+        assert_eq!(o.filters.kinds, vec![Kind::Function]);
+        assert_eq!(o.filters.usages, vec![Usage::Construct, Usage::Implement]);
+        let o = parse(args("graph --kind implement")).unwrap();
+        assert!(o.filters.kinds.is_empty());
+        assert_eq!(o.filters.usages, vec![Usage::Implement]);
+        assert!(HELP.contains("a kind of usage (implement or construct)"));
     }
 
     #[test]

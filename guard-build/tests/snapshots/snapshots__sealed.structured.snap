@@ -40,11 +40,11 @@ effective(all kinds): 12
   crate -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate -> ::std (external): denied items=4 out=denied [#0] in=unconstrained
   crate -> crate::a: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::a -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::a -> ::std (external): denied items=4 out=denied [#0] in=unconstrained
   crate::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::a -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::a -> crate::b: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::b -> ::* (external): denied items=2 out=denied [#0] in=unconstrained
   crate::b -> ::std (external): denied items=4 out=denied [#0] in=unconstrained
   crate::b -> crate: unconstrained items=1 out=unconstrained in=unconstrained

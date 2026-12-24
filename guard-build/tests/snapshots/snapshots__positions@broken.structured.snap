@@ -67,12 +67,12 @@ references: 12
   tests/positions/lib.rs:13 crate::ui -> ::std::fs::read target=<external> kind=-
   tests/positions/lib.rs:24 crate::features::one -> crate::store::Store target=crate::store kind=struct
   tests/positions/lib.rs:28 crate::features::two -> crate::store::Store target=crate::store kind=struct
-  tests/positions/lib.rs:28 crate::features::two -> crate::store::Store target=crate::store kind=struct
+  tests/positions/lib.rs:28 crate::features::two -> crate::store::Store target=crate::store kind=struct usage=construct
   tests/positions/lib.rs:38 crate::graph::a -> crate::graph::b::B target=crate::graph::b kind=struct
   tests/positions/lib.rs:39 crate::graph::b -> crate::graph::a::A target=crate::graph::a kind=struct
   tests/positions/lib.rs:39 crate::graph::b -> crate::store::open target=crate::store kind=fn
   tests/positions/lib.rs:43 crate::store -> crate::clients::Client target=crate::clients kind=struct
-  tests/positions/lib.rs:43 crate::store -> crate::clients::Client target=crate::clients kind=struct
+  tests/positions/lib.rs:43 crate::store -> crate::clients::Client target=crate::clients kind=struct usage=construct
   tests/positions/lib.rs:44 crate::store -> crate::ui::read target=crate::ui kind=fn
 
 path violations: 0

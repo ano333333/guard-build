@@ -1,6 +1,8 @@
 //! The only stage that walks the rust-analyzer database: it turns one crate into owned
 //! module names, raw declarations, references and definitions.
-use super::{Definition, Kind, Location, config, db, embedded, external, path, prelude::Prelude};
+use super::{
+    Definition, Kind, Location, Usage, config, db, embedded, external, path, prelude::Prelude,
+};
 use ra_ap_cfg::CfgOptions;
 use ra_ap_hir::{
     Adt, AsAssocItem, Crate, Impl, Macro, MacroKind, Module, ModuleDef, PathResolution, Semantics,
@@ -21,6 +23,8 @@ pub(crate) struct Edge {
     pub item: String,
     pub loc: Location,
     pub kind: Option<Kind>,
+    /// Only on an edge to a local definition that comes from a path in the syntax.
+    pub usage: Option<Usage>,
 }
 
 /// An active `architecture!` invocation, not yet parsed.
@@ -257,6 +261,7 @@ pub(crate) fn extract(
                             item,
                             loc: location(&node),
                             kind: None,
+                            usage: None,
                         })
                     }
                 }
@@ -268,6 +273,7 @@ pub(crate) fn extract(
                         module: target,
                         item,
                         kind,
+                        ..
                     }) = definition(&db, ModuleDef::Function(function))
                 {
                     let source = name(&db, scope.module());
@@ -281,6 +287,7 @@ pub(crate) fn extract(
                             item,
                             loc,
                             kind,
+                            usage: None,
                         });
                     }
                 }
@@ -334,13 +341,45 @@ pub(crate) fn extract(
                     item: found.item,
                     loc: location(&node),
                     kind: found.kind,
+                    usage: None,
                 });
             }
+            // Where the path stands: an expression that makes a value of what it names,
+            // or the trait of `impl Trait for Type`. Patterns and types are neither.
+            let parent = node.parent();
+            let expression = parent.as_ref().is_some_and(|n| {
+                (ast::RecordExpr::can_cast(n.kind()) || ast::PathExpr::can_cast(n.kind()))
+                    && !assignee(n)
+            });
+            let implemented = parent.as_ref().is_some_and(|ty| {
+                ty.parent()
+                    .and_then(ast::Impl::cast)
+                    .and_then(|i| i.trait_())
+                    .is_some_and(|t| t.syntax() == ty)
+            });
             let Definition {
                 module: target,
                 item,
                 kind,
+                usage,
             } = match resolution {
+                // `Self { .. }` and `Self(..)` name the type of the impl around them. No
+                // other `Self` is an edge: a value made where the type is defined is no
+                // reference, and `Self::member` names the member.
+                Some(PathResolution::SelfType(implementation)) if expression => {
+                    let Some(adt @ (Adt::Struct(_) | Adt::Union(_))) =
+                        implementation.self_ty(&db).as_adt()
+                    else {
+                        continue;
+                    };
+                    let Some(found) = definition(&db, ModuleDef::Adt(adt)) else {
+                        continue;
+                    };
+                    if found.module == source {
+                        continue;
+                    }
+                    found
+                }
                 Some(PathResolution::Def(def)) => {
                     // Type::member explicitly names a type as well as an operation.
                     // Keep that classification separate from outgoing item matching.
@@ -360,6 +399,7 @@ pub(crate) fn extract(
                             module: target,
                             item,
                             kind,
+                            ..
                         }) = definition(&db, ty)
                         && target != source
                     {
@@ -368,6 +408,7 @@ pub(crate) fn extract(
                             target: Some(target),
                             item,
                             kind,
+                            usage: None,
                             loc: location(&node),
                         });
                     }
@@ -389,6 +430,7 @@ pub(crate) fn extract(
                                 item: path,
                                 loc: location(&node),
                                 kind: None,
+                                usage: None,
                             });
                         }
                     }
@@ -396,12 +438,19 @@ pub(crate) fn extract(
                 }
                 _ => continue,
             };
+            // The definition says which usage a reference to it can have; the position
+            // says whether this reference has it.
+            let usage = usage.filter(|usage| match usage {
+                Usage::Implement => implemented,
+                Usage::Construct => expression,
+            });
             edges.push(Edge {
                 source,
                 target: Some(target),
                 item,
                 loc: location(&node),
                 kind,
+                usage,
             });
         }
     }
@@ -450,6 +499,36 @@ pub(crate) fn extract(
     }
 }
 
+// Whether an expression is, or is part of, the left side of a destructuring assignment:
+// `User { id: a } = user;`, `(Id(b), _) = pair;`. That side is written as an expression
+// but takes a value apart like a pattern, and makes none.
+fn assignee(expression: &SyntaxNode) -> bool {
+    let mut child = expression.clone();
+    while let Some(parent) = child.parent() {
+        if let Some(binary) = ast::BinExpr::cast(parent.clone()) {
+            return matches!(
+                binary.op_kind(),
+                Some(ast::BinaryOp::Assignment { op: None })
+            ) && binary.lhs().is_some_and(|lhs| lhs.syntax() == &child);
+        }
+        // What an assignee nests in: tuples, slices, parentheses, and the fields of a
+        // tuple struct or a record.
+        if !(ast::TupleExpr::can_cast(parent.kind())
+            || ast::ArrayExpr::can_cast(parent.kind())
+            || ast::ParenExpr::can_cast(parent.kind())
+            || ast::CallExpr::can_cast(parent.kind())
+            || ast::ArgList::can_cast(parent.kind())
+            || ast::RecordExpr::can_cast(parent.kind())
+            || ast::RecordExprFieldList::can_cast(parent.kind())
+            || ast::RecordExprField::can_cast(parent.kind()))
+        {
+            return false;
+        }
+        child = parent;
+    }
+    false
+}
+
 fn definition(db: &RootDatabase, def: ModuleDef) -> Option<Definition> {
     if let ModuleDef::Module(m) = def {
         let path = name(db, m);
@@ -457,11 +536,20 @@ fn definition(db: &RootDatabase, def: ModuleDef) -> Option<Definition> {
             module: path.clone(),
             item: path,
             kind: None,
+            usage: None,
         });
     }
     let mut module = def.module(db)?;
     let mut suffix = def.name(db)?.as_str().to_owned();
     // A trait call belongs to the contract, even when HIR resolves it to a concrete impl.
+    let usage = match def {
+        _ if def.as_assoc_item(db).is_some() => None,
+        ModuleDef::Trait(_) => Some(Usage::Implement),
+        ModuleDef::Adt(Adt::Struct(_) | Adt::Union(_)) | ModuleDef::EnumVariant(_) => {
+            Some(Usage::Construct)
+        }
+        _ => None,
+    };
     let (container, kind) = if let Some(assoc) = def.as_assoc_item(db) {
         if let Some(t) = assoc.container_or_implemented_trait(db) {
             (Some(ModuleDef::Trait(t)), Some(Kind::Trait))
@@ -506,6 +594,7 @@ fn definition(db: &RootDatabase, def: ModuleDef) -> Option<Definition> {
         item: format!("{path}::{suffix}"),
         module: path,
         kind,
+        usage,
     })
 }
 

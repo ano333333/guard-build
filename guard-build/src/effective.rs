@@ -2,17 +2,23 @@
 //!
 //! Each pair is evaluated with the same layers as `check`, once per definition in the
 //! target module (and the module itself), so item-level rules and the rules of
-//! outgoing(kind) and incoming(kind) show up as mixed results instead of being hidden by a module-level summary.
+//! outgoing(kind) and incoming(kind) show up as mixed results instead of being hidden by
+//! a module-level summary.
+//!
+//! A hypothetical reference has no usage, so the rules of outgoing(usage) and
+//! incoming(usage) are no part of the overall status. They are reported beside it, in
+//! [`EffectivePair::usages`], for the definitions a reference with the usage could name.
 use super::{
-    Analysis, Direction, Domain, Kind, Match, Side, Verdict, evaluate::verdict, path, policy,
+    Analysis, Direction, Domain, Kind, Match, Side, Usage, Verdict, evaluate::verdict, path, policy,
 };
 use std::collections::{BTreeSet, HashMap};
 
 /// The external group standing for crates that no rule target or reference names.
 pub const OTHER_CRATES: &str = "::*";
 
-/// Hypothetical references to evaluate: item path and the kind of its definition.
-type Classes = Vec<(String, Option<Kind>)>;
+/// Hypothetical references to evaluate: item path, the kind of its definition and the
+/// usage a reference to it could have.
+type Classes = Vec<(String, Option<Kind>, Option<Usage>)>;
 
 /// Summary of decisions over a set of hypothetical references.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -120,6 +126,13 @@ pub struct EffectivePair {
     /// outgoing(kind) results for the same kinds, each over the evaluated items of its
     /// kind. Empty for external targets, which have no kind.
     pub outgoing_kinds: Vec<(Kind, Facet)>,
+    /// outgoing(usage) and incoming(usage) results, apart from `status`: what a
+    /// reference with that usage would get on top. A usage is listed, its outgoing side
+    /// first, only when an evaluated item is a definition a reference can use that way:
+    /// a trait for `implement`; a struct, a union, an enum or an enum variant for
+    /// `construct` (the enum stands for its variants, also when it has none).
+    /// In the order of [`Usage::ALL`].
+    pub usages: Vec<(Side, Usage, Facet)>,
     /// deny_transitive rules forbidding any path, independent of `status`.
     pub transitive: Vec<usize>,
     /// Number of definitions or paths evaluated for this pair.
@@ -159,12 +172,19 @@ impl Analysis {
         if !self.valid {
             return vec![];
         }
-        let mut items = HashMap::<&str, Vec<(&str, Option<Kind>)>>::new();
+        let mut items = HashMap::<&str, Classes>::new();
         for definition in &self.definitions {
-            items
-                .entry(definition.module.as_str())
-                .or_default()
-                .push((definition.item.as_str(), definition.kind));
+            // No reference constructs an enum by its own path, but its variants are
+            // made under its path and an enum may have none yet. So the enum stands for
+            // them here, and a module with an enum always reports `construct`.
+            let usage = definition
+                .usage
+                .or((definition.kind == Some(Kind::Enum)).then_some(Usage::Construct));
+            items.entry(definition.module.as_str()).or_default().push((
+                definition.item.clone(),
+                definition.kind,
+                usage,
+            ));
         }
         let groups = self.external_classes();
         let mut pairs = vec![];
@@ -173,30 +193,22 @@ impl Analysis {
                 if source == target {
                     continue;
                 }
-                let mut classes: Vec<(String, Option<Kind>)> = if kinds.is_empty() {
-                    std::iter::once((target.clone(), None))
-                        .chain(
-                            items
-                                .get(target.as_str())
-                                .into_iter()
-                                .flatten()
-                                .map(|(i, k)| (i.to_string(), *k)),
-                        )
+                let defined = items.get(target.as_str()).into_iter().flatten().cloned();
+                let mut classes: Classes = if kinds.is_empty() {
+                    std::iter::once((target.clone(), None, None))
+                        .chain(defined)
                         .collect()
                 } else {
-                    items
-                        .get(target.as_str())
-                        .into_iter()
-                        .flatten()
-                        .filter(|(_, k)| k.is_some_and(|k| kinds.contains(&k)))
-                        .map(|(i, k)| (i.to_string(), *k))
+                    defined
+                        .filter(|(_, k, _)| k.is_some_and(|k| kinds.contains(&k)))
                         .collect()
                 };
                 if classes.is_empty() {
-                    // No such definition yet: describe a hypothetical one.
+                    // No such definition yet: describe a hypothetical one. It has no
+                    // usage, which is reported for actual definitions only.
                     classes = kinds
                         .iter()
-                        .map(|k| (format!("{target}::*"), Some(*k)))
+                        .map(|k| (format!("{target}::*"), Some(*k), None))
                         .collect();
                 }
                 pairs.push(self.pair(source, target, false, &classes));
@@ -245,7 +257,7 @@ impl Analysis {
                 let classes = std::iter::once(group.clone())
                     .chain(member)
                     .chain(used)
-                    .map(|item| (item, None))
+                    .map(|item| (item, None, None))
                     .collect();
                 (group, classes)
             })
@@ -259,7 +271,7 @@ impl Analysis {
         source: &str,
         target: &str,
         external: bool,
-        classes: &[(String, Option<Kind>)],
+        classes: &[(String, Option<Kind>, Option<Usage>)],
     ) -> EffectivePair {
         let convert = |result: Option<Result<policy::Hit, policy::Hit>>| match result {
             None => Verdict::Unconstrained,
@@ -277,8 +289,15 @@ impl Analysis {
         let mut by_kind = HashMap::<Kind, Verdict>::new();
         // outgoing(kind) matches the item like outgoing, so one verdict per item.
         let mut out_by_kind = HashMap::<Kind, Vec<Verdict>>::new();
+        // outgoing(usage) likewise, over the items a reference can use that way.
+        let mut out_by_usage = HashMap::<Usage, Vec<Verdict>>::new();
         let mut overall = vec![];
-        for (item, kind) in classes {
+        for (item, kind, usage) in classes {
+            if let Some(usage) = usage {
+                let dir = Direction::usage(Side::Outgoing, *usage);
+                let out = convert(verdict(layers, source, dir, module, item).verdict);
+                out_by_usage.entry(*usage).or_default().push(out);
+            }
             let out = convert(verdict(layers, source, Direction::OUTGOING, module, item).verdict);
             outgoing.push(out);
             let mut checks = vec![out, incoming];
@@ -312,6 +331,16 @@ impl Analysis {
             .map(|(kind, verdicts)| (kind, Facet::new(&verdicts)))
             .collect();
         outgoing_kinds.sort_by_key(|(k, _)| Kind::ALL.iter().position(|x| x == k));
+        let mut usages = vec![];
+        for usage in Usage::ALL {
+            if let Some(verdicts) = out_by_usage.get(&usage) {
+                usages.push((Side::Outgoing, usage, Facet::new(verdicts)));
+                // incoming(usage) matches the using module, the same for every item.
+                let dir = Direction::usage(Side::Incoming, usage);
+                let incoming = convert(verdict(layers, target, dir, Some(source), source).verdict);
+                usages.push((Side::Incoming, usage, Facet::new(&[incoming])));
+            }
+        }
         let mut transitive = BTreeSet::new();
         if !external {
             for (owner, blocks) in &self.policies {
@@ -320,7 +349,7 @@ impl Analysis {
                 }
                 for rule in blocks.iter().flat_map(|p| &p.transitive) {
                     if std::iter::once(target)
-                        .chain(classes.iter().map(|(i, _)| i.as_str()))
+                        .chain(classes.iter().map(|(i, _, _)| i.as_str()))
                         .any(|item| rule.decide(Some(target), item) == Some(false))
                     {
                         transitive.insert(rule.id);
@@ -337,6 +366,7 @@ impl Analysis {
             incoming: Facet::new(&[incoming]),
             kinds,
             outgoing_kinds,
+            usages,
             transitive: transitive.into_iter().collect(),
             items: classes.len(),
         }

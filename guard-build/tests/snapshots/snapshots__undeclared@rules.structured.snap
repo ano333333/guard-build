@@ -26,7 +26,7 @@ external groups: 0
 
 effective(all kinds): 4
   crate -> ::std::process (external): denied items=2 out=denied [#0] in=unconstrained
-  crate -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate -> crate::model: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::model -> ::std::process (external): denied items=2 out=denied [#0] in=unconstrained
   crate::model -> crate: unconstrained items=1 out=unconstrained in=unconstrained
 

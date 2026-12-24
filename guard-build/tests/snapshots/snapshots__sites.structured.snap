@@ -84,42 +84,42 @@ effective(all kinds): 49
   crate -> crate::block: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::comment: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::doc: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::target: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate -> crate::target: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::attributed -> ::noted (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::attributed -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::attributed -> crate::blank: unconstrained items=1 out=unconstrained in=unconstrained
   crate::attributed -> crate::block: unconstrained items=1 out=unconstrained in=unconstrained
   crate::attributed -> crate::comment: unconstrained items=1 out=unconstrained in=unconstrained
   crate::attributed -> crate::doc: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::attributed -> crate::target: denied items=2 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::attributed -> crate::target: denied items=2 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::blank -> ::noted (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::blank -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::blank -> crate::attributed: unconstrained items=1 out=unconstrained in=unconstrained
   crate::blank -> crate::block: unconstrained items=1 out=unconstrained in=unconstrained
   crate::blank -> crate::comment: unconstrained items=1 out=unconstrained in=unconstrained
   crate::blank -> crate::doc: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::blank -> crate::target: denied items=2 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::blank -> crate::target: denied items=2 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::block -> ::noted (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::block -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::block -> crate::attributed: unconstrained items=1 out=unconstrained in=unconstrained
   crate::block -> crate::blank: unconstrained items=1 out=unconstrained in=unconstrained
   crate::block -> crate::comment: unconstrained items=1 out=unconstrained in=unconstrained
   crate::block -> crate::doc: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::block -> crate::target: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::block -> crate::target: denied items=2 out=denied [#2] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::comment -> ::noted (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::comment -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::comment -> crate::attributed: unconstrained items=1 out=unconstrained in=unconstrained
   crate::comment -> crate::blank: unconstrained items=1 out=unconstrained in=unconstrained
   crate::comment -> crate::block: unconstrained items=1 out=unconstrained in=unconstrained
   crate::comment -> crate::doc: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::comment -> crate::target: denied items=2 out=denied [#3] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::comment -> crate::target: denied items=2 out=denied [#3] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::doc -> ::noted (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::doc -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::doc -> crate::attributed: unconstrained items=1 out=unconstrained in=unconstrained
   crate::doc -> crate::blank: unconstrained items=1 out=unconstrained in=unconstrained
   crate::doc -> crate::block: unconstrained items=1 out=unconstrained in=unconstrained
   crate::doc -> crate::comment: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::doc -> crate::target: denied items=2 out=denied [#4] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::doc -> crate::target: denied items=2 out=denied [#4] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::target -> ::noted (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::target -> crate: unconstrained items=1 out=unconstrained in=unconstrained
   crate::target -> crate::attributed: unconstrained items=1 out=unconstrained in=unconstrained
@@ -150,11 +150,11 @@ effective(fn): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrai
   crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained fn=unconstrained out(fn)=unconstrained
 
 effective(struct): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
-  crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::blank -> crate::target: denied items=1 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::block -> crate::target: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::blank -> crate::target: denied items=1 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::block -> crate::target: denied items=1 out=denied [#2] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::comment -> crate::target: denied items=1 out=denied [#3] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::doc -> crate::target: denied items=1 out=denied [#4] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
 
 effective(enum): 42 pairs, 5 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
   crate::attributed -> crate::target: denied items=1 out=denied [#0] in=unconstrained enum=unconstrained out(enum)=unconstrained

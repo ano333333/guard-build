@@ -9,7 +9,7 @@ use crate::{
 };
 use import_guard_build::{
     Action, Analysis, Direction, Domain, EffectivePair, Kind, Operation, Reference, RuleInfo,
-    Scope, Side, Status, Verdict,
+    Scope, Side, Status, Usage as UsageKind, Verdict,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -59,13 +59,21 @@ fn focused(filters: &Filters, ends: &[&str]) -> bool {
     })
 }
 
+/// Whether --kind names a classification, a kind of definition or a kind of usage.
+fn classified(filters: &Filters) -> bool {
+    !filters.kinds.is_empty() || !filters.usages.is_empty()
+}
+
+/// With --kind, a reference to a definition of one of the kinds or with one of the usages.
 fn wanted(reference: &Reference, filters: &Filters) -> bool {
-    (filters.kinds.is_empty() || reference.kind.is_some_and(|k| filters.kinds.contains(&k)))
+    (!classified(filters)
+        || reference.kind.is_some_and(|k| filters.kinds.contains(&k))
+        || reference.usage.is_some_and(|u| filters.usages.contains(&u)))
         && (!filters.local_only || reference.target.is_some())
 }
 
 /// Violations per rule, counting only references that pass --kind and --local-only.
-/// Graph paths have no kind, so they count only without --kind.
+/// Graph paths have no kind and no usage, so they count only without --kind.
 fn violations(analysis: &Analysis, filters: &Filters) -> BTreeMap<usize, usize> {
     let mut found = BTreeMap::new();
     for reference in analysis.references.iter().filter(|r| wanted(r, filters)) {
@@ -75,7 +83,7 @@ fn violations(analysis: &Analysis, filters: &Filters) -> BTreeMap<usize, usize> 
             }
         }
     }
-    if filters.kinds.is_empty() {
+    if !classified(filters) {
         for path in &analysis.paths {
             *found.entry(path.rule).or_default() += 1;
         }
@@ -88,10 +96,11 @@ pub fn rules(analysis: &Analysis, filters: &Filters) -> ViewModel {
     let mut model = ViewModel::default();
     let violations = violations(analysis, filters);
     let keep = |rule: &RuleInfo| {
-        let kind_ok = filters.kinds.is_empty()
+        let kind_ok = !classified(filters)
             || rule.directions.is_empty()
             || rule.directions.iter().any(|d| match d.scope {
                 Scope::Kind(k) => filters.kinds.contains(&k),
+                Scope::Usage(u) => filters.usages.contains(&u),
                 Scope::All => true,
             });
         let allows = matches!(
@@ -169,7 +178,7 @@ fn rule_edges(analysis: &Analysis, filters: &Filters, rule: &RuleInfo, model: &m
         unused,
     };
     // Incoming targets are users of the owner; arrows still point at the definer. An
-    // outgoing(kind) rule is drawn like an outgoing one, from the owner to its target.
+    // outgoing rule with a scope is drawn like an outgoing one, from the owner to its target.
     let outgoing = rule.directions.iter().any(|d| d.side == Side::Outgoing);
     let ends = |other: NodeId| {
         if outgoing {
@@ -274,10 +283,10 @@ fn usage(analysis: &Analysis, filters: &Filters) -> BTreeMap<(String, String), U
 }
 
 /// acyclic() and deny_transitive violations, keyed by every collapsed step they pass.
-/// Paths have no kind, so --kind hides them.
+/// Paths have no kind and no usage, so --kind hides them.
 fn path_steps(analysis: &Analysis, filters: &Filters) -> BTreeMap<(String, String), Vec<usize>> {
     let mut steps = BTreeMap::<_, Vec<usize>>::new();
-    if !filters.kinds.is_empty() {
+    if classified(filters) {
         return steps;
     }
     for (index, path) in analysis.paths.iter().enumerate() {
@@ -361,6 +370,9 @@ impl Group {
         for (kind, facet) in &pair.kinds {
             facets.push((Direction::kind(Side::Incoming, *kind), facet));
         }
+        for (side, usage, facet) in &pair.usages {
+            facets.push((Direction::usage(*side, *usage), facet));
+        }
         for (direction, facet) in facets {
             let entry = self.facets.entry(direction).or_default();
             entry.0.push(facet.status);
@@ -373,7 +385,9 @@ impl Group {
         let directions = [Direction::OUTGOING, Direction::INCOMING]
             .into_iter()
             .chain(Kind::ALL.map(|k| Direction::kind(Side::Outgoing, k)))
-            .chain(Kind::ALL.map(|k| Direction::kind(Side::Incoming, k)));
+            .chain(Kind::ALL.map(|k| Direction::kind(Side::Incoming, k)))
+            .chain(UsageKind::ALL.map(|u| Direction::usage(Side::Outgoing, u)))
+            .chain(UsageKind::ALL.map(|u| Direction::usage(Side::Incoming, u)));
         let facets = directions
             .filter_map(|direction| {
                 let (statuses, rules) = self.facets.get(&direction)?;
@@ -397,7 +411,15 @@ impl Group {
 /// Effective pairs that pass the filters, grouped by their collapsed ends.
 fn groups(analysis: &Analysis, filters: &Filters) -> BTreeMap<(String, String), Group> {
     let mut groups = BTreeMap::<_, Group>::new();
-    for pair in analysis.effective(&filters.kinds) {
+    // A usage stands for the definitions a reference can use that way: traits for
+    // implement; structs, enums and unions for construct.
+    let mut kinds = filters.kinds.clone();
+    for kind in filters.usages.iter().flat_map(|u| u.kinds()) {
+        if !kinds.contains(kind) {
+            kinds.push(*kind)
+        }
+    }
+    for pair in analysis.effective(&kinds) {
         if (filters.local_only && pair.external) || !focused(filters, &[&pair.source, &pair.target])
         {
             continue;

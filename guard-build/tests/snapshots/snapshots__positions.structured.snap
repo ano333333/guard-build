@@ -83,11 +83,13 @@ references: 12
     incoming: unconstrained
     outgoing(struct): unconstrained
     incoming(struct): unconstrained
-  tests/positions/lib.rs:28 crate::features::two -> crate::store::Store target=crate::store kind=struct VIOLATES
+  tests/positions/lib.rs:28 crate::features::two -> crate::store::Store target=crate::store kind=struct usage=construct VIOLATES
     outgoing: denied #3
     incoming: unconstrained
     outgoing(struct): unconstrained
     incoming(struct): unconstrained
+    outgoing(construct): unconstrained
+    incoming(construct): unconstrained
   tests/positions/lib.rs:38 crate::graph::a -> crate::graph::b::B target=crate::graph::b kind=struct
     outgoing: unconstrained
     incoming: unconstrained
@@ -108,11 +110,13 @@ references: 12
     incoming: unconstrained
     outgoing(struct): unconstrained
     incoming(struct): unconstrained
-  tests/positions/lib.rs:43 crate::store -> crate::clients::Client target=crate::clients kind=struct
+  tests/positions/lib.rs:43 crate::store -> crate::clients::Client target=crate::clients kind=struct usage=construct
     outgoing: unconstrained
     incoming: unconstrained
     outgoing(struct): unconstrained
     incoming(struct): unconstrained
+    outgoing(construct): unconstrained
+    incoming(construct): unconstrained
   tests/positions/lib.rs:44 crate::store -> crate::ui::read target=crate::ui kind=fn VIOLATES
     outgoing: unconstrained
     incoming: denied #6
@@ -131,14 +135,14 @@ external groups: 1
 effective(all kinds): 110
   crate -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate -> ::unused (external): unconstrained items=2 out=unconstrained in=unconstrained
-  crate -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate -> crate::features: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::features::one: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::features::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate -> crate::graph: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
-  crate -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::clients -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::clients -> ::unused (external): unconstrained items=2 out=unconstrained in=unconstrained
@@ -147,98 +151,98 @@ effective(all kinds): 110
   crate::clients -> crate::features::one: unconstrained items=1 out=unconstrained in=unconstrained
   crate::clients -> crate::features::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::clients -> crate::graph: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::clients -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::clients -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
-  crate::clients -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::clients -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::clients -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::clients -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::clients -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::features -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::features -> ::unused (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::features -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::features -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::features -> crate::features::one: unconstrained items=1 out=unconstrained in=unconstrained
   crate::features -> crate::features::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::features -> crate::graph: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::features -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::features -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
-  crate::features -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::features -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::features -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::features::one -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::features::one -> ::unused (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::features::one -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::features::one -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features::one -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::features::one -> crate::features: unconstrained items=1 out=unconstrained in=unconstrained
   crate::features::one -> crate::features::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::features::one -> crate::graph: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::features::one -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::features::one -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
-  crate::features::one -> crate::store: denied items=4 out=denied [#1] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::features::one -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::one -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::one -> crate::store: denied items=4 out=denied [#1] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::features::one -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::features::two -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::features::two -> ::unused (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::features::two -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::features::two -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::features::two -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::features::two -> crate::features: unconstrained items=1 out=unconstrained in=unconstrained
   crate::features::two -> crate::features::one: unconstrained items=1 out=unconstrained in=unconstrained
   crate::features::two -> crate::graph: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::features::two -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::features::two -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
-  crate::features::two -> crate::store: denied items=4 out=denied [#3] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::features::two -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::two -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::two -> crate::store: denied items=4 out=denied [#3] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::features::two -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::graph -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::graph -> ::unused (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::graph -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::graph -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#5]
+  crate::graph -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained transitive=[#5]
   crate::graph -> crate::features: unconstrained items=1 out=unconstrained in=unconstrained
   crate::graph -> crate::features::one: unconstrained items=1 out=unconstrained in=unconstrained
   crate::graph -> crate::features::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate::graph -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::graph -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
-  crate::graph -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::graph -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::graph -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::graph -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::graph -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::graph::a -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::graph::a -> ::unused (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::graph::a -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::graph::a -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#5]
+  crate::graph::a -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained transitive=[#5]
   crate::graph::a -> crate::features: unconstrained items=1 out=unconstrained in=unconstrained
   crate::graph::a -> crate::features::one: unconstrained items=1 out=unconstrained in=unconstrained
   crate::graph::a -> crate::features::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::graph::a -> crate::graph: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::graph::a -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
-  crate::graph::a -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::graph::a -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::graph::a -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::graph::a -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::graph::b -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::graph::b -> ::unused (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::graph::b -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::graph::b -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#5]
+  crate::graph::b -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained transitive=[#5]
   crate::graph::b -> crate::features: unconstrained items=1 out=unconstrained in=unconstrained
   crate::graph::b -> crate::features::one: unconstrained items=1 out=unconstrained in=unconstrained
   crate::graph::b -> crate::features::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::graph::b -> crate::graph: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::graph::b -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::graph::b -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::graph::b -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::graph::b -> crate::store: unconstrained items=4 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::graph::b -> crate::ui: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::store -> ::std::fs (external): unconstrained items=3 out=unconstrained in=unconstrained
   crate::store -> ::unused (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::store -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::store -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::store -> crate::clients: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::store -> crate::features: unconstrained items=1 out=unconstrained in=unconstrained
   crate::store -> crate::features::one: unconstrained items=1 out=unconstrained in=unconstrained
   crate::store -> crate::features::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::store -> crate::graph: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::store -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::store -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::store -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::store -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::store -> crate::ui: denied items=2 out=unconstrained in=denied [#6] fn=unconstrained out(fn)=unconstrained
   crate::ui -> ::std::fs (external): denied items=3 out=denied [#10] in=unconstrained
   crate::ui -> ::unused (external): allowed items=2 out=allowed [#7] in=unconstrained
   crate::ui -> crate: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui -> crate::clients: denied items=2 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::ui -> crate::clients: denied items=2 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::ui -> crate::features: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::features::one: unconstrained items=1 out=unconstrained in=unconstrained
   crate::ui -> crate::features::two: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::ui -> crate::graph: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::ui -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::ui -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
-  crate::ui -> crate::store: denied items=4 out=denied [#9] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::ui -> crate::graph::a: unconstrained items=2 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ui -> crate::graph::b: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ui -> crate::store: denied items=4 out=denied [#9] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
 
 effective(trait): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
   crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained trait=unconstrained out(trait)=unconstrained
@@ -277,14 +281,14 @@ effective(fn): 90 pairs, 14 not of the form `unconstrained items=1 out=unconstra
   crate::ui -> crate::store: denied items=2 out=denied [#9] in=unconstrained fn=unconstrained out(fn)=unconstrained
 
 effective(struct): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
-  crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::features::two -> crate::store: denied items=1 out=denied [#3] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::graph -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#5]
-  crate::graph::a -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#5]
-  crate::graph::b -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained transitive=[#5]
+  crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::features::two -> crate::store: denied items=1 out=denied [#3] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::graph -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained transitive=[#5]
+  crate::graph::a -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained transitive=[#5]
+  crate::graph::b -> crate::clients: unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained transitive=[#5]
   crate::store -> crate::ui: denied items=1 out=unconstrained in=denied [#6] struct=unconstrained out(struct)=unconstrained
-  crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::ui -> crate::clients: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::ui -> crate::store: denied items=1 out=denied [#9] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
 
 effective(enum): 90 pairs, 8 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:
   crate::features::one -> crate::store: denied items=1 out=denied [#1] in=unconstrained enum=unconstrained out(enum)=unconstrained

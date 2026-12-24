@@ -7,7 +7,7 @@
 
 use import_guard_build::{
     Analysis, CfgOptions, Direction, EffectivePair, Facet, Kind, Operation, Options, RuleInfo,
-    Verdict, cargo_cfg, inspect_with,
+    Usage, Verdict, cargo_cfg, inspect_with,
 };
 use std::{
     collections::{BTreeSet, HashMap},
@@ -347,6 +347,14 @@ fn operation(op: Operation) -> String {
     }
 }
 
+/// `out(implement)` or `in(construct)`.
+fn short(direction: Direction) -> String {
+    direction
+        .keyword()
+        .replace("outgoing", "out")
+        .replace("incoming", "in")
+}
+
 /// One line per pair, sorted by source and target.
 fn effective(names: &Names, mut pairs: Vec<EffectivePair>) -> Vec<String> {
     pairs.sort_by(|a, b| (&a.source, &a.target).cmp(&(&b.source, &b.target)));
@@ -372,6 +380,10 @@ fn effective(names: &Names, mut pairs: Vec<EffectivePair>) -> Vec<String> {
             kinds.sort_by_key(|(k, _)| *k);
             for (kind, facet) in &kinds {
                 write!(line, " out({})={}", kind.keyword(), names.facet(facet)).unwrap();
+            }
+            for (side, usage, facet) in &p.usages {
+                let direction = Direction::usage(*side, *usage);
+                write!(line, " {}={}", short(direction), names.facet(facet)).unwrap();
             }
             if !p.transitive.is_empty() {
                 write!(line, " transitive={}", names.rules(&p.transitive)).unwrap();
@@ -456,12 +468,15 @@ pub fn structured(analysis: &Analysis) -> String {
         .iter()
         .map(|r| {
             let mut text = format!(
-                "  {} {} -> {} target={} kind={}{}",
+                "  {} {} -> {} target={} kind={}{}{}",
                 normalize(&r.location.to_string()),
                 r.source,
                 r.item,
                 r.target.as_deref().unwrap_or("<external>"),
                 r.kind.map_or("-", |k| k.keyword()),
+                // Only for a reference that has one.
+                r.usage
+                    .map_or_else(String::new, |u| format!(" usage={}", u.keyword())),
                 if r.qualifier { " qualifier" } else { "" },
             );
             if r.violates() {
@@ -527,7 +542,20 @@ pub fn structured(analysis: &Analysis) -> String {
              out({0})=unconstrained",
             kind.keyword()
         );
-        let shown: Vec<_> = lines.iter().filter(|l| !l.ends_with(&trivial)).collect();
+        // The one definition may also be open to a usage, with unconstrained facets too.
+        let usages: Vec<_> = Usage::ALL
+            .iter()
+            .map(|u| {
+                format!(
+                    "{trivial} out({0})=unconstrained in({0})=unconstrained",
+                    u.keyword()
+                )
+            })
+            .collect();
+        let shown: Vec<_> = lines
+            .iter()
+            .filter(|l| !l.ends_with(&trivial) && !usages.iter().any(|u| l.ends_with(u)))
+            .collect();
         writeln!(
             o,
             "\neffective({}): {} pairs, {} not of the form `{}`:",

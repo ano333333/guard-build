@@ -5,7 +5,8 @@
 //! matched here only when the declarations are valid and one of these happens:
 //!
 //! - a direct check of an extracted reference (outgoing and incoming of each edge,
-//!   outgoing(kind) and incoming(kind) of each edge and qualifier) walks the layers from
+//!   outgoing(kind) and incoming(kind) of each edge and qualifier, outgoing(usage) and
+//!   incoming(usage) of each edge with a usage) walks the layers from
 //!   the owner up to, but not into, the referenced subtree, and
 //!   - a forbid target of any visited layer matches the path, even above the nearest
 //!     matching forbid or a layer that already decided, or
@@ -48,6 +49,7 @@ fn unchecked(edge: &Edge, qualifier: bool) -> Reference {
         item: edge.item.clone(),
         location: edge.loc.clone(),
         kind: edge.kind,
+        usage: edge.usage,
         qualifier,
         checks: vec![],
     }
@@ -127,12 +129,13 @@ pub(crate) fn evaluate(
             item,
             loc,
             kind,
+            usage,
         } = edge;
         let mut reference = unchecked(edge, qualifier);
         // In this order: outgoing and incoming, which leave qualifiers alone, then
-        // outgoing(kind) and incoming(kind). The outgoing side walks up from the using
-        // module and matches the item; the incoming side walks up from the defining
-        // module and matches the using module.
+        // outgoing(kind) and incoming(kind), then outgoing(usage) and incoming(usage).
+        // The outgoing side walks up from the using module and matches the item; the
+        // incoming side walks up from the defining module and matches the using module.
         let mut checks = vec![];
         if !qualifier {
             let dir = Direction::OUTGOING;
@@ -149,6 +152,15 @@ pub(crate) fn evaluate(
             let dir = Direction::kind(Side::Outgoing, *kind);
             checks.push((dir, verdict(&layers, source, dir, Some(target), item)));
             let dir = Direction::kind(Side::Incoming, *kind);
+            checks.push((dir, verdict(&layers, target, dir, Some(source), source)));
+        }
+        // A usage is on local, unqualified edges only.
+        if let Some(usage) = usage
+            && let Some(target) = target
+        {
+            let dir = Direction::usage(Side::Outgoing, *usage);
+            checks.push((dir, verdict(&layers, source, dir, Some(target), item)));
+            let dir = Direction::usage(Side::Incoming, *usage);
             checks.push((dir, verdict(&layers, target, dir, Some(source), source)));
         }
         for (dir, decision) in checks {

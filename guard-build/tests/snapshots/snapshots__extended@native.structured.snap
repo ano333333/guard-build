@@ -170,11 +170,11 @@ effective(all kinds): 209
   crate -> crate::exceptions::inner: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate -> crate::foreign: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::layer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate -> crate::layer::sibling: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate -> crate::leak: unconstrained items=1 out=unconstrained in=unconstrained
   crate -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained
+  crate -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::exceptions -> ::image (external): denied items=3 out=denied [#0] in=unconstrained
@@ -189,11 +189,11 @@ effective(all kinds): 209
   crate::exceptions -> crate::exceptions::inner: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::exceptions -> crate::foreign: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions -> crate::layer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::exceptions -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::exceptions -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::exceptions -> crate::layer::sibling: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::exceptions -> crate::leak: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate::exceptions -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained
+  crate::exceptions -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::exceptions -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions::inner -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::exceptions::inner -> ::image (external): allowed items=3 out=allowed [#1] in=unconstrained
@@ -208,11 +208,11 @@ effective(all kinds): 209
   crate::exceptions::inner -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions::inner -> crate::foreign: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions::inner -> crate::layer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::exceptions::inner -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::exceptions::inner -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::exceptions::inner -> crate::layer::sibling: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::exceptions::inner -> crate::leak: unconstrained items=1 out=unconstrained in=unconstrained
   crate::exceptions::inner -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate::exceptions::inner -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained
+  crate::exceptions::inner -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::exceptions::inner -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::foreign -> ::* (external): denied items=2 out=denied [#3] in=unconstrained
   crate::foreign -> ::image (external): denied items=3 out=denied [#3] in=unconstrained
@@ -227,11 +227,11 @@ effective(all kinds): 209
   crate::foreign -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
   crate::foreign -> crate::exceptions::inner: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::foreign -> crate::layer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::foreign -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::foreign -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::foreign -> crate::layer::sibling: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::foreign -> crate::leak: unconstrained items=1 out=unconstrained in=unconstrained
   crate::foreign -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate::foreign -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained
+  crate::foreign -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::foreign -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::layer -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -246,11 +246,11 @@ effective(all kinds): 209
   crate::layer -> crate::exceptions: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer -> crate::exceptions::inner: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::layer -> crate::foreign: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::layer -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::layer -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::layer -> crate::layer::sibling: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::layer -> crate::leak: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate::layer -> crate::model: denied items=5 out=denied [#5] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained
+  crate::layer -> crate::model: denied items=5 out=denied [#5] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::layer -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer::child -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::layer::child -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -269,7 +269,7 @@ effective(all kinds): 209
   crate::layer::child -> crate::layer::sibling: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::layer::child -> crate::leak: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer::child -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate::layer::child -> crate::model: denied items=5 out=denied [#5] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained
+  crate::layer::child -> crate::model: denied items=5 out=denied [#5] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::layer::child -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer::sibling -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::layer::sibling -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -285,10 +285,10 @@ effective(all kinds): 209
   crate::layer::sibling -> crate::exceptions::inner: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::layer::sibling -> crate::foreign: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer::sibling -> crate::layer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::layer::sibling -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::layer::sibling -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::layer::sibling -> crate::leak: unconstrained items=1 out=unconstrained in=unconstrained
   crate::layer::sibling -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate::layer::sibling -> crate::model: mixed items=5 out=mixed [#6, #7] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained
+  crate::layer::sibling -> crate::model: mixed items=5 out=mixed [#6, #7] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::layer::sibling -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::leak -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::leak -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -304,10 +304,10 @@ effective(all kinds): 209
   crate::leak -> crate::exceptions::inner: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::leak -> crate::foreign: unconstrained items=1 out=unconstrained in=unconstrained
   crate::leak -> crate::layer: denied items=1 out=unconstrained in=denied [#4]
-  crate::leak -> crate::layer::child: denied items=8 out=unconstrained in=denied [#4] fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::leak -> crate::layer::child: denied items=8 out=unconstrained in=denied [#4] fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::leak -> crate::layer::sibling: denied items=3 out=unconstrained in=denied [#4] fn=unconstrained out(fn)=unconstrained
   crate::leak -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate::leak -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained
+  crate::leak -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::leak -> crate::other: unconstrained items=1 out=unconstrained in=unconstrained
   crate::limited -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::limited -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -323,10 +323,10 @@ effective(all kinds): 209
   crate::limited -> crate::exceptions::inner: denied items=3 out=denied [#8] in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::limited -> crate::foreign: denied items=1 out=denied [#8] in=unconstrained
   crate::limited -> crate::layer: denied items=1 out=denied [#8] in=unconstrained
-  crate::limited -> crate::layer::child: denied items=8 out=denied [#8] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::limited -> crate::layer::child: denied items=8 out=denied [#8] in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::limited -> crate::layer::sibling: denied items=3 out=denied [#8] in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::limited -> crate::leak: denied items=1 out=denied [#8] in=unconstrained
-  crate::limited -> crate::model: allowed items=5 out=allowed [#8] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained
+  crate::limited -> crate::model: allowed items=5 out=allowed [#8] in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::limited -> crate::other: denied items=1 out=denied [#8] in=unconstrained
   crate::model -> ::* (external): unconstrained items=2 out=unconstrained in=unconstrained
   crate::model -> ::image (external): unconstrained items=3 out=unconstrained in=unconstrained
@@ -342,7 +342,7 @@ effective(all kinds): 209
   crate::model -> crate::exceptions::inner: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::model -> crate::foreign: unconstrained items=1 out=unconstrained in=unconstrained
   crate::model -> crate::layer: unconstrained items=1 out=unconstrained in=unconstrained
-  crate::model -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::model -> crate::layer::child: unconstrained items=8 out=unconstrained in=unconstrained fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::model -> crate::layer::sibling: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::model -> crate::leak: unconstrained items=1 out=unconstrained in=unconstrained
   crate::model -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
@@ -361,11 +361,11 @@ effective(all kinds): 209
   crate::other -> crate::exceptions::inner: unconstrained items=3 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
   crate::other -> crate::foreign: unconstrained items=1 out=unconstrained in=unconstrained
   crate::other -> crate::layer: denied items=1 out=unconstrained in=denied [#4]
-  crate::other -> crate::layer::child: denied items=8 out=unconstrained in=denied [#4] fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained
+  crate::other -> crate::layer::child: denied items=8 out=unconstrained in=denied [#4] fn=unconstrained struct=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::other -> crate::layer::sibling: denied items=3 out=unconstrained in=denied [#4] fn=unconstrained out(fn)=unconstrained
   crate::other -> crate::leak: unconstrained items=1 out=unconstrained in=unconstrained
   crate::other -> crate::limited: unconstrained items=2 out=unconstrained in=unconstrained fn=unconstrained out(fn)=unconstrained
-  crate::other -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained
+  crate::other -> crate::model: unconstrained items=5 out=unconstrained in=unconstrained inherent=unconstrained fn=unconstrained struct=unconstrained const=unconstrained out(inherent)=unconstrained out(fn)=unconstrained out(struct)=unconstrained out(const)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
 
 effective(trait): 110 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained trait=unconstrained out(trait)=unconstrained`:
   crate::layer -> crate::model: denied items=1 out=denied [#5] in=unconstrained trait=unconstrained out(trait)=unconstrained
@@ -454,24 +454,24 @@ effective(fn): 110 pairs, 42 not of the form `unconstrained items=1 out=unconstr
   crate::other -> crate::layer::sibling: denied items=2 out=unconstrained in=denied [#4] fn=unconstrained out(fn)=unconstrained
 
 effective(struct): 110 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained struct=unconstrained out(struct)=unconstrained`:
-  crate::layer -> crate::model: denied items=1 out=denied [#5] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::layer::child -> crate::model: denied items=1 out=denied [#5] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::layer::sibling -> crate::model: allowed items=1 out=allowed [#6] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::layer -> crate::model: denied items=1 out=denied [#5] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layer::child -> crate::model: denied items=1 out=denied [#5] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
+  crate::layer::sibling -> crate::model: allowed items=1 out=allowed [#6] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::leak -> crate::layer: denied items=1 out=unconstrained in=denied [#4] struct=unconstrained out(struct)=unconstrained
-  crate::leak -> crate::layer::child: denied items=1 out=unconstrained in=denied [#4] struct=unconstrained out(struct)=unconstrained
+  crate::leak -> crate::layer::child: denied items=1 out=unconstrained in=denied [#4] struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::leak -> crate::layer::sibling: denied items=1 out=unconstrained in=denied [#4] struct=unconstrained out(struct)=unconstrained
   crate::limited -> crate: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::limited -> crate::exceptions: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::limited -> crate::exceptions::inner: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::limited -> crate::foreign: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::limited -> crate::layer: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::limited -> crate::layer::child: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::limited -> crate::layer::child: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::limited -> crate::layer::sibling: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::limited -> crate::leak: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
-  crate::limited -> crate::model: allowed items=1 out=allowed [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
+  crate::limited -> crate::model: allowed items=1 out=allowed [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::limited -> crate::other: denied items=1 out=denied [#8] in=unconstrained struct=unconstrained out(struct)=unconstrained
   crate::other -> crate::layer: denied items=1 out=unconstrained in=denied [#4] struct=unconstrained out(struct)=unconstrained
-  crate::other -> crate::layer::child: denied items=1 out=unconstrained in=denied [#4] struct=unconstrained out(struct)=unconstrained
+  crate::other -> crate::layer::child: denied items=1 out=unconstrained in=denied [#4] struct=unconstrained out(struct)=unconstrained out(construct)=unconstrained in(construct)=unconstrained
   crate::other -> crate::layer::sibling: denied items=1 out=unconstrained in=denied [#4] struct=unconstrained out(struct)=unconstrained
 
 effective(enum): 110 pairs, 19 not of the form `unconstrained items=1 out=unconstrained in=unconstrained enum=unconstrained out(enum)=unconstrained`:

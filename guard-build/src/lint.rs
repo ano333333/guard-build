@@ -22,8 +22,8 @@ fn incoming(rule: &RuleInfo) -> bool {
         .is_some_and(|d| d.side == Side::Incoming)
 }
 
-// outgoing(kind) rules match definitions of the crate, never an external path, which has
-// no kind.
+// outgoing rules of a kind or a usage match definitions of the crate, never an external
+// path, which has neither.
 fn local_outgoing(rule: &RuleInfo) -> bool {
     rule.directions
         .first()
@@ -202,7 +202,7 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
                 if rule.domains.contains(&Domain::External) || (has_local && owner != "crate") {
                     continue;
                 }
-                // allow_only(::x) in incoming or outgoing(kind) sets no default at all.
+                // allow_only(::x) in incoming or a scoped outgoing sets no default at all.
                 let has_external = rule.targets.iter().any(|t| !local(t));
                 (text(rule, &rule.targets), has_local, has_external)
             }
@@ -233,9 +233,10 @@ pub fn warnings(analysis: &Analysis) -> Vec<Diagnostic> {
             ));
         }
         if has_external && local_outgoing {
-            reasons.push(
-                "outgoing(kind) rules match definitions of this crate, never external paths".into(),
-            );
+            reasons.push(format!(
+                "outgoing({}) rules match definitions of this crate, never external paths",
+                rule.directions[0].scope.noun()
+            ));
         } else if has_external {
             reasons.push("incoming rules match local modules, never external paths".into());
         }

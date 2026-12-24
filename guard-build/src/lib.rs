@@ -19,7 +19,7 @@ mod policy;
 mod prelude;
 mod specificity;
 pub use effective::{EffectivePair, Facet, OTHER_CRATES, Status};
-pub use model::{Action, Direction, Domain, Kind, Match, Operation, Scope, Side, Target};
+pub use model::{Action, Direction, Domain, Kind, Match, Operation, Scope, Side, Target, Usage};
 use policy::Policy;
 use std::{
     collections::{BTreeSet, HashMap},
@@ -171,10 +171,14 @@ pub struct Reference {
     /// From the first token of the referring syntax to its end.
     pub location: Location,
     pub kind: Option<Kind>,
+    /// How the reference uses a local definition, if in one of the ways rules can name.
+    /// None for external paths, qualifiers and paths read from macro tokens.
+    pub usage: Option<Usage>,
     /// The type in `Type::member`, checked only by `outgoing(kind)` and `incoming(kind)`.
     pub qualifier: bool,
     /// One per direction that applies, in the order outgoing, incoming, outgoing(kind),
-    /// incoming(kind). Empty when the declarations are invalid.
+    /// incoming(kind), outgoing(usage), incoming(usage). Empty when the declarations are
+    /// invalid.
     pub checks: Vec<Check>,
 }
 
@@ -209,6 +213,10 @@ pub(crate) struct Definition {
     pub item: String,
     /// None for modules and kinds that rules cannot name.
     pub kind: Option<Kind>,
+    /// The usage a reference to the definition can have: `implement` for a trait itself,
+    /// `construct` for a struct, a union and an enum variant. None for everything else,
+    /// such as an enum (only its variants make values) or a trait's method.
+    pub usage: Option<Usage>,
 }
 
 /// Structured results shared by `check` and visualization tools.

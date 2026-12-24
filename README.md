@@ -58,6 +58,11 @@ Rust の可視性による制限も引き続き適用されます。
 
 ### incoming で定義の種類ごとに利用元を制限する
 
+`incoming(...)` の括弧には、定義の種類（何を参照しているか）と利用の種類（どのように利用しているか）を書けます。
+この2つは別の軸で、どちらも「分類」と呼びます。
+
+#### 定義の種類
+
 例えば `domain` の型は UI でも使えるようにし、型固有の操作はサービス層だけに、トレイトの利用はサービス層とアダプターに限定できます。
 
 ```rust
@@ -107,7 +112,55 @@ import_guard::architecture! {
 型固有の操作は型の定義元、トレイト由来の操作はトレイトの定義元で検査します。
 例えば `user.save()` がトレイトのメソッドなら `incoming(trait)` の対象です。
 `User::new()` のように型名も明記した場合は、型への参照と関連関数への参照をそれぞれ検査します。
-`incoming(inherent)` だけでは構造体リテラルによる生成やフィールドの読み取りは制限しません。
+`incoming(inherent)` は構造体リテラルによる生成を制限しません。生成を制限するには、次の[利用の種類](#利用の種類)の `construct` を使います。
+フィールドの読み取りは、どの分類でも制限できません。
+
+#### 利用の種類
+
+利用の種類は、参照がその定義をどのように使っているかで決まります。
+例えば「トレイトを使ってよいモジュール」と「トレイトを実装してよいモジュール」を分けられます。
+
+```rust
+// src/domain/mod.rs
+import_guard::architecture! {
+    incoming(implement) { allow_only(crate::adapters); }
+    incoming(construct) { allow_only(crate::factory); }
+}
+```
+
+```rust
+fn process(repo: &impl Repository) {}      // どこでも書ける
+impl Repository for MyRepository {}        // adapters 以外では違反
+let u = User { id: 1 };                    // factory 以外では違反
+```
+
+| 分類 | 検査対象 | 対象外 |
+|---|---|---|
+| `implement` | `impl Trait for Type` の `Trait`。`unsafe impl`、ジェネリックな impl、否定 impl（`impl !Trait for T`）を含みます | トレイト境界、`dyn Trait`、`impl Trait` 型、スーパートレイトの指定、トレイトメソッドの呼び出し、`#[derive(...)]`、マクロが生成した impl、型固有の `impl Type {}`。実装される型（`for Type` の側）も対象外です |
+| `construct` | 式の位置で構造体・共用体・列挙型のバリアントの値を直接作る参照（下の表） | パターン（`let User { id } = u;`、`match` の腕、分配代入 `User { id } = u;` の左辺）、型の位置、ファクトリ関数経由の生成（`User::new()`）、マクロ引数の中の式（`vec![User { .. }]`）、型エイリアス経由のレコード式 |
+
+`construct` の対象は次の形です。パス式は、呼び出していなくても（関数として渡すだけでも）生成とみなします。
+
+| 形 | 例 | 規則が照合する定義 | 定義の種類 |
+|---|---|---|---|
+| レコード式 | `User { id: 1 }`、`User { ..base }`、`Bits { a: 1 }` | 構造体または共用体 | `struct`・`union` |
+| レコード形式のバリアント | `Status::Failed { code }` | `Status::Failed` | `enum` |
+| タプル構造体・ユニット構造体のパス式 | `Id(1)`、`Marker`、`map(Id)` | 構造体 | `struct` |
+| タプル・ユニット形式のバリアントのパス式 | `Status::Ready`、`Status::Code(1)`、`map(Status::Code)` | `Status::Ready` など | `enum` |
+
+- 利用の種類が付いた参照は、定義の種類の検査も今までどおり受けます。`impl Repository for X` は
+  `incoming(trait)` と `incoming(implement)` の両方で許可が必要です。例えば `incoming(trait) { allow_only(crate::service); }` と
+  `incoming(implement) { allow_only(crate::adapters); }` を併記すると、`adapters` の impl は `incoming(trait)` で違反になります。
+- `incoming(trait, implement)` のように定義の種類と並べて書けます。それぞれの分類に同じ規則を置いたのと同じです。
+- 分類ごとに独立して判定する点と、継承・具体性・既定の扱いは、定義の種類と同じです。
+- `Self { .. }` と `Self(..)`（関数として渡す `Self`、ユニット構造体の `Self` を含む）は、impl の対象型を定義したモジュールと
+  impl を書いたモジュールが異なる場合に、対象型への `construct` の参照として検査します。
+  例えば別モジュールに書いた `impl crate::domain::User { fn make() -> Self { Self { id: 0 } } }` の `Self { .. }` は違反になります。
+  それ以外の `Self`（戻り値の型、パターン、`Self::new()` の修飾子）は参照として数えません。`Self::Ready` はバリアントへの参照です。
+- `Alias::Failed { code }` のように型エイリアス経由でバリアントを書いた場合は、バリアントの生成として検査します。
+  エイリアス自体をレコード式に使う `Alias { id: 1 }` はエイリアスへの参照（`type`）だけで、`construct` の対象外です。
+- 修飾子（`User::new()` の `User`）とマクロ・属性内のトークンから読み取ったパスには、利用の種類が付きません。
+- 外部クレートは読み込まないため、外部パスには利用の種類もありません。外部のトレイトの実装や外部の型の生成は判定しません。
 
 ### outgoing で定義の種類ごとに参照先を制限する
 
@@ -144,7 +197,11 @@ import_guard::architecture! {
   例えば `outgoing(struct) { deny(crate::domain); }` は `User::new()` の `User` を禁止します。
   分類なしの `outgoing` は、従来どおり修飾子を検査しません。
 
-外部クレートは読み込まないため、外部パスには種類がありません。`outgoing(種類)` は自クレート内の定義だけを判定します。
+`outgoing(...)` の括弧にも、[利用の種類](#利用の種類)の `implement` と `construct` を書けます。定義の種類と並べて書くこともできます。
+例えば `outgoing(construct) { deny(crate::domain); }` は、宣言元の部分木から `domain` の値を直接作る参照を禁止します。
+修飾子には利用の種類がないので検査しません。それ以外（対象の照合、書ける操作、継承と具体性）は `outgoing(種類)` と同じです。
+
+外部クレートは読み込まないため、外部パスには定義の種類も利用の種類もありません。`outgoing(種類)` と `outgoing(利用の種類)` は自クレート内の定義だけを判定します。
 
 - `default(deny)`、`default(allow)`、空の `allow_only()` は自クレート内のパスだけを対象にします。
 - `default(external, ...)` は宣言エラーです。
@@ -153,7 +210,7 @@ import_guard::architecture! {
 
 ### 複数の規則があるときの判定フロー
 
-1つの参照は次の4つの検査を受け、どれか1つでも禁止なら違反です。
+1つの参照は次の検査を受け、どれか1つでも禁止なら違反です。
 
 | 検査 | 階層をたどる起点 | 条件 |
 |---|---|---|
@@ -161,6 +218,8 @@ import_guard::architecture! {
 | `incoming` | 定義元 | 自クレート内の定義。修飾子を除く |
 | `outgoing(種類)` | 利用元 | 参照先の定義の種類が一致する |
 | `incoming(種類)` | 定義元 | 参照先の定義の種類が一致する |
+| `outgoing(利用の種類)` | 利用元 | 参照の利用の種類が一致する |
+| `incoming(利用の種類)` | 定義元 | 参照の利用の種類が一致する |
 
 ```mermaid
 flowchart TD
@@ -171,10 +230,15 @@ flowchart TD
     OK -->|はい| N
     OK -->|いいえ| K{"定義元の、該当する種類の incoming が禁止？"}
     K -->|はい| N
-    K -->|いいえ| Y["許可"]
+    K -->|いいえ| OU{"利用元の、該当する利用の種類の outgoing が禁止？"}
+    OU -->|はい| N
+    OU -->|いいえ| U{"定義元の、該当する利用の種類の incoming が禁止？"}
+    U -->|はい| N
+    U -->|いいえ| Y["許可"]
 ```
 
-外部パスへの参照は種類がなく定義元もないので、分類なしの `outgoing` だけで判定します。
+利用の種類の検査を受けるのは、`implement` か `construct` に当たる参照だけです。
+外部パスへの参照は定義の種類も利用の種類もなく定義元もないので、分類なしの `outgoing` だけで判定します。
 違反は検査ごとに報告するので、1つの参照が複数の検査で禁止なら、それぞれの規則の診断が出ます。
 `Reference::checks` にはこの順で結果が入ります。
 
@@ -272,7 +336,7 @@ import_guard::architecture! {
 
 `incoming` と `incoming(種別)` の利用元は常に自クレートのモジュールなので、`default(external, ...)` は宣言エラーです。
 `outgoing(種類)` も自クレート内の定義だけを照合するので、`default(external, ...)` は宣言エラーです。
-引数は上の形だけを受け付けます。分類なしの `incoming` と各 `incoming(種別)`、分類なしの `outgoing` と各 `outgoing(種類)` の既定は互いに独立です。
+引数は上の形だけを受け付けます。分類なしの `incoming` と各 `incoming(種別)`、分類なしの `outgoing` と各 `outgoing(種類)` の既定は互いに独立です。利用の種類（`implement`、`construct`）の既定も同じです。
 
 既定はパスの種類（自クレート内・外部）ごとに階層を決めます。例えば子が `default(local, allow)` だけを持つ場合、
 自クレート内のパスは子の既定で許可し、外部パスは親の階層の規則と既定で判定します。
@@ -516,7 +580,7 @@ for issue in &issues {
 | フィールド | 内容 |
 |---|---|
 | `level` | `Level::Error` または `Level::Warning` |
-| `code` | 診断の種類。`Code::name()` は `outgoing`、`incoming`、`acyclic`、`deny_transitive`、`declaration`（パースと解決の失敗）、`conflict`（規則同士の競合）、または lint 名を返します。`outgoing(種類)` の違反は `outgoing`、`incoming(種類)` の違反は `incoming` です |
+| `code` | 診断の種類。`Code::name()` は `outgoing`、`incoming`、`acyclic`、`deny_transitive`、`declaration`（パースと解決の失敗）、`conflict`（規則同士の競合）、または lint 名を返します。`outgoing(種類)` の違反は `outgoing`、`incoming(種類)` の違反は `incoming` です。利用の種類の違反も向きで決まります |
 | `message` | 位置を含まない本文。競合と `redundant_rule` だけは、相手の規則を `ファイル:行` 付きで本文に含みます |
 | `location` | 主位置。違反では参照、経路の違反では最初の段の参照、宣言エラーではエラーのあるトークン、競合では本文で先に挙げた規則、警告では規則です |
 | `rule` | 対応する規則の `Analysis::rules` の添字 |
@@ -932,7 +996,7 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 |---|---|
 | `rules`（既定） | 宣言した規則。どの参照にも一致しなかった規則には「(未使用)」を付けます。別の規則が先に判定した参照でも、対象に一致すれば使用済みです。`for(...)` は六角形のノードから選ばれたモジュールへの `selects` 線で示し、一致するモジュールがない `for` も表示します。`allow_only()` は覆うパスの種類ごとに「(境界外の自クレート)」と（`outgoing` では）「(外部クレート)」への禁止の破線、`default(...)` はパスの種類ごとに「(境界外の自クレート)」または「(外部クレート)」への許可の実線か禁止の破線、`acyclic()` はノードの注記、`forbid` は暗い赤の太い破線（JSON の `style` は `forbid`）、`deny_transitive` は紫の太い破線です |
 | `dependencies` | 実際の参照。モジュールの組ごとの参照数と違反数を示します。違反を含む組は赤の太線です。`acyclic()` や `deny_transitive` の違反経路の各段にも注記を付けます |
-| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
+| `effective` | 参照の有無にかかわらず、全てのモジュールの組と外部パスのグループに対する実効判定。outgoing・incoming・outgoing(種類)・incoming(種別) を親の規則と具体性を含めて判定し、組全体を「明示許可」「一部明示許可」「混在」「禁止」「制約なし」に分類します。各方向の内訳（例 `[in:許可 out(fn):禁止 in(inherent):禁止]`）も表示します。分類ごとの内訳は `out(種類)` と `in(種類)` で向きを区別します。利用の種類の内訳（`out(construct)`、`in(implement)` など）も表示しますが、組全体の分類には含めません。`deny_transitive` の制約は紫の破線、`acyclic()` と `deny_transitive` の実際の違反経路は赤の太線で、直接の判定とは別の線です |
 
 `effective` では、定義元のモジュール自身と、そこに定義された項目（構造体、列挙型とバリアント、トレイトとその項目、型固有の関連項目、関数など）を
 1つずつ参照したとみなして判定します。例えば型は使えても `User::new()` は禁止される組は「混在」です。
@@ -942,11 +1006,15 @@ cargo import-guard graph --view effective --depth 1 --local-only   # 外部パ�
 外部パスの既定（`default(external, ...)`、`default(deny)` など、外部パスを含む `allow_only`、`outgoing` の空の `allow_only()`）がある場合は、
 規則にも参照にも現れないクレートを `::*` のグループとして判定します。
 `default` による許可と禁止も、明示的な規則と同じく「明示許可」「禁止」などに数えます。
+仮想的な参照には利用の種類がないので、`implement` と `construct` の規則は組全体の判定に含めません。
+代わりに、定義元のモジュールに該当する定義がある組にだけ、利用の種類ごとの内訳を付けます。
+`implement` はトレイト、`construct` は構造体・共用体・列挙型（とそのバリアント。バリアントのない列挙型を含む）が該当し、その定義をその形で利用したときの判定を示します。
 `--include-unconstrained` を付けない場合、制約がなく参照もない組は描きません。
 
 JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": ["local"]}` のような既定を持ちます。
 `allow_only` は省略形として設定する `deny` の既定を、既定を持たない規則は `null` を示します。
 `reason` は規則の `reason = "..."` の文字列で、なければ `null` です。Mermaid と DOT のラベルには理由を出しません。
+参照（dependencies の `samples` の各要素）は、`kind` に定義の種類、`usage` に利用の種類（`"implement"`、`"construct"`、なければ `null`）を持ちます。
 
 ### フィルタ
 
@@ -957,7 +1025,7 @@ JSON の `rules` の各要素は、`default` に `{"action": "deny", "domains": 
 |---|---|
 | `--depth N` | `crate` から N 段より深いモジュールをまとめます。まとめた組の判定が異なる場合は「混在」です |
 | `--focus crate::domain` | そのモジュールか子孫に接する線だけを残します |
-| `--kind trait`（`inherent`、`fn`、`struct`、`enum`、`union`、`type`、`const`、`static`、`macro`。`--kind inherent,macro` のように複数指定可） | rules は分類なしの規則と該当する `incoming(kind)`・`outgoing(kind)` の規則、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します |
+| `--kind trait`（分類を指定します。定義の種類は `trait`、`inherent`、`fn`、`struct`、`enum`、`union`、`type`、`const`、`static`、`macro`、利用の種類は `implement`、`construct`。`--kind inherent,macro` のように複数指定可） | rules は分類なしの規則と該当する分類の `incoming(...)`・`outgoing(...)` の規則、dependencies はその種類の定義への参照、effective はその種類の定義に対する判定だけを示します。利用の種類を指定すると、dependencies はその利用の参照だけに絞り、effective はその利用に該当する種類の定義（`implement` は `trait`、`construct` は `struct`・`enum`・`union`）に対する判定を示します。複数指定した場合は、いずれかの分類に一致するものを残します |
 | `--deny-only` | 禁止を含む規則（`allow` と `default(..., allow)` 以外）、違反のある参照、「禁止」「混在」の組と推移制約だけを示します |
 | `--violations` | 実際に違反した規則、違反を含む組、違反経路だけを示します。違反は `--kind` と `--local-only` で絞った参照から数えます。dependencies では違反を含む組の参照数は違反以外も含む総数です |
 | `--local-only` | 外部パスのノードと線を全てのビューから除きます。大きなクレートで Mermaid の線の上限（標準500本）に当たる場合に使います |

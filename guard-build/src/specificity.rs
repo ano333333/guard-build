@@ -400,6 +400,7 @@ mod tests {
             module: module.into(),
             item: item.into(),
             kind: None,
+            usage: None,
         })
         .to_vec();
         (modules, definitions)
