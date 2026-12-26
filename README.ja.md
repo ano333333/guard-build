@@ -127,6 +127,6 @@ import_guard::architecture! {
 
 - 全ての書き方と判定の規則は[ドキュメントの目次](docs/ja/README.md)にあります。
 - 1つの参照に複数の規則が関わるときの決まりは[参照の判定](docs/ja/judgment.md)にあります。
-- 規則と参照を図にするには [`cargo import-guard graph`](docs/ja/cli-graph.md)、ある参照がなぜ許可・禁止されるかを調べるには [`cargo import-guard explain`](docs/ja/cli-explain.md) を使います。
+- 規則と参照を図にするには [`cargo import-guard graph`](docs/ja/cli-graph.md)、ある参照がなぜ許可・禁止されるかを調べるには [`cargo import-guard explain`](docs/ja/cli-explain.md) を使います。変更で制約が緩んだ箇所を調べるには [`cargo import-guard diff`](docs/ja/cli-diff.md) を使います。
 - 読み取れない参照があります。[解析範囲と限界](docs/ja/analysis.md)を確認してください。
 - 開発に参加するには [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) を読んでください。

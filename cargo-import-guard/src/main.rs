@@ -1,10 +1,12 @@
 //! `cargo import-guard graph`: render import-guard rules, references and decisions.
 //! `cargo import-guard check`: check them during `cargo check`, as the rustc wrapper.
 //! `cargo import-guard explain`: show how one reference would be judged.
+//! `cargo import-guard diff`: report where a change loosened the constraints.
 mod cargo;
 mod cfg;
 mod check;
 mod diagnostic;
+mod diff;
 mod explain;
 mod invocation;
 mod json;
@@ -21,12 +23,16 @@ const HELP: &str = "\
 cargo import-guard check [OPTIONS] [--] [CARGO CHECK ARGS...]
 cargo import-guard graph [OPTIONS]
 cargo import-guard explain --from <MODULE> --to <PATH> [OPTIONS]
+cargo import-guard diff (--base <REV> | --base-dir <PATH>) [OPTIONS]
 
 `check` runs `cargo check` and fails it on import-guard violations; see
 `cargo import-guard check --help`.
 
 `explain` shows how a reference from one module to a path would be judged, layer by
 layer; see `cargo import-guard explain --help`.
+
+`diff` reports where the constraints got weaker between a base source tree and the
+working tree; see `cargo import-guard diff --help`.
 
 Visualize import-guard rules and references. Arrows point from the user to the definer.
 
@@ -257,6 +263,7 @@ enum Subcommand {
     Graph(Box<Options>),
     Check(check::Options),
     Explain(Box<explain::Options>),
+    Diff(Box<diff::Options>),
 }
 
 fn subcommand(args: Vec<String>) -> Result<Subcommand, String> {
@@ -267,6 +274,10 @@ fn subcommand(args: Vec<String>) -> Result<Subcommand, String> {
     if args.get(skip).map(String::as_str) == Some("explain") {
         return explain::parse(args.into_iter().skip(skip + 1))
             .map(|options| Subcommand::Explain(Box::new(options)));
+    }
+    if args.get(skip).map(String::as_str) == Some("diff") {
+        return diff::parse(args.into_iter().skip(skip + 1))
+            .map(|options| Subcommand::Diff(Box::new(options)));
     }
     parse(args).map(|options| Subcommand::Graph(Box::new(options)))
 }
@@ -279,8 +290,11 @@ fn main() -> ExitCode {
     let options = match subcommand(std::env::args().skip(1).collect()) {
         Ok(Subcommand::Check(options)) => return check::run(options),
         Ok(Subcommand::Explain(options)) => return explain::run(*options),
+        Ok(Subcommand::Diff(options)) => return diff::run(*options),
         Ok(Subcommand::Graph(options)) => *options,
-        Err(message) if message == check::HELP || message == explain::HELP => {
+        Err(message)
+            if message == check::HELP || message == explain::HELP || message == diff::HELP =>
+        {
             print!("{message}");
             return ExitCode::SUCCESS;
         }

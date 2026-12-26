@@ -2,7 +2,7 @@
 name = "cargo-import-guard"
 version = "0.1.0"
 edition = "2024"
-description = "Check, visualize and explain import-guard rules: cargo import-guard check, graph and explain"
+description = "Check, visualize and explain import-guard rules: cargo import-guard check, graph, explain and diff"
 
 [[bin]]
 name = "cargo-import-guard"

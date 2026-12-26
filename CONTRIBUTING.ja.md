@@ -8,7 +8,7 @@
 |---|---|---|
 | `src/` | import-guard | 宣言マクロ `architecture!`。`#![no_std]` で、何にも展開しません |
 | `import-guard-build/` | import-guard-build | 解析と判定のライブラリ。build.rs から呼ぶ `check` と、`analyze`、`inspect` を公開します |
-| `cargo-import-guard/` | cargo-import-guard | CLI。`check`、`graph`、`explain` のサブコマンドがあります |
+| `cargo-import-guard/` | cargo-import-guard | CLI。`check`、`graph`、`explain`、`diff` のサブコマンドがあります |
 | `demo/` | guard-demo | build.rs 方式の導入例 |
 | `docs/`、`docs/ja/` | | 利用者向けのドキュメント（英語と日本語） |
 | `specs/` | | 過去の実装仕様 |
@@ -73,6 +73,7 @@ nix develop -c env INSTA_UPDATE=always cargo test -p import-guard-build --test s
   既に読み進めたトークンについてのパースエラーは、そのトークンの span を使います。`input.error` は次のトークンを指します。
 - `check` と `explain` は `evaluate.rs` の同じ関数で判定します。`explain` は、その関数が判定しながら記録した過程（`LayerTrace`）を表示します。
   判定を変えるときは、`explain` 用に別の判定を書かず、この記録を更新してください。
+  `diff` も、木ごと・質問ごとにこの関数を呼びます。
 - 新しい書き方は、cargo-import-guard の `graph` と `check` が表示し、絞り込めるところまで実装します。
 
 ## ドキュメント

@@ -2539,3 +2539,380 @@ fn explain_notes_the_type_a_member_path_also_names() {
         assert!(!text.contains("also names"), "{text}");
     }
 }
+
+const DIFF_BASE: &str = r#"
+mod ui {
+    import_guard::architecture! { outgoing { deny(crate::stores, ::web_sys); } }
+    pub mod editor {}
+}
+mod stores { pub struct Store; }
+mod net {}
+mod app { import_guard::architecture! { acyclic(); } mod a {} }
+"#;
+
+const DIFF_HEAD: &str = r#"
+mod ui {
+    import_guard::architecture! { outgoing { deny(crate::stores); forbid(crate::net); } }
+    pub mod editor {}
+}
+mod stores { pub struct Store; }
+mod net {}
+mod app { import_guard::architecture! { acyclic(depth = 1); } mod a {} }
+mod extra {}
+"#;
+
+/// A throwaway package `fixture` with one source file, rebuilt from scratch.
+fn diff_tree(name: &str, lib: &str) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("diff-{name}"));
+    let _ = std::fs::remove_dir_all(&dir);
+    diff_write(&dir, lib);
+    dir
+}
+
+fn diff_write(dir: &std::path::Path, lib: &str) {
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname = \"fixture\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n",
+    )
+    .unwrap();
+    std::fs::write(dir.join("src/lib.rs"), lib).unwrap();
+}
+
+/// Run `cargo import-guard diff` in `dir`; returns the exit code, stdout and stderr.
+fn diff(dir: &std::path::Path, args: &[&str]) -> (Option<i32>, String, String) {
+    let output = Command::new(env!("CARGO_BIN_EXE_cargo-import-guard"))
+        .args(["import-guard", "diff"])
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    (
+        output.status.code(),
+        String::from_utf8(output.stdout).unwrap(),
+        String::from_utf8(output.stderr).unwrap(),
+    )
+}
+
+fn diff_git(dir: &std::path::Path, args: &[&str]) -> String {
+    let output = Command::new("git")
+        .args(["-c", "user.name=test", "-c", "user.email=test@example.com"])
+        .args(["-c", "commit.gpgsign=false"])
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .unwrap();
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "git {args:?}: {stderr}");
+    String::from_utf8(output.stdout).unwrap()
+}
+
+#[test]
+fn diff_reports_what_changed_against_a_base_directory() {
+    let base = diff_tree("dir-base", DIFF_BASE);
+    let head = diff_tree("dir-head", DIFF_HEAD);
+    let base = base.to_str().unwrap();
+    let (code, text, stderr) = diff(&head, &["--base-dir", base]);
+    assert_eq!(code, Some(0), "{stderr}");
+    println!("{text}");
+    let expected = format!(
+        "Compared with base directory {base}
+Target: host, features: default
+
+Loosened: 1 cause, 2 module pairs, 4 questions
+
+src/lib.rs:3
+  was: outgoing deny(crate::stores, ::web_sys)   base:src/lib.rs:3
+  now: no rule
+  denied -> free: 4 questions in 2 pairs
+    crate::ui -> ::web_sys
+    crate::ui -> ::web_sys::*
+    crate::ui::editor -> ::web_sys
+    crate::ui::editor -> ::web_sys::*
+
+Tightened: 1 cause, 2 module pairs, 2 questions
+  src/lib.rs:3   outgoing forbid(crate::net)   free -> forbidden: 2 questions in 2 pairs
+
+Changed: 1
+  src/lib.rs:8   acyclic() -> acyclic(depth = 1) at crate::app
+
+Modules added: 1
+  crate::extra
+"
+    );
+    assert_eq!(text, expected);
+
+    let (code, json, stderr) = diff(&head, &["--base-dir", base, "--format", "json"]);
+    assert_eq!(code, Some(0), "{stderr}");
+    let doc: Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(doc["format"], 1);
+    assert_eq!(doc["summary"]["loosened"]["questions"], 4);
+    assert_eq!(doc["summary"]["tightened"]["pairs"], 2);
+    let cause = &doc["loosened"][0];
+    assert_eq!(cause["subject"], "direct");
+    assert_eq!(cause["base"]["side"], "base");
+    assert_eq!(
+        cause["base"]["declaration"],
+        "outgoing deny(crate::stores, ::web_sys)"
+    );
+    assert_eq!(cause["base"]["location"]["file"], "src/lib.rs");
+    assert_eq!(cause["head"], Value::Null);
+    assert_eq!(cause["position"]["line"], 3);
+    assert_eq!(cause["changes"].as_array().unwrap().len(), 4);
+    assert_eq!(cause["changes"][0]["before"], "denied");
+    assert_eq!(cause["changes"][0]["after"], "free");
+    assert_eq!(cause["changes"][0]["module"], Value::Null);
+    assert_eq!(
+        doc["tightened"][0]["head"]["declaration"],
+        "outgoing forbid(crate::net)"
+    );
+    assert_eq!(doc["changed"][0]["owner"], "crate::app");
+    assert_eq!(doc["added_modules"][0], "crate::extra");
+
+    let (_, markdown, _) = diff(&head, &["--base-dir", base, "--format", "markdown"]);
+    assert!(
+        markdown.starts_with("### import-guard: constraints loosened\n"),
+        "{markdown}"
+    );
+    assert!(
+        markdown.contains(
+            "| `src/lib.rs:3` | `outgoing deny(crate::stores, ::web_sys)` | no rule | 2 | 4 |"
+        ),
+        "{markdown}"
+    );
+    assert!(
+        markdown.contains("  - `crate::ui -> ::web_sys`"),
+        "{markdown}"
+    );
+    assert!(
+        markdown.contains("Modules added: `crate::extra`"),
+        "{markdown}"
+    );
+
+    let (_, github, _) = diff(&head, &["--base-dir", base, "--format", "github"]);
+    assert!(
+        github.starts_with(
+            "::warning file=src/lib.rs,line=3,title=import-guard%3A constraint loosened::\
+             outgoing deny(crate::stores, ::web_sys): denied -> free: 4 questions in 2 pairs, \
+             such as crate::ui -> ::web_sys\n\
+             ::notice file=src/lib.rs,line=8,title=import-guard%3A acyclic changed::"
+        ),
+        "{github}"
+    );
+    assert!(github.ends_with(&expected), "{github}");
+
+    // The same tree twice.
+    let (code, text, _) = diff(&head, &["--base-dir", "."]);
+    assert_eq!(code, Some(0));
+    assert!(text.ends_with("\n\nNo change in constraints.\n"), "{text}");
+    let (_, markdown, _) = diff(&head, &["--base-dir", ".", "--format", "markdown"]);
+    assert!(
+        markdown.starts_with("### import-guard: no constraint loosened\n"),
+        "{markdown}"
+    );
+}
+
+#[test]
+fn diff_exit_codes() {
+    let base = diff_tree("exit-base", DIFF_BASE);
+    let head = diff_tree("exit-head", DIFF_HEAD);
+    let base_dir = base.to_str().unwrap();
+    let head_dir = head.to_str().unwrap();
+    // Both ways lose a rule: the deny group one way, the forbid the other.
+    let (code, _, _) = diff(&head, &["--base-dir", base_dir, "--fail-on-loosened"]);
+    assert_eq!(code, Some(3));
+    let (code, text, _) = diff(&base, &["--base-dir", head_dir, "--fail-on-loosened"]);
+    assert_eq!(code, Some(3), "{text}");
+    assert!(
+        text.contains("  forbidden -> free: 2 questions in 2 pairs\n"),
+        "{text}"
+    );
+    // Without the flag the status says nothing.
+    let (code, _, _) = diff(&head, &["--base-dir", base_dir]);
+    assert_eq!(code, Some(0));
+    // Only tightened: a forbid added to the same tree. The output goes to the file.
+    let plain = diff_tree("exit-plain", &DIFF_HEAD.replace(" forbid(crate::net);", ""));
+    let (code, text, stderr) = diff(
+        &head,
+        &[
+            "--base-dir",
+            plain.to_str().unwrap(),
+            "--fail-on-loosened",
+            "-o",
+            "out.txt",
+        ],
+    );
+    assert_eq!((code, text.as_str()), (Some(0), ""), "{stderr}");
+    let written = std::fs::read_to_string(head.join("out.txt")).unwrap();
+    assert!(
+        written.contains("free -> forbidden") && !written.contains("Loosened"),
+        "{written}"
+    );
+
+    for (args, message) in [
+        (vec![], "--base <REV> or --base-dir <PATH> is required"),
+        (
+            vec!["--base", "main", "--base-dir", base_dir],
+            "cannot be combined",
+        ),
+        (
+            vec![
+                "--base-dir",
+                base_dir,
+                "--manifest-path",
+                "/nowhere/Cargo.toml",
+            ],
+            "--manifest-path must be relative",
+        ),
+        (
+            vec!["--base-dir", base_dir, "--format", "html"],
+            "unknown format html",
+        ),
+    ] {
+        let (code, stdout, stderr) = diff(&head, &args);
+        assert_eq!((code, stdout.as_str()), (Some(2), ""), "{args:?}: {stderr}");
+        assert!(stderr.contains(message), "{args:?}: {stderr}");
+    }
+    let (code, _, stderr) = diff(&head, &["--base-dir", "no/such/dir"]);
+    assert_eq!(code, Some(1), "{stderr}");
+
+    // Invalid declarations on either side are not compared.
+    let broken = diff_tree(
+        "exit-broken",
+        &DIFF_BASE.replace("acyclic();", "acyclic(); nonsense"),
+    );
+    let (code, stdout, stderr) = diff(&head, &["--base-dir", broken.to_str().unwrap()]);
+    assert_eq!((code, stdout.as_str()), (Some(2), ""), "{stderr}");
+    assert!(
+        stderr.contains("the declarations of the base are invalid"),
+        "{stderr}"
+    );
+    let (code, _, stderr) = diff(&broken, &["--base-dir", head_dir]);
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(
+        stderr.contains("the declarations of the head are invalid"),
+        "{stderr}"
+    );
+
+    // A base without the package has nothing to compare.
+    let (code, stdout, stderr) = diff(&head, &["--base-dir", base_dir, "-p", "fixture"]);
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(stdout.contains("Loosened"), "{stdout}");
+    let other = diff_tree("exit-other", DIFF_BASE);
+    let manifest = std::fs::read_to_string(other.join("Cargo.toml")).unwrap();
+    std::fs::write(
+        other.join("Cargo.toml"),
+        manifest.replace("fixture", "other"),
+    )
+    .unwrap();
+    let (code, stdout, stderr) = diff(
+        &head,
+        &["--base-dir", other.to_str().unwrap(), "-p", "fixture"],
+    );
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(stdout.starts_with("Nothing to compare: "), "{stdout}");
+}
+
+#[test]
+fn diff_reads_the_merge_base_from_git_and_leaves_the_repository_alone() {
+    let dir = diff_tree("git", DIFF_BASE);
+    diff_git(&dir, &["init", "--quiet", "--initial-branch", "main"]);
+    diff_git(&dir, &["add", "."]);
+    diff_git(&dir, &["commit", "--quiet", "-m", "base"]);
+    diff_git(&dir, &["branch", "feature"]);
+    // main moves on and tightens after the branch point.
+    let tighter = DIFF_BASE.replace(
+        "deny(crate::stores, ::web_sys)",
+        "deny(crate::stores, ::web_sys, crate::net)",
+    );
+    diff_write(&dir, &tighter);
+    diff_git(&dir, &["commit", "--quiet", "-am", "tighten on main"]);
+    diff_git(&dir, &["checkout", "--quiet", "feature"]);
+
+    let state = |dir: &std::path::Path| {
+        (
+            diff_git(dir, &["status", "--porcelain"]),
+            diff_git(dir, &["worktree", "list"]),
+            diff_git(dir, &["rev-parse", "HEAD"]),
+        )
+    };
+    // Nothing changed on the branch: what main did since is no loosening here.
+    let (code, text, stderr) = diff(&dir, &["--base", "main", "--fail-on-loosened"]);
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(text.contains("(merge base of main and HEAD)"), "{text}");
+    assert!(text.ends_with("\n\nNo change in constraints.\n"), "{text}");
+
+    // An uncommitted change of the work tree is compared.
+    diff_write(&dir, DIFF_HEAD);
+    let before = state(&dir);
+    let (code, text, stderr) = diff(&dir, &["--base", "main", "--fail-on-loosened"]);
+    assert_eq!(code, Some(3), "{stderr}");
+    assert!(
+        text.contains("Loosened: 1 cause, 2 module pairs, 4 questions"),
+        "{text}"
+    );
+    assert!(
+        text.contains("  was: outgoing deny(crate::stores, ::web_sys)   base:src/lib.rs:3\n"),
+        "{text}"
+    );
+    assert_eq!(state(&dir), before);
+
+    // From a directory below the root of the repository.
+    let (code, text, stderr) = diff(
+        &dir.join("src"),
+        &["--base", "main", "--manifest-path", "../Cargo.toml"],
+    );
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(text.contains("Loosened: 1 cause"), "{text}");
+    assert!(text.contains("\nlib.rs:3\n"), "{text}");
+
+    let (code, stdout, stderr) = diff(&dir, &["--base", "no-such-revision"]);
+    assert_eq!((code, stdout.as_str()), (Some(1), ""), "{stderr}");
+    assert!(
+        stderr.contains("cannot resolve the revision no-such-revision"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("--base-dir"), "{stderr}");
+    assert_eq!(state(&dir), before);
+}
+
+#[test]
+fn diff_caps_the_github_annotations() {
+    let source = |rules: bool| {
+        let mut text = String::from("mod target {}\n");
+        for index in 0..12 {
+            let rule = match rules {
+                true => "import_guard::architecture! { outgoing { deny(crate::target); } }",
+                false => "",
+            };
+            text.push_str(&format!("mod m{index:02} {{ {rule} }}\n"));
+        }
+        text
+    };
+    let base = diff_tree("cap-base", &source(true));
+    let head = diff_tree("cap-head", &source(false));
+    let (code, text, stderr) = diff(
+        &head,
+        &["--base-dir", base.to_str().unwrap(), "--format", "github"],
+    );
+    assert_eq!(code, Some(0), "{stderr}");
+    let warnings: Vec<_> = text
+        .lines()
+        .filter(|l| l.starts_with("::warning "))
+        .collect();
+    assert_eq!(warnings.len(), 10, "{text}");
+    // The module of each rule has no declaration left: the base line of the same file.
+    assert!(
+        warnings[0].starts_with("::warning file=src/lib.rs,line=2,title="),
+        "{text}"
+    );
+    assert_eq!(
+        warnings[9],
+        "::warning title=import-guard%3A constraint loosened::3 causes more: 3 causes, \
+         3 module pairs, 3 questions; see the log of this step"
+    );
+    assert!(
+        text.contains("\nLoosened: 12 causes, 12 module pairs, 12 questions\n"),
+        "{text}"
+    );
+}

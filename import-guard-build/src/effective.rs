@@ -172,7 +172,7 @@ impl Analysis {
             })
     }
 
-    fn external_patterns(&self) -> BTreeSet<String> {
+    pub(crate) fn external_patterns(&self) -> BTreeSet<String> {
         self.rules
             .iter()
             .flat_map(|r| &r.targets)

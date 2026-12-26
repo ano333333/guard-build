@@ -127,6 +127,6 @@ Used here: [`acyclic`](docs/acyclic.md)
 
 - The [documentation index](docs/README.md) lists every section, operation, and rule of judgment.
 - [How a reference is judged](docs/judgment.md) explains what happens when several rules apply to one reference.
-- [`cargo import-guard graph`](docs/cli-graph.md) draws the rules and the references. [`cargo import-guard explain`](docs/cli-explain.md) shows why one reference is allowed or denied.
+- [`cargo import-guard graph`](docs/cli-graph.md) draws the rules and the references. [`cargo import-guard explain`](docs/cli-explain.md) shows why one reference is allowed or denied. [`cargo import-guard diff`](docs/cli-diff.md) reports where a change loosened the constraints.
 - The analysis cannot read every reference. Read [What is analyzed and its limits](docs/analysis.md).
 - To work on import-guard itself, read [CONTRIBUTING.md](CONTRIBUTING.md).

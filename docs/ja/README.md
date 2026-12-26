@@ -54,6 +54,7 @@ import-guard の宣言の書き方、判定の規則、ツールの使い方を�
 | [`cargo import-guard check`](cli-check.md) | `cargo check` と一緒に検査する |
 | [`cargo import-guard graph`](cli-graph.md) | 規則、参照、実効判定を図と JSON で出力する |
 | [`cargo import-guard explain`](cli-explain.md) | 1つの参照の判定の過程を表示する |
+| [`cargo import-guard diff`](cli-diff.md) | base と比べて、制約が緩んだ箇所を報告する |
 
 ## 用語
 

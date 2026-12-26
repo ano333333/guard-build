@@ -18,6 +18,10 @@ pub struct Selection {
     pub all_features: bool,
     pub no_default_features: bool,
     pub triple: Option<String>,
+    /// The directory to select in, in place of the current one: where `cargo metadata`
+    /// runs and where the nearest package manifest is looked for. `diff` sets it for
+    /// its base tree; no option does.
+    pub dir: Option<PathBuf>,
 }
 
 impl Selection {
@@ -74,6 +78,9 @@ pub struct CrateTarget {
 fn metadata(selection: &Selection, resolve: bool) -> Result<Value, String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let mut command = Command::new(cargo);
+    if let Some(dir) = &selection.dir {
+        command.current_dir(dir);
+    }
     command.args(["metadata", "--format-version", "1"]);
     if resolve {
         command.args(["--offline", "--locked"]);
@@ -132,7 +139,8 @@ fn package<'a>(metadata: &'a Value, selection: &Selection) -> Result<&'a Value, 
     // Like cargo: an explicit manifest, else the nearest package manifest above the cwd.
     let manifests: Vec<PathBuf> = match &selection.manifest_path {
         Some(path) => vec![path.clone()],
-        None => std::env::current_dir()
+        None => (selection.dir.clone().map(Ok))
+            .unwrap_or_else(std::env::current_dir)
             .map_err(|e| e.to_string())?
             .ancestors()
             .map(|dir| dir.join("Cargo.toml"))
@@ -363,6 +371,28 @@ pub fn resolve(selection: &Selection) -> Result<CrateTarget, String> {
         externs,
         extern_source,
     })
+}
+
+/// Like [`resolve`], but None when the selection names nothing there: no manifest, no
+/// such package or no such target. `diff` asks this of its base tree, where the crate
+/// may not exist yet.
+pub fn resolve_optional(selection: &Selection) -> Result<Option<CrateTarget>, String> {
+    let manifest = match (&selection.manifest_path, &selection.dir) {
+        (Some(path), _) => path.is_file(),
+        (None, Some(dir)) => dir.ancestors().any(|d| d.join("Cargo.toml").is_file()),
+        (None, None) => true,
+    };
+    if !manifest {
+        return Ok(None);
+    }
+    let metadata = metadata(selection, false)?;
+    let Ok(package) = package(&metadata, selection) else {
+        return Ok(None);
+    };
+    if target(package, selection).is_err() {
+        return Ok(None);
+    }
+    resolve(selection).map(Some)
 }
 
 #[cfg(test)]

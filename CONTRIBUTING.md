@@ -8,7 +8,7 @@
 |---|---|---|
 | `src/` | import-guard | The declaration macro `architecture!`. The crate is `#![no_std]` and the macro expands to nothing |
 | `import-guard-build/` | import-guard-build | The library that analyzes and judges. It exports `check` for build.rs, `analyze`, and `inspect` |
-| `cargo-import-guard/` | cargo-import-guard | The CLI, with the subcommands `check`, `graph`, and `explain` |
+| `cargo-import-guard/` | cargo-import-guard | The CLI, with the subcommands `check`, `graph`, `explain`, and `diff` |
 | `demo/` | guard-demo | An example of the build.rs method |
 | `docs/`, `docs/ja/` | | The user documentation, in English and in Japanese |
 | `specs/` | | Past implementation specs |
@@ -73,6 +73,7 @@ The other tests are in these places.
   For a parse error about a token that the parser has already consumed, use the span of that token. `input.error` points at the next token.
 - `check` and `explain` decide with the same function in `evaluate.rs`. `explain` prints the trace (`LayerTrace`) that this function records while it decides.
   When you change a decision, update this trace. Do not write a second decision procedure for `explain`.
+  `diff` also asks this function, once for each question in each tree.
 - Implement new syntax far enough that `graph` and `check` of cargo-import-guard display it and filter by it.
 
 ## Documentation

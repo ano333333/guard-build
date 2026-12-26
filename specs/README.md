@@ -17,6 +17,7 @@
 | 11 | [11-deep.md](11-deep.md) | `incoming(deep)`（ref.md の `only_via` に相当） |
 | 12 | [12-explain.md](12-explain.md) | `cargo import-guard explain` |
 | 13 | [13-docs-naming-timing.md](13-docs-naming-timing.md) | README の使用例、名称の統一、コンパイル時間の実測、移行記述の削除 |
+| 14 | [14-diff.md](14-diff.md) | `cargo import-guard diff`（Issue #6。`ref.md` の項目ではない） |
 
 ## 前提
 

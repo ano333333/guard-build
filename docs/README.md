@@ -54,6 +54,7 @@ The [README of the repository](../README.md) has an overview and representative 
 | [`cargo import-guard check`](cli-check.md) | Check together with `cargo check` |
 | [`cargo import-guard graph`](cli-graph.md) | Print rules, references, and effective decisions as diagrams and JSON |
 | [`cargo import-guard explain`](cli-explain.md) | Show how one reference is judged, step by step |
+| [`cargo import-guard diff`](cli-diff.md) | Report where a change loosened the constraints, compared with a base |
 
 ## Terms
 
